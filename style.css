@@ -2923,6 +2923,8 @@ select.plain-input {
 .shelf-stack-book {
   display: flex;
   flex: 0 0 4.7rem;
+  min-width: 0;  /* bez tego długie słowo w tytule rozpychało kafelek, a z nim okładkę */
+  max-width: 4.7rem;
   flex-direction: column;
   gap: 0.4rem;
   padding: 0;
@@ -2943,6 +2945,7 @@ select.plain-input {
 .shelf-stack-title {
   display: -webkit-box;
   overflow: hidden;
+  overflow-wrap: anywhere;
   font-size: 0.72rem;
   font-weight: 600;
   line-height: 1.2;
