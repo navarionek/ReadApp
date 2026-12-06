@@ -5060,6 +5060,13 @@ input[type="date"].plain-input {
   -webkit-appearance: none;
   appearance: none;
   text-align: left;
+  padding-inline: 0.625rem 0.75rem;
+}
+
+/* Ikonka kalendarza (szewron) nie może dotykać prawej krawędzi pola */
+input[type="date"].plain-input::-webkit-calendar-picker-indicator {
+  margin: 0 0.25rem 0 0.5rem;
+  padding: 0.25rem;
 }
 
 /* ----------------- Postępy (karta na Rankingu): rozwijane karty osób ----------------- */

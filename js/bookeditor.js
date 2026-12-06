@@ -217,16 +217,13 @@ export function openBookEditor(kind, row, { onSaved, onRemoved, create = false, 
       ]),
     ]);
   } else if (isPast) {
-    // Rok przeczytania: lista lat od bieżącego wstecz, a na górze „dawno” (bez roku)
-    readYear = el('select', { class: 'be-num be-select', 'aria-label': 'Rok przeczytania' }, [
-      el('option', { value: '', text: 'dawno' }),
-      ...Array.from({ length: new Date().getFullYear() - 1949 }, (_, i) => {
-        const y = String(new Date().getFullYear() - i);
-        return el('option', { value: y, text: y });
-      }),
-    ]);
-    readYear.value = row.read_year ? String(row.read_year) : '';
-    rows.push(listRow('Przeczytana', readYear, 'Rok albo „dawno”, jeśli nie pamiętasz'));
+    // Rok przeczytania wpisujemy (lista kilkudziesięciu lat była niewygodna); puste = „dawno” (bez roku)
+    readYear = el('input', {
+      type: 'number', class: 'be-num', inputmode: 'numeric', min: '1900', max: String(new Date().getFullYear()),
+      step: '1', placeholder: 'dawno', autocomplete: 'off', 'aria-label': 'Rok przeczytania',
+    });
+    readYear.value = row.read_year ?? '';
+    rows.push(listRow('Przeczytana', readYear, 'Wpisz rok albo zostaw puste, jeśli nie pamiętasz'));
 
     const sw = el('span', { class: `switch${row.unfinished ? ' on' : ''}`, 'aria-hidden': 'true' });
     unfinished = el('input', { type: 'checkbox', class: 'be-check', role: 'switch', 'aria-label': 'Niedokończona' });
@@ -311,7 +308,13 @@ export function openBookEditor(kind, row, { onSaved, onRemoved, create = false, 
         values.created_at = iso;
       }
     } else if (isPast) {
-      values.read_year = readYear.value ? Number(readYear.value) : null;
+      const readYearText = readYear.value.trim();
+      const readYearValue = readYearText === '' ? null : Number(readYearText);
+      const thisYear = new Date().getFullYear();
+      if (readYearValue !== null && (!Number.isInteger(readYearValue) || readYearValue < 1900 || readYearValue > thisYear)) {
+        return fail(`Rok przeczytania: liczba od 1900 do ${thisYear} albo puste pole.`, readYear);
+      }
+      values.read_year = readYearValue;
       values.unfinished = unfinished.checked;
     } else {
       const pc = pageCount.value.trim();
