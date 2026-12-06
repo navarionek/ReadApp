@@ -25,10 +25,16 @@ export async function cropImage(file) {
     const W = Math.round(bitmap.width * scale);
     const H = Math.round(bitmap.height * scale);
 
+    // Podgląd w rozdzielczości ekranu (na telefonie 2–3x), inaczej zdjęcie jest rozmyte i pikselowate
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const canvas = el('canvas', { class: 'crop-canvas' });
-    canvas.width = W;
-    canvas.height = H;
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, W, H);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width = `${W}px`;
+    canvas.style.height = `${H}px`;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
     // Domyślnie ramka obejmuje całe zdjęcie (uchwyty wystają poza nie, więc overlay ma zapas po bokach)
     const inset = 0;
@@ -108,7 +114,9 @@ export async function cropImage(file) {
       const out = document.createElement('canvas');
       out.width = Math.max(1, Math.round(sw * outScale));
       out.height = Math.max(1, Math.round(sh * outScale));
-      out.getContext('2d').drawImage(bitmap, sx, sy, sw, sh, 0, 0, out.width, out.height);
+      const outCtx = out.getContext('2d');
+      outCtx.imageSmoothingQuality = 'high';
+      outCtx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, out.width, out.height);
       out.toBlob(blob => finish(blob), 'image/jpeg', 0.85);
     });
 
