@@ -1,5 +1,5 @@
-import { handleMultiplierAdd, handlePrizeSubmit, handleRename, handleViewAs, loadPrizeIntoForm, loadProfile, saveMyColor, setViewAs } from './admin.js';
-import { handleGoogleLogin, handleLogout, updateUI } from './auth.js';
+import { handleAllowedEmailAdd, handleMultiplierAdd, handlePrizeSubmit, handleRename, handleViewAs, loadPrizeIntoForm, loadProfile, saveMyColor, setViewAs } from './admin.js';
+import { handleGoogleLogin, handleLogout, showLoginRejection, updateUI } from './auth.js';
 import { openColorPicker } from './colorpicker.js';
 import { playStartIntro, renderStartWall, syncStartWallToggle, toggleStartWall } from './coverwall.js';
 import { loadReads } from './data.js';
@@ -91,6 +91,8 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('prize-form').addEventListener('submit', handlePrizeSubmit);
   document.getElementById('prize-year').addEventListener('change', loadPrizeIntoForm);
   document.getElementById('multiplier-add-form').addEventListener('submit', handleMultiplierAdd);
+  document.getElementById('allowed-email-form').addEventListener('submit', handleAllowedEmailAdd);
+  showLoginRejection();
   document.getElementById('race-play').addEventListener('click', playRace);
   document.getElementById('notify-toggle').addEventListener('click', handleNotifyToggle);  // menu zostaje otwarte, widać przełącznik
   document.getElementById('cover-bg-toggle').addEventListener('click', toggleStartWall);  // jw.

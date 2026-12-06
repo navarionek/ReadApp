@@ -19,6 +19,21 @@ export async function handleGoogleLogin() {
   }
 }
 
+// Odrzucone nowe konto: baza rzuca wyjątek, a Supabase wraca na stronę z błędem w adresie
+export function showLoginRejection() {
+  const params = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const description = params.get('error_description') || hash.get('error_description');
+  if (!description) return;
+
+  const box = document.getElementById('login-error');
+  box.textContent = /Database error saving new user|nie ma dostępu/i.test(description)
+    ? 'Ten adres nie ma dostępu do Czytanka. Poproś admina o dodanie Cię do listy.'
+    : 'Nie udało się zalogować: ' + description;
+  box.hidden = false;
+  history.replaceState(null, '', window.location.pathname);
+}
+
 export async function handleLogout() {
   closeSettings();
   // Po wylogowaniu to urządzenie nie powinno dostawać powiadomień dla tego konta

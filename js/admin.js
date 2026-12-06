@@ -71,6 +71,7 @@ export async function loadProfile() {
     loadMoneyPrizeList();
     loadViewAsOptions();
     renderMultiplierAdmin();
+    loadAllowedEmails();
     refreshIcons();
   }
 }
@@ -211,6 +212,59 @@ export async function handleMultiplierAdd(e) {
   e.target.reset();
   showMultiplierMessage(`Dodano: ${formatMultiplier(values.value)}x ${values.label}.`);
   await loadMultipliers();
+}
+
+/* ----------------- Admin: kto może się zalogować ----------------- */
+export function showAllowedEmailMessage(text, isError = false) {
+  const msg = document.getElementById('allowed-email-message');
+  msg.textContent = text;
+  msg.classList.toggle('error-msg', isError);
+  msg.hidden = false;
+}
+
+export async function loadAllowedEmails() {
+  const list = document.getElementById('allowed-email-list');
+  const { data, error } = await supabaseClient.from('allowed_emails').select('email').order('email');
+  if (error) {
+    list.replaceChildren(el('div', { class: 'status-box', text: 'Nie udało się wczytać listy. ' + friendlyError(error) }));
+    return;
+  }
+  list.replaceChildren(...data.map(row => el('div', { class: 'multiplier-row' }, [
+    el('span', { class: 'plain-input', text: row.email }),
+    actionButton('trash-2', 'Usuń adres', () => handleAllowedEmailDelete(row.email)),
+  ])));
+  refreshIcons();
+}
+
+export async function handleAllowedEmailAdd(e) {
+  e.preventDefault();
+  const form = e.target;
+  const email = document.getElementById('new-allowed-email').value.trim().toLowerCase();
+  if (!email) return;
+
+  const { data, error } = await supabaseClient.from('allowed_emails').insert({ email }).select('email');
+  if (error || !data?.length) {
+    const msg = error?.code === '23505'
+      ? 'Ten adres już jest na liście.'
+      : 'Nie udało się dodać: ' + (error ? friendlyError(error) : 'brak uprawnień admina.');
+    showAllowedEmailMessage(msg, true);
+    return;
+  }
+  form.reset();
+  showAllowedEmailMessage(`Dodano ${email}. Ta osoba może się teraz zalogować.`);
+  await loadAllowedEmails();
+}
+
+export async function handleAllowedEmailDelete(email) {
+  if (!confirm(`Usunąć ${email} z listy? Istniejące konto zostanie, ale nowe nie powstanie.`)) return;
+
+  const { data, error } = await supabaseClient.from('allowed_emails').delete().eq('email', email).select('email');
+  if (error || !data?.length) {
+    showAllowedEmailMessage('Nie udało się usunąć: ' + (error ? friendlyError(error) : 'brak uprawnień admina.'), true);
+    return;
+  }
+  showAllowedEmailMessage(`Usunięto ${email}.`);
+  await loadAllowedEmails();
 }
 
 /* ----------------- Prize (nagroda roku) ----------------- */
