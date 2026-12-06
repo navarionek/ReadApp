@@ -12,7 +12,7 @@ import { state } from './state.js';
 import { avatar } from './ranking.js';
 import { formatDay, seriesColors } from './stats.js';
 import { supabaseClient } from './supabase.js';
-import { el, friendlyError, icon, refreshIcons, showToast } from './ui.js';
+import { el, formatBookYear, friendlyError, icon, refreshIcons, showToast } from './ui.js';
 
 /* ----------------- Półka (okładki i informacje z publicznych baz) ----------------- */
 export const lookupCache = new Map();  // zapytanie -> Promise<{ results, google, failed }>, żeby nie pytać dwa razy w sesji
@@ -645,7 +645,7 @@ export function renderShelf() {
 function tileCover(row) {
   return el('span', { class: 'book-tile-cover' }, [
     coverEl(row),
-    ...(row.published_year != null ? [el('span', { class: 'pub-year', text: String(row.published_year) })] : []),
+    ...(row.published_year != null ? [el('span', { class: 'pub-year', text: formatBookYear(row.published_year) })] : []),
   ]);
 }
 
@@ -699,7 +699,7 @@ export function openPastModal(row, source = null) {
   const own = row.user_id === state.currentUser?.id && viewerId() === state.currentUser?.id;
   const facts = [
     [row.read_year ? String(row.read_year) : 'dawno', 'czytana'],
-    ...(row.published_year != null ? [[String(row.published_year), 'wydana']] : []),
+    ...(row.published_year != null ? [[formatBookYear(row.published_year), 'wydana']] : []),
     ...(row.page_count ? [[String(row.page_count), 'stron']] : []),
   ];
   showSheet(bookSheet({
@@ -783,7 +783,7 @@ function bookSheet({ book, year, kicker, kickerIcon, lead = [], facts = [], meta
       el('div', { class: 'bs-cover' }, [coverEl(book, 'large')]),
       el('span', { class: 'bs-kicker' }, [...(kickerIcon ? [icon(kickerIcon)] : []), el('span', { text: kicker })]),
       el('h2', { id: 'book-modal-title', class: 'bs-title', text: book.title || 'bez tytułu' }),
-      ...(book.author || year ? [el('p', { class: 'bs-author', text: [book.author, year].filter(Boolean).join(' · ') })] : []),
+      ...(book.author || year ? [el('p', { class: 'bs-author', text: [book.author, formatBookYear(year)].filter(Boolean).join(' · ') })] : []),
     ]),
     el('div', { class: 'bs-body' }, [
       ...lead,
@@ -1079,7 +1079,7 @@ export function renderCoverPicker(container, row, query, save) {
       const btn = el('button', { type: 'button', class: 'cover-option' }, [
         coverEl({ title: r.title, author: r.author, cover_url: r.cover }),
         el('span', { class: 'book-tile-title', text: r.title }),
-        el('span', { class: 'book-tile-author', text: [r.author, r.year].filter(Boolean).join(' · ') }),
+        el('span', { class: 'book-tile-author', text: [r.author, formatBookYear(r.year)].filter(Boolean).join(' · ') }),
       ]);
       btn.addEventListener('click', async () => {
         results.replaceChildren(el('div', { class: 'status-box', text: 'Zapisuję okładkę…' }));

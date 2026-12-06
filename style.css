@@ -6545,6 +6545,26 @@ body.be-lock {
   margin: 0;
 }
 
+/* Przełącznik „p.n.e.” obok roku wydania (klawiatura numeryczna nie ma minusa) */
+.book-editor .be-era {
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.book-editor .be-era[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
 .be-points {
   display: flex;
   align-items: baseline;

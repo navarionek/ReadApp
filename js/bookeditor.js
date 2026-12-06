@@ -22,6 +22,7 @@ const KINDS = {
   past_reads: { heading: 'Edytuj książkę z przeszłości', create: 'Książka z przeszłości', remove: 'Usuń z historii' },
 };
 const MAX_PAGES = 5000;
+const MAX_BCE_YEAR = 5000;  // najwcześniejszy rok wydania: 5000 p.n.e. (baza: −5000)
 
 let editor = null;  // { root, close } otwartego edytora
 
@@ -103,8 +104,25 @@ export function openBookEditor(kind, row, { onSaved, onRemoved, create = false, 
   title.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });  // tytuł bez nowych linii
   const author = el('input', { type: 'text', class: 'be-author', maxlength: '200', 'aria-label': 'Autor', placeholder: 'Autor', autocomplete: 'off' });
   author.value = row.author || '';
+  // Rok wydania wpisujemy jako liczbę dodatnią; „p.n.e.” (przełącznik obok) zamienia go na ujemny, bo klawiatura
+  // numeryczna w telefonie nie ma minusa. W bazie lata przed naszą erą to liczby ujemne (Platon −375).
   const year = el('input', { type: 'number', class: 'be-year', inputmode: 'numeric', min: '0', max: String(maxYear), step: '1', 'aria-label': 'Rok wydania', placeholder: 'rok wyd.', autocomplete: 'off' });
-  year.value = row.published_year ?? '';
+  const eraBtn = el('button', { type: 'button', class: 'be-era', 'aria-pressed': 'false', 'aria-label': 'Przed naszą erą', title: 'Przed naszą erą', text: 'p.n.e.' });
+  const setEra = bce => {
+    eraBtn.setAttribute('aria-pressed', String(bce));
+    year.max = String(bce ? MAX_BCE_YEAR : maxYear);
+  };
+  eraBtn.addEventListener('click', () => setEra(eraBtn.getAttribute('aria-pressed') !== 'true'));
+  const setPublishedYear = value => {
+    year.value = value == null || value === '' ? '' : String(Math.abs(Number(value)));
+    setEra(Number(value) < 0);
+  };
+  const readPublishedYear = () => {
+    const text = year.value.trim();
+    if (text === '') return null;
+    return eraBtn.getAttribute('aria-pressed') === 'true' ? -Number(text) : Number(text);
+  };
+  setPublishedYear(row.published_year);
 
   const drawCover = () => {
     const book = { title: title.value.trim() || row.title, author: author.value.trim(), cover_url: cover.cover_url };
@@ -282,10 +300,9 @@ export function openBookEditor(kind, row, { onSaved, onRemoved, create = false, 
   const save = async ({ next = false } = {}) => {
     const titleText = title.value.replace(/\s+/g, ' ').trim();
     if (!titleText) return fail('Podaj tytuł książki.', title);
-    const yearText = year.value.trim();
-    const publishedYear = yearText === '' ? null : Number(yearText);
-    if (publishedYear !== null && (!Number.isInteger(publishedYear) || publishedYear < 0 || publishedYear > maxYear)) {
-      return fail(`Rok wydania: liczba od 0 do ${maxYear}.`, year);
+    const publishedYear = readPublishedYear();
+    if (publishedYear !== null && (!Number.isInteger(publishedYear) || publishedYear < -MAX_BCE_YEAR || publishedYear > maxYear || publishedYear === 0)) {
+      return fail(`Rok wydania: od 1 do ${maxYear} albo do ${MAX_BCE_YEAR} p.n.e. (przełącznik „p.n.e.”).`, year);
     }
     const values = { title: titleText, author: author.value.trim().slice(0, 200) || null, published_year: publishedYear };
 
@@ -389,13 +406,13 @@ export function openBookEditor(kind, row, { onSaved, onRemoved, create = false, 
     main.hidden = true;
     picker.hidden = false;
     // Zdjęcie własnej okładki zachowuje to, co już wpisano w polach
-    const current = { ...row, title: title.value.trim() || row.title, author: author.value.trim() || null, published_year: year.value ? Number(year.value) : null };
+    const current = { ...row, title: title.value.trim() || row.title, author: author.value.trim() || null, published_year: readPublishedYear() };
     renderCoverPicker(pickerBody, current, [current.title, current.author].filter(Boolean).join(' '), (_, info) => {
       cover = { cover_url: info.cover_url ?? null, info_url: info.info_url ?? null, description: info.description ?? null };
       coverChanged = true;
       // Dopasowanie z bazy książek uzupełnia autora i rok (można je jeszcze poprawić)
       if (info.author) author.value = info.author;
-      if (info.published_year) year.value = info.published_year;
+      if (info.published_year) setPublishedYear(info.published_year);
       if (pageCount && info.page_count) pageCount.value = info.page_count;
       drawCover();
       closePicker();
@@ -417,6 +434,7 @@ export function openBookEditor(kind, row, { onSaved, onRemoved, create = false, 
         author,
         el('div', { class: 'be-hero-meta' }, [
           year,
+          eraBtn,
           ...(isRead ? [el('span', { class: 'be-points' }, [pointsValue, el('small', { text: 'pkt' })])] : []),
         ]),
       ]),

@@ -1,6 +1,6 @@
 import { bookPoints } from '../supabase/functions/_shared/logic.js';
 import { seriesColors } from './stats.js';
-import { DAY_MS, el, icon, refreshIcons } from './ui.js';
+import { DAY_MS, el, formatBookYear, icon, refreshIcons } from './ui.js';
 
 /* ----------------- Statystyki: tempo czytania, rekordy, rozkład długości książek ----------------- */
 const MONTH_NAMES = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
@@ -156,7 +156,7 @@ export function recordItems(readers, rows) {
     const dated = rows.filter(r => r.published_year != null);
     if (dated.length) {
       const oldest = dated.reduce((best, b) => (b.published_year < best.published_year ? b : best));
-      items.push(record('landmark', 'Najstarsza książka', oldest.title || 'bez tytułu', `${who(oldest.user_id)} · wydana ${oldest.published_year}`));
+      items.push(record('landmark', 'Najstarsza książka', oldest.title || 'bez tytułu', `${who(oldest.user_id)} · wydana ${formatBookYear(oldest.published_year)}`));
     }
   }
   return items;

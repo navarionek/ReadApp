@@ -31,6 +31,13 @@ export function currentYear() {
   return new Date().getFullYear();
 }
 
+// Rok wydania do wyświetlenia: ujemny to przed naszą erą (baza trzyma je jako liczby ujemne, np. Platon −375)
+export function formatBookYear(year) {
+  if (year == null || year === '') return '';
+  const n = Number(year);
+  return n < 0 ? `${-n} p.n.e.` : String(n);
+}
+
 // Komunikaty po polsku zamiast surowych błędów z Supabase
 export function friendlyError(err) {
   const msg = err?.message || '';
