@@ -406,17 +406,15 @@ export function replayShelfOrbit() {
 
 /* ----- Tło Półki z karty osoby ----- */
 // Gdy karta osoby chowa się u góry przy przewijaniu, jej gradient (warstwa #shelf-backdrop w tych samych
-// barwach) rośnie spod karty na cały ekran i zostaje tłem; przy powrocie kurczy się z powrotem pod kartę.
-// Warstwa ma rozmiar ekranu, tu tylko ją przesuwamy, skalujemy i rozjaśniamy (raz na klatkę).
+// barwach, zawsze na cały ekran) się rozjaśnia i zostaje tłem; przy powrocie gaśnie. Tylko przezroczystość:
+// skalowanie warstwy od rozmiaru karty pokazywało w trakcie jej brzeg i obciążało przewijanie.
 // Przewijanie wyznacza tylko cel: tło dochodzi do niego płynnie i z opóźnieniem (BACKDROP_LAG), więc
-// nawet po szybkim przewinięciu rozlewa się w swoim tempie, a nie skacze razem z palcem.
+// nawet po szybkim przewinięciu pojawia się w swoim tempie, a nie skacze razem z palcem.
 const BACKDROP_LAG = 200;  // stała czasu dochodzenia do celu (ms); do celu ok. 0,6 s
-const BACKDROP_LAG_BACK = 70;  // to samo przy chowaniu (przewijanie w górę): kilka razy szybciej
-const BACKDROP_EARLY = 0.4;    // tło ma pełny rozmiar, gdy schowała się taka część karty (mniej = pojawia się wcześniej)
-const BACKDROP_REACH = 0.9;    // jak nisko sięga tło po rozlaniu (część wysokości ekranu)
-const BACKDROP_OPACITY = 1;    // pełna przezroczystość warstwy; subtelność daje sam gradient
+const BACKDROP_LAG_BACK = 90;  // to samo przy gaszeniu (przewijanie w górę): szybciej
+const BACKDROP_EARLY = 0.6;    // tło jest w pełni, gdy schowała się taka część karty
 let backdropFrame = 0;
-let backdropAt = 0;        // bieżący stan 0 (pod kartą) .. 1 (cały ekran)
+let backdropAt = 0;        // bieżący stan 0 (niewidoczne) .. 1 (w pełni)
 let backdropLast = 0;
 
 function placeBackdrop(now) {
@@ -432,24 +430,15 @@ function placeBackdrop(now) {
     if (value && backdrop.style.getPropertyValue(name) !== value) backdrop.style.setProperty(name, value);
   }
   const card = hero.getBoundingClientRect();
-  const W = backdrop.offsetWidth || window.innerWidth;
-  const H = backdrop.offsetHeight || window.innerHeight;
   const hidden = Math.min(1, Math.max(0, -card.top / (card.height * BACKDROP_EARLY)));  // jak daleko karta uciekła w górę (1 = po schowaniu BACKDROP_EARLY jej wysokości)
   const target = hidden * hidden * (3 - 2 * hidden);
   const dt = backdropLast ? Math.min(64, now - backdropLast) : 16;
   backdropLast = now;
-  // Rozlewanie spokojne, chowanie szybkie: przy szybkim przewijaniu w górę wielkie tło nie może zostawać
-  // w tyle za wracającą kartą (było widać jego ucięty górny brzeg)
+  // Pojawianie spokojne, gaszenie szybsze: po powrocie na górę tło nie zostaje za wracającą kartą
   const lag = target < backdropAt ? BACKDROP_LAG_BACK : BACKDROP_LAG;
   backdropAt += (target - backdropAt) * (1 - Math.exp(-dt / lag));
   if (Math.abs(target - backdropAt) < 0.002) backdropAt = target;
-  const e = backdropAt;
-  const x = card.left * (1 - e);
-  const y = card.top * (1 - e);
-  const w = card.width + (W - card.width) * e;
-  const h = card.height + (H * BACKDROP_REACH - card.height) * e;  // w dół tylko do części ekranu
-  backdrop.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(w / W).toFixed(4)}, ${(h / H).toFixed(4)})`;
-  backdrop.style.opacity = (BACKDROP_OPACITY * Math.min(1, e * 2.2)).toFixed(3);
+  backdrop.style.opacity = backdropAt.toFixed(3);
   // Jeszcze nie u celu: następna klatka (także gdy przewijanie już stanęło)
   if (backdropAt !== target) backdropFrame = requestAnimationFrame(placeBackdrop);
   else backdropLast = 0;

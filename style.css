@@ -8324,31 +8324,23 @@ body.be-lock {
 
 /* ----------------- Tło Półki z karty osoby (js/shelf.js) -----------------
    Gdy przy przewijaniu karta osoby chowa się u góry, jej gradient (te same barwy, --aura-h i --aura-s)
-   rośnie spod karty na cały ekran i zostaje tłem Półki; przy powrocie kurczy się z powrotem pod kartę.
-   Warstwa ma rozmiar ekranu, a js/shelf.js tylko ją przesuwa, skaluje i rozjaśnia (bez malowania).
-   Miękkie brzegi daje maska, w jasnym motywie barwy są pastelowe. */
+   rozjaśnia się na cały ekran i zostaje tłem Półki; przy powrocie gaśnie. Warstwa zawsze zajmuje cały
+   ekran, js/shelf.js zmienia tylko jej przezroczystość. W jasnym motywie barwy są pastelowe. */
 .shelf-backdrop {
   --h: var(--aura-h, 250);
   --s: calc(var(--aura-s, 70) * 1%);
   --s-deep: calc(var(--aura-s, 70) * 0.55%);
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
   z-index: -1;
   display: none;
   opacity: 0;
   pointer-events: none;
-  transform-origin: 0 0;
-  will-change: transform, opacity;
+  will-change: opacity;
   background:
     radial-gradient(90% 55% at 18% 0%, hsl(var(--h) var(--s) 48% / 0.52), transparent 70%),
     radial-gradient(70% 50% at 100% 12%, hsl(calc(var(--h) + 32) var(--s) 48% / 0.38), transparent 70%),
     linear-gradient(180deg, hsl(var(--h) var(--s-deep) 12%) 0%, var(--bg-body) 70%);
-  /* Miękka elipsa: wygasza tło ze wszystkich stron, więc także skurczone do kształtu karty nie ma ostrych krawędzi */
-  -webkit-mask-image: radial-gradient(ellipse 80% 82% at 50% 46%, #000 30%, transparent 100%);
-  mask-image: radial-gradient(ellipse 80% 82% at 50% 46%, #000 30%, transparent 100%);
 }
 
 :root:not(.dark-mode) .shelf-backdrop {
