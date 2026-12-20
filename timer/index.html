@@ -288,6 +288,11 @@
     </div>
 
     <div class="row">
+      <span class="label">Głosem: „Zostało 30 sekund”</span>
+      <label class="switch"><input type="checkbox" id="remind"><span></span></label>
+    </div>
+
+    <div class="row">
       <span class="label">Pikanie przez ostatnie 5 s</span>
       <label class="switch"><input type="checkbox" id="beeps"><span></span></label>
     </div>
@@ -309,6 +314,7 @@
         duration: Math.min(MAX, Math.max(MIN, Number(load('duration', 120)) || 120)),
         voice: load('voice', true),
         beeps: load('beeps', true),
+        remind: load('remind', true),          // przypomnienie głosem 30 s przed końcem
         phrase: load('phrase', DEFAULT_PHRASE),
         // 'female', 'male' albo voiceURI konkretnego głosu. Nowy klucz: wcześniejszy męski wybór nie zostaje
         voiceChoice: load('voiceWho', 'female'),
@@ -322,6 +328,7 @@
       let endsAt = 0;                         // performance.now(), kiedy tura się kończy
       let remainingMs = turnLength * 1000;    // ile zostało (aktualne w pauzie i przed startem)
       let lastBeepSecond = null;
+      let reminded = false;                    // czy w tej turze padło już „Zostało 30 sekund”
 
       const fmt = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
@@ -440,6 +447,7 @@
         remainingMs = turnLength * 1000;
         endsAt = performance.now() + remainingMs;
         lastBeepSecond = null;
+        reminded = false;
         status = 'running';
         keepAwake(true);
         render();
@@ -498,6 +506,14 @@
           remainingMs = endsAt - performance.now();
           if (remainingMs <= 0) { timeUp(); return; }
           const sec = Math.ceil(remainingMs / 1000);
+          // Przypomnienie tylko w turach dłuższych niż 30 s, raz na turę
+          if (!reminded && remainingMs <= 30000 && turnLength > 30) {
+            reminded = true;
+            if (settings.remind) {
+              if (settings.voice) say('Zostało 30 sekund');
+              else { beep(740, 150); setTimeout(() => beep(740, 150), 220); }
+            }
+          }
           if (settings.beeps && sec <= 5 && sec !== lastBeepSecond) {
             lastBeepSecond = sec;
             beep(sec === 1 ? 990 : 880, 90, 0.2);
@@ -537,6 +553,7 @@
         $('settings-open').title = `Ustawienia: ${fmt(settings.duration)} na turę, ${settings.voice ? who : 'bez głosu'}`;
         $('voice').checked = settings.voice;
         $('beeps').checked = settings.beeps;
+        $('remind').checked = settings.remind;
         $('phrase').value = settings.phrase;
         $('voice-options').hidden = !settings.voice;
         renderVoicePicker();
@@ -559,6 +576,7 @@
       $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setDuration(Number(b.dataset.sec)); });
       $('voice').addEventListener('change', e => { settings.voice = e.target.checked; save('voice', settings.voice); renderSettings(); });
       $('voice-pick').addEventListener('change', e => { settings.voiceChoice = e.target.value; save('voiceWho', settings.voiceChoice); renderSettings(); });
+      $('remind').addEventListener('change', e => { settings.remind = e.target.checked; save('remind', settings.remind); });
       $('beeps').addEventListener('change', e => { settings.beeps = e.target.checked; save('beeps', settings.beeps); });
       $('phrase').addEventListener('input', e => { settings.phrase = e.target.value; save('phrase', settings.phrase); });
       const dialog = $('settings');
