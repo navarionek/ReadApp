@@ -62,15 +62,23 @@
       cursor: pointer;
       font: inherit;
     }
-    /* Klepsydra: obraca się o 180° przy każdej nowej turze */
+    /* Klepsydra: obraca się o 180° przy każdej nowej turze (rysowana w canvasie) */
     .glass-wrap {
       display: block;
       height: min(52vh, 125vw);
       aspect-ratio: 100 / 160;
-      transition: transform 0.9s cubic-bezier(0.65, -0.25, 0.3, 1.25);
+      position: relative;
     }
-    .glass-wrap.flipping { transform: rotate(180deg); }
-    .glass-wrap canvas { display: block; width: 100%; height: 100%; }
+    /* Canvas to kwadrat większy od klepsydry: przy obrocie wystaje poza nią (przezroczyście) */
+    .glass-wrap canvas {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      height: 137.5%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
     .readout { display: flex; flex-direction: column; align-items: center; }
     .time {
       font-size: min(30vw, 15vh);
@@ -107,8 +115,9 @@
     .controls button.btn:not(.big) { flex: 0 0 auto; min-width: 5.5rem; font-size: 0.95rem; }
     button.btn.big {
       flex: 1;
-      font-size: 1.5rem;
-      padding: 1.1rem 0.5rem;
+      font-size: 1.7rem;
+      padding: 0.5rem;
+      min-height: 5.5rem;
       background: var(--primary);
       border-color: var(--primary);
       color: #fff;
@@ -238,6 +247,7 @@
       .dial { flex-direction: row; gap: 6vw; }
       .glass-wrap { height: min(66vh, 40vw); }
       .time { font-size: min(30vh, 18vw); }
+      button.btn.big { min-height: 4.25rem; }
       dialog.settings { margin: auto; border-bottom: 1px solid var(--border); border-radius: 1.25rem; }
     }
   </style>
@@ -455,10 +465,10 @@
       });
 
       /* ---------- Sterowanie ---------- */
-      function startTurn() {
+      function startTurn(delayMs = 0) {
         turnLength = settings.duration;
         remainingMs = turnLength * 1000;
-        endsAt = performance.now() + remainingMs;
+        endsAt = performance.now() + delayMs + remainingMs;   // w trakcie odwracania czas stoi na pełnym
         lastBeepSecond = null;
         reminded = false;
         status = 'running';
@@ -468,8 +478,8 @@
 
       function nextTurn() {
         turn += 1;
-        flipGlass();
-        startTurn();
+        const fill = status === 'idle' ? 1 : Math.max(0, Math.min(1, (status === 'running' ? endsAt - performance.now() : remainingMs) / (turnLength * 1000)));
+        startTurn(flipGlass(fill));
       }
 
       function start() {
@@ -538,7 +548,7 @@
       /* ---------- Rysowanie ---------- */
 
       function render() {
-        const sec = Math.max(0, Math.ceil(remainingMs / 1000));
+        const sec = Math.max(0, Math.min(turnLength, Math.ceil(remainingMs / 1000)));
         const fraction = Math.max(0, Math.min(1, remainingMs / (turnLength * 1000)));
         $('time').textContent = fmt(sec);
         $('turn').textContent = `Tura ${turn}`;
@@ -607,48 +617,90 @@
         else if (e.key === 'p' || e.key === 'P') togglePause();
       });
 
-      /* ---------- Klepsydra: piasek przesypuje się w rytm tury ---------- */
+      /* ---------- Klepsydra: piasek przesypuje się w rytm tury, przy nowej turze obrót ---------- */
+      // Wszystko rysujemy na canvasie: przy obrocie piasek zawsze leży poziomo (zsypuje się z grawitacją),
+      // a obraz po obrocie o 180° jest identyczny jak przed (symetryczne drewno i odblaski), więc nic nie skacze.
       const canvas = $('glass');
       const ctx = canvas.getContext('2d');
-      const wrap = $('glass-wrap');
-      const W = 100, H = 160, CX = 50, CY = 80, TOP = 13, BOT = 147, NECK = 2.2, BULB = 31;
+      const CX = 50, CY = 80, TOP = 13, BOT = 147, NECK = 2.2, BULB = 31;   // klepsydra w swoich jednostkach (100 × 160)
       const D = CY - TOP;                      // od przewężenia do końca bańki
+      const VIEW = 220, MID = VIEW / 2;        // canvas jest kwadratem 220 × 220, żeby klepsydra zmieściła się w poziomie
+      const POUR_MS = 650, ROT_MS = 1150;
       const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       // Połowa szerokości szkła w odległości d od przewężenia (bańka zaokrąglona przy końcach)
       const half = d => NECK + (BULB - NECK) * Math.sin(Math.min(1, d / D) * Math.PI * 0.62) / Math.sin(Math.PI * 0.62);
 
-      // Pole bańki od przewężenia do odległości d, policzone raz
-      const STEP_D = 0.2;
-      const area = [0];
-      for (let i = 1; i * STEP_D <= D + 1e-9; i++) area.push(area[i - 1] + 2 * half((i - 0.5) * STEP_D) * STEP_D);
-      const FULL = area[area.length - 1];
-      const CAP = FULL * 0.8;                  // ile piasku: 80% bańki
-      function distForArea(a) {               // odwrotność: przy jakiej odległości od przewężenia jest pole a
-        let lo = 0, hi = area.length - 1;
-        while (lo < hi) { const mid = (lo + hi) >> 1; if (area[mid] < a) lo = mid + 1; else hi = mid; }
-        return lo * STEP_D;
+      // Bańki jako wielokąty: A = górna, B = dolna (w układzie klepsydry)
+      function bulbPoints(dir) {
+        const pts = [];
+        for (let d = 0; d <= D; d++) pts.push([CX - half(d), CY + dir * d]);
+        for (let d = D; d >= 0; d--) pts.push([CX + half(d), CY + dir * d]);
+        return pts;
       }
+      const bulbs = [bulbPoints(-1), bulbPoints(1)];
+      const bulbPaths = bulbs.map(pts => { const p = new Path2D(); pts.forEach(([x, y]) => p.lineTo(x, y)); p.closePath(); return p; });
+      const shoelace = pts => {
+        let a = 0;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) a += (pts[j][0] + pts[i][0]) * (pts[j][1] - pts[i][1]);
+        return Math.abs(a) / 2;
+      };
+      const CAP = shoelace(bulbs[0]) * 0.8;   // ile piasku: 80% bańki
 
-      // Szkło jako jeden kształt
       const glassPath = new Path2D();
       for (let y = TOP; y <= BOT; y += 0.5) glassPath.lineTo(CX - half(Math.abs(y - CY)), y);
       for (let y = BOT; y >= TOP; y -= 0.5) glassPath.lineTo(CX + half(Math.abs(y - CY)), y);
       glassPath.closePath();
 
-      function shine(from, to) {               // odblask na lewej ściance bańki
+      // Odblaski symetryczne względem środka: lewy górny = prawy dolny, więc po obrocie wygląda tak samo
+      function shine(side, from, to) {
         const p = new Path2D();
         for (let y = from; y <= to; y += 1) {
-          const x = CX - half(Math.abs(y - CY)) * 0.72;
+          const x = CX + side * half(Math.abs(y - CY)) * 0.72;
           y === from ? p.moveTo(x, y) : p.lineTo(x, y);
         }
         return p;
       }
-      const shines = [shine(TOP + 7, CY - 16), shine(CY + 16, BOT - 7)];
+      const shines = [
+        [shine(-1, TOP + 7, CY - 16), 0.24], [shine(1, CY + 16, BOT - 7), 0.24],
+        [shine(1, TOP + 10, CY - 22), 0.08], [shine(-1, CY + 22, BOT - 10), 0.08],
+      ];
+
+      // Część wielokąta (już na ekranie) poniżej poziomu L: pole i szerokość lustra piasku
+      function cutBelow(pts, L) {
+        const out = [];
+        let xmin = Infinity, xmax = -Infinity;
+        let prev = pts[pts.length - 1], prevIn = prev[1] >= L;
+        for (const cur of pts) {
+          const curIn = cur[1] >= L;
+          if (curIn !== prevIn) {
+            const x = prev[0] + (L - prev[1]) / (cur[1] - prev[1]) * (cur[0] - prev[0]);
+            out.push([x, L]);
+            xmin = Math.min(xmin, x); xmax = Math.max(xmax, x);
+          }
+          if (curIn) out.push(cur);
+          prev = cur; prevIn = curIn;
+        }
+        return { area: out.length > 2 ? shoelace(out) : 0, xmin, xmax };
+      }
+
+      // Na jakiej wysokości ekranu jest lustro piasku o objętości vol w obróconej bańce
+      function sandLevel(pts, vol) {
+        let lo = Infinity, hi = -Infinity;
+        pts.forEach(p => { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); });
+        for (let i = 0; i < 22; i++) {
+          const L = (lo + hi) / 2;
+          if (cutBelow(pts, L).area > vol) lo = L; else hi = L;
+        }
+        const L = (lo + hi) / 2;
+        return { L, ...cutBelow(pts, L) };
+      }
 
       let sandFill, woodFill, postFill;
-      let particles = [];
-      let flipping = false;
+      let particles = [], sparkles = [];
+      let anim = null;                         // trwające odwracanie: { start, pourMs, f0 }
+      let landedAt = -1e9;                     // kiedy klepsydra wylądowała (błysk, iskry, przysiad)
+      let bump = [0, 0];                       // lejek w górnej bańce (ujemny) i kopczyk w dolnej, wygładzane
       let lastFrame = performance.now();
 
       function resizeCanvas() {
@@ -656,36 +708,31 @@
         const dpr = window.devicePixelRatio || 1;
         canvas.width = Math.max(1, Math.round(box.width * dpr));
         canvas.height = Math.max(1, Math.round(box.height * dpr));
-        ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
-        sandFill = ctx.createLinearGradient(CX - BULB, 0, CX + BULB, 0);
+        sandFill = ctx.createLinearGradient(MID - 40, 0, MID + 40, 0);
         sandFill.addColorStop(0, '#fde68a');
         sandFill.addColorStop(0.45, '#fbbf24');
         sandFill.addColorStop(1, '#b45309');
         woodFill = ctx.createLinearGradient(0, 0, 0, 10);
-        woodFill.addColorStop(0, '#b07a46');
+        woodFill.addColorStop(0, '#6b4423');
+        woodFill.addColorStop(0.5, '#b8834d');
         woodFill.addColorStop(1, '#6b4423');
-        postFill = ctx.createLinearGradient(0, 0, 4, 0);
-        postFill.addColorStop(0, '#a47148');
+        postFill = ctx.createLinearGradient(0, 0, 3.2, 0);
+        postFill.addColorStop(0, '#5c3a1e');
+        postFill.addColorStop(0.5, '#a47148');
         postFill.addColorStop(1, '#5c3a1e');
       }
       new ResizeObserver(resizeCanvas).observe(canvas);
       resizeCanvas();
 
-      function flipGlass() {
-        if (reduceMotion || flipping) return;
-        flipping = true;
-        particles = [];
-        wrap.classList.add('flipping');
-        const done = () => {
-          if (!flipping) return;
-          wrap.style.transition = 'none';
-          wrap.classList.remove('flipping');
-          void wrap.offsetWidth;               // obrót z powrotem bez animacji: odwrócona pełna = nieodwrócona pełna
-          wrap.style.transition = '';
-          flipping = false;
-        };
-        wrap.addEventListener('transitionend', done, { once: true });
-        setTimeout(done, 1200);                // gdyby karta była w tle i transitionend nie przyszedł
+      // Zaczyna odwracanie; zwraca, ile ms potrwa (tyle później ruszy liczenie nowej tury)
+      function flipGlass(f0) {
+        const now = performance.now();
+        if (reduceMotion) return 0;
+        if (anim) return Math.max(0, anim.start + anim.pourMs + ROT_MS - now);
+        const pourMs = f0 > 0.01 ? 250 + POUR_MS * f0 : 0;   // resztę piasku najpierw szybko przesypujemy
+        anim = { start: now, pourMs, f0 };
+        particles = particles.filter(p => p.splash);
+        return pourMs + ROT_MS;
       }
 
       function liveFraction() {
@@ -693,79 +740,152 @@
         return Math.max(0, Math.min(1, rem / (turnLength * 1000)));
       }
 
-      function drawWood() {
-        ctx.fillStyle = postFill;
-        ctx.save(); ctx.translate(6, 0); ctx.fillRect(0, 10, 3.2, H - 20); ctx.restore();
-        ctx.save(); ctx.translate(90.8, 0); ctx.fillRect(0, 10, 3.2, H - 20); ctx.restore();
-        for (const y of [2, H - 12]) {
-          ctx.save();
-          ctx.translate(0, y);
-          ctx.fillStyle = woodFill;
-          ctx.beginPath();
-          ctx.roundRect(2, 0, 96, 10, 3);
-          ctx.fill();
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
-          ctx.fillRect(5, 1.6, 90, 1);
-          ctx.restore();
+      const easeInOutCubic = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const easeInOutSine = t => -(Math.cos(Math.PI * t) - 1) / 2;
+
+      function spawnSparkles() {
+        for (let i = 0; i < 34; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const r = 30 + Math.random() * 45;
+          const v = 35 + Math.random() * 70;
+          sparkles.push({ x: MID + Math.cos(a) * r * 0.6, y: MID + Math.sin(a) * r, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 15, life: 0, max: 0.55 + Math.random() * 0.5, size: 0.8 + Math.random() * 1.6 });
         }
+      }
+
+      function drawStar(x, y, r) {
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const rr = i % 2 ? r * 0.35 : r;
+          const a = i * Math.PI / 4;
+          i ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + rr, y);
+        }
+        ctx.closePath();
+        ctx.fill();
       }
 
       function drawGlass(now) {
         const dt = Math.min(0.05, (now - lastFrame) / 1000);
         lastFrame = now;
-        const fraction = flipping ? 0 : liveFraction();
-        const flowing = status === 'running' && !flipping && fraction > 0.001;
+        const base = canvas.width / VIEW;
 
-        ctx.clearRect(0, 0, W, H);
+        // Etap animacji: przesypanie reszty → obrót → normalnie
+        let theta = 0, lift = 0, fTop = liveFraction(), pouring = false, rotating = false;
+        if (anim) {
+          const t = now - anim.start;
+          if (t < anim.pourMs) {
+            pouring = true;
+            fTop = anim.f0 * (1 - easeInOutSine(t / anim.pourMs));
+          } else if (t < anim.pourMs + ROT_MS) {
+            rotating = true;
+            const q = (t - anim.pourMs) / ROT_MS;
+            theta = Math.PI * easeInOutCubic(q);
+            lift = Math.sin(Math.PI * q);
+            fTop = 0;
+          } else {
+            // Wylądowała: obraz po 180° = obraz bez obrotu z pełną górą, tylko zamieniamy bańki miejscami
+            anim = null;
+            bump = [bump[1], bump[0]];
+            landedAt = now;
+            spawnSparkles();
+            fTop = liveFraction();
+          }
+        }
+        const sinceLand = (now - landedAt) / 1000;
+
+        // Przysiad po wylądowaniu (zaczyna się i kończy w zerze, więc bez szarpnięcia)
+        const squashT = Math.min(1, sinceLand / 0.32);
+        const squash = Math.sin(Math.PI * squashT) * (1 - squashT) * 0.9;
+        const scale = 1 + 0.1 * lift;
+        const sx = scale * (1 + 0.035 * squash), sy = scale * (1 - 0.05 * squash);
+        const cos = Math.cos(theta), sin = Math.sin(theta);
+        const toScreen = ([x, y]) => {
+          const dx = (x - CX) * sx, dy = (y - CY) * sy;
+          return [MID + dx * cos - dy * sin, MID + dx * sin + dy * cos];
+        };
+        const glassTransform = () => {
+          ctx.setTransform(base, 0, 0, base, 0, 0);
+          ctx.translate(MID, MID);
+          ctx.rotate(theta);
+          ctx.scale(sx, sy);
+          ctx.translate(-CX, -CY);
+        };
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(base, 0, 0, base, 0, 0);
+
+        // Złota poświata: delikatna w locie, błysk przy lądowaniu
+        const glow = 0.3 * lift + 0.55 * Math.max(0, 1 - sinceLand / 0.75);
+        if (glow > 0.01) {
+          const r = 70 + 40 * Math.min(1, sinceLand / 0.75) * (lift ? 0 : 1) + 20 * lift;
+          const g = ctx.createRadialGradient(MID, MID, 5, MID, MID, r);
+          g.addColorStop(0, `rgba(251, 191, 36, ${glow * 0.55})`);
+          g.addColorStop(0.5, `rgba(245, 158, 11, ${glow * 0.2})`);
+          g.addColorStop(1, 'rgba(245, 158, 11, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, VIEW, VIEW);
+        }
+
+        // Szkło
+        glassTransform();
         ctx.fillStyle = 'rgba(148, 163, 184, 0.10)';
         ctx.fill(glassPath);
 
+        // Piasek w obu bańkach: lustro zawsze poziome na ekranie, na nim lejek albo kopczyk
+        const k = sx * sy;
+        const vols = [fTop * CAP, (1 - fTop) * CAP];
+        const flowing = pouring || (status === 'running' && !anim && fTop > 0.001);
+        let pileTop = toScreen([CX, BOT])[1];
+        for (let i = 0; i < 2; i++) {
+          if (vols[i] < 0.05) { bump[i] = 0; continue; }
+          const pts = bulbs[i].map(toScreen);
+          const lvl = sandLevel(pts, vols[i] * k);
+          // docelowy lejek/kopczyk tylko w pionie; w locie się wygładza
+          let target = 0;
+          if (!rotating) {
+            const depth = i === 0 ? toScreen([CX, CY])[1] - lvl.L : toScreen([CX, BOT])[1] - lvl.L;
+            target = i === 0 ? (flowing ? -Math.min(pouring ? 7 : 5, depth * 0.55) : 0) : Math.min(7, depth * 0.5 + 0.8);
+          }
+          bump[i] += (target - bump[i]) * (1 - Math.exp(-dt * (rotating ? 9 : 5)));
+          const h = bump[i];
+          const mid = (lvl.xmin + lvl.xmax) / 2;
+          if (i === 1) pileTop = lvl.L - Math.max(0, h);
+
+          ctx.save();
+          glassTransform();
+          ctx.clip(bulbPaths[i]);
+          ctx.setTransform(base, 0, 0, base, 0, 0);
+          ctx.fillStyle = sandFill;
+          ctx.beginPath();
+          ctx.moveTo(-VIEW, lvl.L);
+          ctx.lineTo(lvl.xmin, lvl.L);
+          ctx.quadraticCurveTo(mid, lvl.L - 2 * h, lvl.xmax, lvl.L);
+          ctx.lineTo(2 * VIEW, lvl.L);
+          ctx.lineTo(2 * VIEW, 2 * VIEW);
+          ctx.lineTo(-VIEW, 2 * VIEW);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Strużka i ziarenka (tylko gdy klepsydra stoi)
         ctx.save();
+        glassTransform();
         ctx.clip(glassPath);
-        ctx.fillStyle = sandFill;
-
-        // Góra: piasek leży przy przewężeniu, na środku lejek
-        const topVol = fraction * CAP;
-        if (topVol > 0.05) {
-          const level = CY - distForArea(topVol);
-          const dip = flowing ? Math.min(5, (CY - level) * 0.55) : 0;
-          ctx.beginPath();
-          ctx.moveTo(CX - BULB - 5, level);
-          ctx.quadraticCurveTo(CX, level + 2 * dip, CX + BULB + 5, level);
-          ctx.lineTo(CX + BULB + 5, CY + 1);
-          ctx.lineTo(CX - BULB - 5, CY + 1);
-          ctx.fill();
-        }
-
-        // Dół: kopczyk rośnie od dna
-        const botVol = (1 - fraction) * CAP;
-        let pileTop = BOT;
-        if (botVol > 0.05) {
-          const level = CY + distForArea(FULL - botVol);
-          const cone = Math.min(9, (BOT - level) * 0.7 + 1.5);
-          pileTop = level - 0.475 * cone;
-          ctx.beginPath();
-          ctx.moveTo(CX - BULB - 5, level + 0.35 * cone);
-          ctx.quadraticCurveTo(CX, level - 1.3 * cone, CX + BULB + 5, level + 0.35 * cone);
-          ctx.lineTo(CX + BULB + 5, BOT + 2);
-          ctx.lineTo(CX - BULB - 5, BOT + 2);
-          ctx.fill();
-        }
-
-        // Strużka i ziarenka
-        if (flowing) {
+        ctx.setTransform(base, 0, 0, base, 0, 0);
+        if (flowing && !rotating) {
           ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
-          ctx.lineWidth = 0.9;
+          ctx.lineWidth = pouring ? 1.8 : 0.9;
           ctx.beginPath();
-          ctx.moveTo(CX, CY - 1);
-          ctx.lineTo(CX + Math.sin(now / 70) * 0.15, pileTop);
+          ctx.moveTo(MID, MID - 1);
+          ctx.lineTo(MID + Math.sin(now / 70) * 0.15, pileTop);
           ctx.stroke();
-          for (let i = 0; i < 3; i++) {
-            particles.push({ x: CX + (Math.random() - 0.5) * 1.4, y: CY + Math.random() * 2, vx: (Math.random() - 0.5) * 3, vy: 15 + Math.random() * 15, splash: false });
+          for (let i = 0; i < (pouring ? 8 : 3); i++) {
+            particles.push({ x: MID + (Math.random() - 0.5) * (pouring ? 2.6 : 1.4), y: MID + Math.random() * 2, vx: (Math.random() - 0.5) * 3, vy: (pouring ? 35 : 15) + Math.random() * 15, splash: false });
           }
         }
         ctx.fillStyle = '#fde68a';
         particles = particles.filter(p => {
+          if (rotating) return false;
           p.vy += 260 * dt;
           p.x += p.vx * dt;
           p.y += p.vy * dt;
@@ -780,20 +900,46 @@
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.splash ? 0.45 : 0.55, 0, Math.PI * 2);
           ctx.fill();
-          return p.y < BOT;
+          return p.y < VIEW;
         });
         ctx.restore();
 
-        // Szkło: kontur i odblaski
+        // Szkło: kontur i odblaski, potem drewno
+        glassTransform();
         ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
         ctx.lineWidth = 1.1;
         ctx.stroke(glassPath);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-        ctx.lineWidth = 2;
         ctx.lineCap = 'round';
-        shines.forEach(p => ctx.stroke(p));
+        ctx.lineWidth = 2;
+        shines.forEach(([p, a]) => { ctx.strokeStyle = `rgba(255, 255, 255, ${a})`; ctx.stroke(p); });
 
-        drawWood();
+        ctx.fillStyle = postFill;
+        for (const x of [6, 90.8]) { ctx.save(); ctx.translate(x, 0); ctx.fillRect(0, 10, 3.2, 140); ctx.restore(); }
+        for (const y of [2, 148]) {
+          ctx.save();
+          ctx.translate(0, y);
+          ctx.fillStyle = woodFill;
+          ctx.beginPath();
+          ctx.roundRect(2, 0, 96, 10, 3);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Iskry po wylądowaniu
+        ctx.setTransform(base, 0, 0, base, 0, 0);
+        sparkles = sparkles.filter(s => {
+          s.life += dt;
+          if (s.life >= s.max) return false;
+          s.vx *= 1 - 2.2 * dt;
+          s.vy = s.vy * (1 - 2.2 * dt) + 20 * dt;
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          const a = 1 - s.life / s.max;
+          ctx.fillStyle = `rgba(253, 230, 138, ${a})`;
+          drawStar(s.x, s.y, s.size * (0.6 + 0.4 * a));
+          return true;
+        });
+
         requestAnimationFrame(drawGlass);
       }
       requestAnimationFrame(drawGlass);
