@@ -102,9 +102,22 @@
       font-variant-numeric: tabular-nums;
     }
     button.btn:active { transform: scale(0.97); }
+    /* Duży przycisk pauzy na środku, reszta mała po bokach */
+    .controls { align-items: stretch; }
+    .controls button.btn:not(.big) { flex: 0 0 auto; min-width: 5.5rem; font-size: 0.95rem; }
+    button.btn.big {
+      flex: 1;
+      font-size: 1.5rem;
+      padding: 1.1rem 0.5rem;
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    body.paused button.btn.big { background: var(--success, #10b981); border-color: var(--success, #10b981); }
     button.btn:disabled { opacity: 0.4; cursor: default; }
     @media (hover: hover) {
-      button.btn:hover:not(:disabled) { background: var(--border); }
+      button.btn:hover:not(:disabled):not(.big) { background: var(--border); }
+      button.btn.big:hover { filter: brightness(1.1); }
     }
 
     /* Ustawienia */
@@ -244,8 +257,8 @@
   </button>
 
   <div class="controls">
-    <button class="btn" id="pause" type="button" disabled>Pauza</button>
     <button class="btn" id="reset" type="button" disabled>Od nowa</button>
+    <button class="btn big" id="pause" type="button">Start</button>
     <button class="btn" id="settings-open" type="button" aria-label="Ustawienia">⚙️</button>
   </div>
 
@@ -536,8 +549,7 @@
         body.toggle('paused', status === 'paused');
 
         $('hint').textContent = status === 'idle' ? 'Stuknij w klepsydrę, żeby zacząć' : status === 'paused' ? 'Pauza' : '';
-        $('pause').textContent = status === 'paused' ? 'Wznów' : 'Pauza';
-        $('pause').disabled = status === 'idle';
+        $('pause').textContent = { idle: 'Start', running: '⏸ Pauza', paused: '▶ Wznów' }[status];
         $('reset').disabled = status === 'idle';
         $('duration-note').hidden = status === 'idle' || settings.duration === turnLength;
         document.title = status === 'idle' ? 'Timer tury · Czytanko' : `${fmt(sec)} · Tura ${turn}`;
