@@ -19,7 +19,6 @@
       --primary-hover: #4f46e5;
       --warn: #f59e0b;
       --danger: #ef4444;
-      --ring: var(--primary);
       --radius: 0.75rem;
     }
 
@@ -27,6 +26,7 @@
     [hidden] { display: none !important; }
 
     html, body { height: 100%; }
+    body { height: 100dvh; }
     body {
       background: var(--bg);
       color: var(--text);
@@ -46,86 +46,68 @@
     h1 { font-size: 1.05rem; font-weight: 600; }
     .turn { color: var(--muted); font-variant-numeric: tabular-nums; }
 
-    /* Tarcza z czasem */
+    /* Klepsydra z czasem na cały środek ekranu; stuknięcie gdziekolwiek w nią = następna tura */
     .dial {
-      position: relative;
-      width: min(90vw, 56vh, 30rem);
-      margin-top: auto;                       /* tarcza z przyciskami na środku ekranu */
-      aspect-ratio: 1;
-      flex-shrink: 0;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5vh;
       border: none;
       background: none;
       color: inherit;
       cursor: pointer;
       font: inherit;
-      container-type: inline-size;
-    }
-    .dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-    .dial .track { stroke: var(--border); }
-    .dial .bar { stroke: var(--ring); transition: stroke 0.3s; }
-    .dial-inner {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0;
-      padding-top: 3cqw;
     }
     /* Klepsydra: obraca się o 180° przy każdej nowej turze */
     .glass-wrap {
       display: block;
-      width: 24cqw;
-      height: 38.4cqw;
+      height: min(52vh, 125vw);
+      aspect-ratio: 100 / 160;
       transition: transform 0.9s cubic-bezier(0.65, -0.25, 0.3, 1.25);
     }
     .glass-wrap.flipping { transform: rotate(180deg); }
     .glass-wrap canvas { display: block; width: 100%; height: 100%; }
+    .readout { display: flex; flex-direction: column; align-items: center; }
     .time {
-      font-size: 23cqw;
+      font-size: min(30vw, 15vh);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
       line-height: 1;
+      transition: color 0.3s;
     }
-    .hint { color: var(--muted); font-size: 3.6cqw; min-height: 1.2em; }
-    body.warn { --ring: var(--warn); }
-    body.danger { --ring: var(--danger); }
+    .hint { color: var(--muted); font-size: 1rem; min-height: 1.2em; margin-top: 0.4rem; }
+    body.warn .time { color: #fcd34d; }
     body.danger .time { color: #fca5a5; }
     body.paused .time { opacity: 0.55; }
 
-    /* Przyciski */
-    .controls { margin-bottom: auto; width: 100%; max-width: 32rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    /* Małe przyciski na dole */
+    .controls { width: 100%; max-width: 32rem; display: flex; gap: 0.5rem; }
     button.btn {
+      flex: 1;
       font: inherit;
       font-weight: 600;
-      font-size: 1.3rem;
-      border-radius: 1rem;
+      font-size: 1rem;
+      border-radius: 0.75rem;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
-      padding: 1.3rem 1rem;
+      padding: 0.8rem 0.5rem;
       cursor: pointer;
       transition: background-color 0.2s, transform 0.1s;
+      font-variant-numeric: tabular-nums;
     }
     button.btn:active { transform: scale(0.97); }
     button.btn:disabled { opacity: 0.4; cursor: default; }
-    button.primary {
-      grid-column: 1 / -1;
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-      font-size: 1.7rem;
-      padding: 1.7rem 1rem;
-    }
     @media (hover: hover) {
       button.btn:hover:not(:disabled) { background: var(--border); }
-      button.primary:hover:not(:disabled) { background: var(--primary-hover); }
     }
 
     /* Ustawienia */
-    button.settings-open { grid-column: 1 / -1; color: var(--muted); font-weight: 500; font-size: 1.1rem; padding: 1rem; }
 
     /* Ustawienia: okienko wysuwane od dołu, żeby na ekranie gry były tylko klepsydra i przyciski */
     dialog.settings {
@@ -237,12 +219,12 @@
     }
 
     /* Telefon w poziomie: tarcza z lewej, reszta z prawej */
+    /* Telefon w poziomie: klepsydra obok czasu */
     @media (orientation: landscape) and (max-height: 32rem) {
-      html, body { height: auto; }
-      body { display: grid; grid-template-columns: auto minmax(0, 26rem); grid-template-rows: auto 1fr; gap: 1rem 1.5rem; justify-content: center; align-items: center; }
-      header { grid-column: 1 / -1; max-width: none; }
-      .dial, .controls { margin: 0; }
-      .dial { width: min(44vw, 78vh); }
+      body { gap: 0.5rem; }
+      .dial { flex-direction: row; gap: 6vw; }
+      .glass-wrap { height: min(66vh, 40vw); }
+      .time { font-size: min(30vh, 18vw); }
       dialog.settings { margin: auto; border-bottom: 1px solid var(--border); border-radius: 1.25rem; }
     }
   </style>
@@ -254,22 +236,17 @@
   </header>
 
   <button class="dial" id="dial" type="button" aria-label="Następna tura">
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <circle class="track" cx="50" cy="50" r="45" fill="none" stroke-width="5"></circle>
-      <circle class="bar" id="bar" cx="50" cy="50" r="45" fill="none" stroke-width="5" stroke-linecap="round"></circle>
-    </svg>
-    <span class="dial-inner">
-      <span class="glass-wrap" id="glass-wrap"><canvas id="glass" aria-hidden="true"></canvas></span>
+    <span class="glass-wrap" id="glass-wrap"><canvas id="glass" aria-hidden="true"></canvas></span>
+    <span class="readout">
       <span class="time" id="time">2:00</span>
-      <span class="hint" id="hint">Stuknij, żeby zacząć</span>
+      <span class="hint" id="hint">Stuknij w klepsydrę, żeby zacząć</span>
     </span>
   </button>
 
   <div class="controls">
-    <button class="btn primary" id="main" type="button">Start</button>
     <button class="btn" id="pause" type="button" disabled>Pauza</button>
     <button class="btn" id="reset" type="button" disabled>Od nowa</button>
-    <button class="btn settings-open" id="settings-open" type="button">⚙️ Ustawienia</button>
+    <button class="btn" id="settings-open" type="button" aria-label="Ustawienia">⚙️</button>
   </div>
 
   <dialog class="settings" id="settings">
@@ -530,24 +507,19 @@
       }
 
       /* ---------- Rysowanie ---------- */
-      const bar = $('bar');
-      const CIRC = 2 * Math.PI * 45;
-      bar.style.strokeDasharray = CIRC;
 
       function render() {
         const sec = Math.max(0, Math.ceil(remainingMs / 1000));
         const fraction = Math.max(0, Math.min(1, remainingMs / (turnLength * 1000)));
         $('time').textContent = fmt(sec);
         $('turn').textContent = `Tura ${turn}`;
-        bar.style.strokeDashoffset = CIRC * (1 - fraction);
 
         const body = document.body.classList;
         body.toggle('danger', status !== 'idle' && sec <= 10);
         body.toggle('warn', status !== 'idle' && sec > 10 && fraction <= 0.3);
         body.toggle('paused', status === 'paused');
 
-        $('hint').textContent = status === 'idle' ? 'Stuknij, żeby zacząć' : status === 'paused' ? 'Pauza' : '';
-        $('main').textContent = status === 'idle' ? 'Start' : 'Następna tura';
+        $('hint').textContent = status === 'idle' ? 'Stuknij w klepsydrę, żeby zacząć' : status === 'paused' ? 'Pauza' : '';
         $('pause').textContent = status === 'paused' ? 'Wznów' : 'Pauza';
         $('pause').disabled = status === 'idle';
         $('reset').disabled = status === 'idle';
@@ -561,7 +533,8 @@
         $('plus').disabled = settings.duration >= MAX;
         document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('active', Number(b.dataset.sec) === settings.duration));
         const who = { male: 'głos męski', female: 'głos damski' }[settings.voiceChoice] || 'głos';
-        $('settings-open').textContent = `⚙️ Ustawienia · ${fmt(settings.duration)} · ${settings.voice ? who : 'bez głosu'}`;
+        $('settings-open').textContent = `⚙️ ${fmt(settings.duration)}`;
+        $('settings-open').title = `Ustawienia: ${fmt(settings.duration)} na turę, ${settings.voice ? who : 'bez głosu'}`;
         $('voice').checked = settings.voice;
         $('beeps').checked = settings.beeps;
         $('phrase').value = settings.phrase;
@@ -578,7 +551,6 @@
       }
 
       /* ---------- Zdarzenia ---------- */
-      $('main').addEventListener('click', start);
       $('pause').addEventListener('click', togglePause);
       $('dial').addEventListener('click', start);              // stuknięcie w klepsydrę = następna tura
       $('reset').addEventListener('click', reset);
