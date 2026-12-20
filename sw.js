@@ -77,6 +77,8 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   // Supabase, CDN itp. idą normalnie przez sieć
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // Timer tury (/timer/) to osobna strona: bez cache, żeby nie nadpisał apki pod kluczem './'
+  if (new URL(req.url).pathname.startsWith(new URL('./timer/', self.registration.scope).pathname)) return;
 
   // Nawigacje (też powrót z OAuth z ?code=...) trzymamy pod jednym kluczem
   const cacheKey = req.mode === 'navigate' ? './' : req;
