@@ -70,20 +70,20 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 1cqw;
-      padding-top: 2cqw;
+      gap: 0;
+      padding-top: 3cqw;
     }
     /* Klepsydra: obraca się o 180° przy każdej nowej turze */
     .glass-wrap {
       display: block;
-      width: 31cqw;
-      height: 49.6cqw;
+      width: 24cqw;
+      height: 38.4cqw;
       transition: transform 0.9s cubic-bezier(0.65, -0.25, 0.3, 1.25);
     }
     .glass-wrap.flipping { transform: rotate(180deg); }
     .glass-wrap canvas { display: block; width: 100%; height: 100%; }
     .time {
-      font-size: 15cqw;
+      font-size: 23cqw;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
@@ -253,7 +253,7 @@
     <span class="turn" id="turn">Tura 1</span>
   </header>
 
-  <button class="dial" id="dial" type="button" aria-label="Start / pauza">
+  <button class="dial" id="dial" type="button" aria-label="Następna tura">
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <circle class="track" cx="50" cy="50" r="45" fill="none" stroke-width="5"></circle>
       <circle class="bar" id="bar" cx="50" cy="50" r="45" fill="none" stroke-width="5" stroke-linecap="round"></circle>
@@ -333,7 +333,8 @@
         voice: load('voice', true),
         beeps: load('beeps', true),
         phrase: load('phrase', DEFAULT_PHRASE),
-        voiceChoice: load('voiceChoice', 'male'),   // 'male', 'female' albo voiceURI konkretnego głosu
+        // 'female', 'male' albo voiceURI konkretnego głosu. Nowy klucz: wcześniejszy męski wybór nie zostaje
+        voiceChoice: load('voiceWho', 'female'),
       };
 
       /* ---------- Stan timera ---------- */
@@ -378,7 +379,7 @@
       function voiceFor(choice) {
         const exact = polishVoices.find(v => v.voiceURI === choice);
         if (exact) return { voice: exact, pitch: 1, lowered: false };
-        const male = choice !== 'female';
+        const male = choice === 'male';
         const match = polishVoices.find(v => (male ? MALE : FEMALE).test(voiceId(v)) && !(male ? FEMALE : MALE).test(voiceId(v)));
         if (match) return { voice: match, pitch: 1, lowered: false };
         const any = polishVoices.find(v => v.localService) || polishVoices[0] || null;
@@ -389,7 +390,7 @@
 
       function renderVoicePicker() {
         const pick = $('voice-pick');
-        const options = [new Option('Męski', 'male'), new Option('Damski', 'female')];
+        const options = [new Option('Damski', 'female'), new Option('Męski', 'male')];
         if (polishVoices.length) {
           const group = document.createElement('optgroup');
           group.label = 'Głosy na tym urządzeniu';
@@ -398,7 +399,7 @@
         }
         pick.replaceChildren(...options);
         pick.value = settings.voiceChoice;
-        if (pick.value !== settings.voiceChoice) pick.value = 'male';
+        if (pick.value !== settings.voiceChoice) pick.value = 'female';
 
         const note = $('voice-note');
         const { lowered } = voiceFor(settings.voiceChoice);
@@ -545,7 +546,7 @@
         body.toggle('warn', status !== 'idle' && sec > 10 && fraction <= 0.3);
         body.toggle('paused', status === 'paused');
 
-        $('hint').textContent = status === 'idle' ? 'Stuknij, żeby zacząć' : status === 'paused' ? 'Pauza — stuknij, żeby wznowić' : '';
+        $('hint').textContent = status === 'idle' ? 'Stuknij, żeby zacząć' : status === 'paused' ? 'Pauza' : '';
         $('main').textContent = status === 'idle' ? 'Start' : 'Następna tura';
         $('pause').textContent = status === 'paused' ? 'Wznów' : 'Pauza';
         $('pause').disabled = status === 'idle';
@@ -579,13 +580,13 @@
       /* ---------- Zdarzenia ---------- */
       $('main').addEventListener('click', start);
       $('pause').addEventListener('click', togglePause);
-      $('dial').addEventListener('click', togglePause);
+      $('dial').addEventListener('click', start);              // stuknięcie w klepsydrę = następna tura
       $('reset').addEventListener('click', reset);
       $('minus').addEventListener('click', () => setDuration(settings.duration - STEP));
       $('plus').addEventListener('click', () => setDuration(settings.duration + STEP));
       $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setDuration(Number(b.dataset.sec)); });
       $('voice').addEventListener('change', e => { settings.voice = e.target.checked; save('voice', settings.voice); renderSettings(); });
-      $('voice-pick').addEventListener('change', e => { settings.voiceChoice = e.target.value; save('voiceChoice', settings.voiceChoice); renderSettings(); });
+      $('voice-pick').addEventListener('change', e => { settings.voiceChoice = e.target.value; save('voiceWho', settings.voiceChoice); renderSettings(); });
       $('beeps').addEventListener('change', e => { settings.beeps = e.target.checked; save('beeps', settings.beeps); });
       $('phrase').addEventListener('input', e => { settings.phrase = e.target.value; save('phrase', settings.phrase); });
       const dialog = $('settings');
