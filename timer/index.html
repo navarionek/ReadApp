@@ -57,6 +57,7 @@
       color: inherit;
       cursor: pointer;
       font: inherit;
+      container-type: inline-size;
     }
     .dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
     .dial .track { stroke: var(--border); }
@@ -68,16 +69,26 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 0.25rem;
+      gap: 1cqw;
+      padding-top: 2cqw;
     }
+    /* Klepsydra: obraca się o 180° przy każdej nowej turze */
+    .glass-wrap {
+      display: block;
+      width: 31cqw;
+      height: 49.6cqw;
+      transition: transform 0.9s cubic-bezier(0.65, -0.25, 0.3, 1.25);
+    }
+    .glass-wrap.flipping { transform: rotate(180deg); }
+    .glass-wrap canvas { display: block; width: 100%; height: 100%; }
     .time {
-      font-size: clamp(3.5rem, min(20vw, 13vh), 7.5rem);
+      font-size: 15cqw;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.02em;
       line-height: 1;
     }
-    .hint { color: var(--muted); font-size: 0.95rem; min-height: 1.2em; }
+    .hint { color: var(--muted); font-size: 3.6cqw; min-height: 1.2em; }
     body.warn { --ring: var(--warn); }
     body.danger { --ring: var(--danger); }
     body.danger .time { color: #fca5a5; }
@@ -164,6 +175,17 @@
     .switch input:checked + span { background: var(--primary); }
     .switch input:checked + span::after { transform: translateX(1.25rem); }
 
+    .voice-options { display: flex; flex-direction: column; gap: 0.6rem; }
+    select {
+      font: inherit;
+      font-size: 0.95rem;
+      max-width: 60%;
+      padding: 0.5rem 0.6rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
     .phrase { display: flex; gap: 0.5rem; }
     .phrase input {
       flex: 1;
@@ -209,6 +231,7 @@
       <circle class="bar" id="bar" cx="50" cy="50" r="45" fill="none" stroke-width="5" stroke-linecap="round"></circle>
     </svg>
     <span class="dial-inner">
+      <span class="glass-wrap" id="glass-wrap"><canvas id="glass" aria-hidden="true"></canvas></span>
       <span class="time" id="time">2:00</span>
       <span class="hint" id="hint">Stuknij, żeby zacząć</span>
     </span>
@@ -242,9 +265,16 @@
       <span class="label">Głos na koniec tury</span>
       <label class="switch"><input type="checkbox" id="voice"><span></span></label>
     </div>
-    <div class="phrase" id="phrase-row">
-      <input type="text" id="phrase" maxlength="80" aria-label="Co mówi głos">
-      <button type="button" id="test">Posłuchaj</button>
+    <div class="voice-options" id="voice-options">
+      <div class="row">
+        <span class="label">Kto mówi</span>
+        <select id="voice-pick" aria-label="Kto mówi"></select>
+      </div>
+      <p class="note" id="voice-note" hidden></p>
+      <div class="phrase">
+        <input type="text" id="phrase" maxlength="80" aria-label="Co mówi głos">
+        <button type="button" id="test">Posłuchaj</button>
+      </div>
     </div>
 
     <div class="row">
@@ -270,6 +300,7 @@
         voice: load('voice', true),
         beeps: load('beeps', true),
         phrase: load('phrase', DEFAULT_PHRASE),
+        voiceChoice: load('voiceChoice', 'male'),   // 'male', 'female' albo voiceURI konkretnego głosu
       };
 
       /* ---------- Stan timera ---------- */
@@ -298,22 +329,62 @@
       }
 
       const speech = 'speechSynthesis' in window ? window.speechSynthesis : null;
-      let polishVoice = null;
-      function pickVoice() {
+      // Po nazwach rozpoznajemy, który polski głos jest męski, a który damski (iPhone, Mac, Windows, Edge, Android)
+      const MALE = /krzysztof|marek|adam|jacek|piotr|tomasz|\bmale\b|męsk|pl-pl-x-(bmg|jmk)/i;
+      const FEMALE = /zosia|zofia|paulina|agnieszka|ewa|maja|female|damsk|google polski|pl-pl-x-(afb|oda|zfg)/i;
+      const voiceId = v => v.name + ' ' + v.voiceURI;
+      let polishVoices = [];
+
+      function loadVoices() {
         if (!speech) return;
-        const voices = speech.getVoices();
-        polishVoice = voices.find(v => v.lang === 'pl-PL' && v.localService)
-          || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('pl'))
-          || null;
+        polishVoices = speech.getVoices().filter(v => (v.lang || '').replace('_', '-').toLowerCase().startsWith('pl'));
+        renderVoicePicker();
       }
-      if (speech) { pickVoice(); speech.addEventListener?.('voiceschanged', pickVoice); }
+
+      // Który głos i jak wysoko: konkretny wybrany albo pierwszy pasujący męski/damski
+      function voiceFor(choice) {
+        const exact = polishVoices.find(v => v.voiceURI === choice);
+        if (exact) return { voice: exact, pitch: 1, lowered: false };
+        const male = choice !== 'female';
+        const match = polishVoices.find(v => (male ? MALE : FEMALE).test(voiceId(v)) && !(male ? FEMALE : MALE).test(voiceId(v)));
+        if (match) return { voice: match, pitch: 1, lowered: false };
+        const any = polishVoices.find(v => v.localService) || polishVoices[0] || null;
+        // Nie ma męskiego polskiego głosu: obniżamy ten, który jest, żeby brzmiał jak facet
+        const lowered = male && !(any && MALE.test(voiceId(any)));
+        return { voice: any, pitch: lowered ? 0.55 : 1, lowered };
+      }
+
+      function renderVoicePicker() {
+        const pick = $('voice-pick');
+        const options = [new Option('Męski', 'male'), new Option('Damski', 'female')];
+        if (polishVoices.length) {
+          const group = document.createElement('optgroup');
+          group.label = 'Głosy na tym urządzeniu';
+          polishVoices.forEach(v => group.append(new Option(v.name.replace(/\s*\(.*\)$/, ''), v.voiceURI)));
+          options.push(group);
+        }
+        pick.replaceChildren(...options);
+        pick.value = settings.voiceChoice;
+        if (pick.value !== settings.voiceChoice) pick.value = 'male';
+
+        const note = $('voice-note');
+        const { lowered } = voiceFor(settings.voiceChoice);
+        note.textContent = !speech
+          ? 'Ta przeglądarka nie umie mówić, więc zamiast głosu będą piknięcia.'
+          : lowered ? 'Na tym urządzeniu nie ma męskiego polskiego głosu, więc obniżam ten, który jest.' : '';
+        note.hidden = !note.textContent;
+      }
+
+      if (speech) { loadVoices(); speech.addEventListener?.('voiceschanged', loadVoices); }
 
       function say(text) {
         if (!speech) { beep(660, 250); setTimeout(() => beep(660, 250), 320); setTimeout(() => beep(880, 450), 640); return; }
         speech.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'pl-PL';
-        if (polishVoice) u.voice = polishVoice;
+        const { voice, pitch } = voiceFor(settings.voiceChoice);
+        u.lang = voice?.lang || 'pl-PL';
+        if (voice) u.voice = voice;
+        u.pitch = pitch;
         u.rate = 1;
         speech.speak(u);
       }
@@ -365,6 +436,7 @@
 
       function nextTurn() {
         turn += 1;
+        flipGlass();
         startTurn();
       }
 
@@ -457,7 +529,8 @@
         $('voice').checked = settings.voice;
         $('beeps').checked = settings.beeps;
         $('phrase').value = settings.phrase;
-        $('phrase-row').hidden = !settings.voice;
+        $('voice-options').hidden = !settings.voice;
+        renderVoicePicker();
       }
 
       function setDuration(sec) {
@@ -477,6 +550,7 @@
       $('plus').addEventListener('click', () => setDuration(settings.duration + STEP));
       $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setDuration(Number(b.dataset.sec)); });
       $('voice').addEventListener('change', e => { settings.voice = e.target.checked; save('voice', settings.voice); renderSettings(); });
+      $('voice-pick').addEventListener('change', e => { settings.voiceChoice = e.target.value; save('voiceChoice', settings.voiceChoice); renderVoicePicker(); });
       $('beeps').addEventListener('change', e => { settings.beeps = e.target.checked; save('beeps', settings.beeps); });
       $('phrase').addEventListener('input', e => { settings.phrase = e.target.value; save('phrase', settings.phrase); });
       $('test').addEventListener('click', () => { unlockAudio(); say(settings.phrase.trim() || DEFAULT_PHRASE); });
@@ -487,6 +561,197 @@
         if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); start(); }
         else if (e.key === 'p' || e.key === 'P') togglePause();
       });
+
+      /* ---------- Klepsydra: piasek przesypuje się w rytm tury ---------- */
+      const canvas = $('glass');
+      const ctx = canvas.getContext('2d');
+      const wrap = $('glass-wrap');
+      const W = 100, H = 160, CX = 50, CY = 80, TOP = 13, BOT = 147, NECK = 2.2, BULB = 31;
+      const D = CY - TOP;                      // od przewężenia do końca bańki
+      const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Połowa szerokości szkła w odległości d od przewężenia (bańka zaokrąglona przy końcach)
+      const half = d => NECK + (BULB - NECK) * Math.sin(Math.min(1, d / D) * Math.PI * 0.62) / Math.sin(Math.PI * 0.62);
+
+      // Pole bańki od przewężenia do odległości d, policzone raz
+      const STEP_D = 0.2;
+      const area = [0];
+      for (let i = 1; i * STEP_D <= D + 1e-9; i++) area.push(area[i - 1] + 2 * half((i - 0.5) * STEP_D) * STEP_D);
+      const FULL = area[area.length - 1];
+      const CAP = FULL * 0.8;                  // ile piasku: 80% bańki
+      function distForArea(a) {               // odwrotność: przy jakiej odległości od przewężenia jest pole a
+        let lo = 0, hi = area.length - 1;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (area[mid] < a) lo = mid + 1; else hi = mid; }
+        return lo * STEP_D;
+      }
+
+      // Szkło jako jeden kształt
+      const glassPath = new Path2D();
+      for (let y = TOP; y <= BOT; y += 0.5) glassPath.lineTo(CX - half(Math.abs(y - CY)), y);
+      for (let y = BOT; y >= TOP; y -= 0.5) glassPath.lineTo(CX + half(Math.abs(y - CY)), y);
+      glassPath.closePath();
+
+      function shine(from, to) {               // odblask na lewej ściance bańki
+        const p = new Path2D();
+        for (let y = from; y <= to; y += 1) {
+          const x = CX - half(Math.abs(y - CY)) * 0.72;
+          y === from ? p.moveTo(x, y) : p.lineTo(x, y);
+        }
+        return p;
+      }
+      const shines = [shine(TOP + 7, CY - 16), shine(CY + 16, BOT - 7)];
+
+      let sandFill, woodFill, postFill;
+      let particles = [];
+      let flipping = false;
+      let lastFrame = performance.now();
+
+      function resizeCanvas() {
+        const box = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.round(box.width * dpr));
+        canvas.height = Math.max(1, Math.round(box.height * dpr));
+        ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+        sandFill = ctx.createLinearGradient(CX - BULB, 0, CX + BULB, 0);
+        sandFill.addColorStop(0, '#fde68a');
+        sandFill.addColorStop(0.45, '#fbbf24');
+        sandFill.addColorStop(1, '#b45309');
+        woodFill = ctx.createLinearGradient(0, 0, 0, 10);
+        woodFill.addColorStop(0, '#b07a46');
+        woodFill.addColorStop(1, '#6b4423');
+        postFill = ctx.createLinearGradient(0, 0, 4, 0);
+        postFill.addColorStop(0, '#a47148');
+        postFill.addColorStop(1, '#5c3a1e');
+      }
+      new ResizeObserver(resizeCanvas).observe(canvas);
+      resizeCanvas();
+
+      function flipGlass() {
+        if (reduceMotion || flipping) return;
+        flipping = true;
+        particles = [];
+        wrap.classList.add('flipping');
+        const done = () => {
+          if (!flipping) return;
+          wrap.style.transition = 'none';
+          wrap.classList.remove('flipping');
+          void wrap.offsetWidth;               // obrót z powrotem bez animacji: odwrócona pełna = nieodwrócona pełna
+          wrap.style.transition = '';
+          flipping = false;
+        };
+        wrap.addEventListener('transitionend', done, { once: true });
+        setTimeout(done, 1200);                // gdyby karta była w tle i transitionend nie przyszedł
+      }
+
+      function liveFraction() {
+        const rem = status === 'running' ? Math.max(0, endsAt - performance.now()) : remainingMs;
+        return Math.max(0, Math.min(1, rem / (turnLength * 1000)));
+      }
+
+      function drawWood() {
+        ctx.fillStyle = postFill;
+        ctx.save(); ctx.translate(6, 0); ctx.fillRect(0, 10, 3.2, H - 20); ctx.restore();
+        ctx.save(); ctx.translate(90.8, 0); ctx.fillRect(0, 10, 3.2, H - 20); ctx.restore();
+        for (const y of [2, H - 12]) {
+          ctx.save();
+          ctx.translate(0, y);
+          ctx.fillStyle = woodFill;
+          ctx.beginPath();
+          ctx.roundRect(2, 0, 96, 10, 3);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+          ctx.fillRect(5, 1.6, 90, 1);
+          ctx.restore();
+        }
+      }
+
+      function drawGlass(now) {
+        const dt = Math.min(0.05, (now - lastFrame) / 1000);
+        lastFrame = now;
+        const fraction = flipping ? 0 : liveFraction();
+        const flowing = status === 'running' && !flipping && fraction > 0.001;
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.10)';
+        ctx.fill(glassPath);
+
+        ctx.save();
+        ctx.clip(glassPath);
+        ctx.fillStyle = sandFill;
+
+        // Góra: piasek leży przy przewężeniu, na środku lejek
+        const topVol = fraction * CAP;
+        if (topVol > 0.05) {
+          const level = CY - distForArea(topVol);
+          const dip = flowing ? Math.min(5, (CY - level) * 0.55) : 0;
+          ctx.beginPath();
+          ctx.moveTo(CX - BULB - 5, level);
+          ctx.quadraticCurveTo(CX, level + 2 * dip, CX + BULB + 5, level);
+          ctx.lineTo(CX + BULB + 5, CY + 1);
+          ctx.lineTo(CX - BULB - 5, CY + 1);
+          ctx.fill();
+        }
+
+        // Dół: kopczyk rośnie od dna
+        const botVol = (1 - fraction) * CAP;
+        let pileTop = BOT;
+        if (botVol > 0.05) {
+          const level = CY + distForArea(FULL - botVol);
+          const cone = Math.min(9, (BOT - level) * 0.7 + 1.5);
+          pileTop = level - 0.475 * cone;
+          ctx.beginPath();
+          ctx.moveTo(CX - BULB - 5, level + 0.35 * cone);
+          ctx.quadraticCurveTo(CX, level - 1.3 * cone, CX + BULB + 5, level + 0.35 * cone);
+          ctx.lineTo(CX + BULB + 5, BOT + 2);
+          ctx.lineTo(CX - BULB - 5, BOT + 2);
+          ctx.fill();
+        }
+
+        // Strużka i ziarenka
+        if (flowing) {
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(CX, CY - 1);
+          ctx.lineTo(CX + Math.sin(now / 70) * 0.15, pileTop);
+          ctx.stroke();
+          for (let i = 0; i < 3; i++) {
+            particles.push({ x: CX + (Math.random() - 0.5) * 1.4, y: CY + Math.random() * 2, vx: (Math.random() - 0.5) * 3, vy: 15 + Math.random() * 15, splash: false });
+          }
+        }
+        ctx.fillStyle = '#fde68a';
+        particles = particles.filter(p => {
+          p.vy += 260 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (!p.splash && p.y >= pileTop) {
+            if (Math.random() < 0.35) {        // część ziarenek odbija się od kopczyka
+              const dir = Math.random() < 0.5 ? -1 : 1;
+              particles.push({ x: p.x, y: pileTop - 0.5, vx: dir * (12 + Math.random() * 18), vy: -(18 + Math.random() * 22), splash: true, floor: pileTop });
+            }
+            return false;
+          }
+          if (p.splash && p.y > p.floor + 2) return false;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.splash ? 0.45 : 0.55, 0, Math.PI * 2);
+          ctx.fill();
+          return p.y < BOT;
+        });
+        ctx.restore();
+
+        // Szkło: kontur i odblaski
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke(glassPath);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        shines.forEach(p => ctx.stroke(p));
+
+        drawWood();
+        requestAnimationFrame(drawGlass);
+      }
+      requestAnimationFrame(drawGlass);
 
       setInterval(tick, 100);
       renderSettings();
