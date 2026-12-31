@@ -3,7 +3,7 @@
 // skąd się wziął i na jakiej licencji są instrumenty: audio/README.md.
 const STORAGE_KEY = 'wrappedSound';
 const TRACK = 'audio/wrapped.mp3';
-const LOOP = [12.6316, 80];  // sekundy
+const LOOP = [10.9091, 127.2727];  // sekundy
 const VOLUME = 0.6;
 
 let ctx = null;

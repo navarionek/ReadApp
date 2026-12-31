@@ -68,6 +68,7 @@ class Song:
         rv=pb.Pedalboard([pb.HighpassFilter(260),pb.Reverb(room_size=room,damping=.45,wet_level=1,dry_level=0,width=1),pb.LowpassFilter(8500)])(S.astype(np.float32),SR)
         L=L+rv[:,:s.n]
         if sweep: L=sweep(s,L)
+        if getattr(s,'post',None): L=pb.Pedalboard(s.post)(L.astype(np.float32),SR)
         L=pb.Pedalboard([pb.HighpassFilter(28),pb.Compressor(threshold_db=-16,ratio=2,attack_ms=25,release_ms=160)])(L.astype(np.float32),SR)
         M,D=(L[0]+L[1])/2,(L[0]-L[1])/2*s.__dict__.get('wide',1); L=np.stack([M+D,M-D]); m=ln.Meter(SR)
         for _ in range(4): L=L*10**((lufs-m.integrated_loudness(L.T))/20) if _==0 else L*10**((lufs-m.integrated_loudness(limit(L).T))/20)
