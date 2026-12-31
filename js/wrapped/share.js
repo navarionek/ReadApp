@@ -113,7 +113,7 @@ export async function drawPoster(d) {
       g.drawImage(img, x + (cw - img.width * k) / 2, y + (ch - img.height * k) / 2, img.width * k, img.height * k);
     } else {
       const look = coverLook(book);
-      g.fillStyle = look.bg;
+      g.fillStyle = look.bg === C.ink ? C.cobalt : look.bg;  // czarna okładka znikłaby na czarnym plakacie
       g.fillRect(x, y, cw, ch);
       g.fillStyle = look.shape;
       g.beginPath();
