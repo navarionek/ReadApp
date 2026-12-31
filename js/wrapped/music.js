@@ -1,28 +1,19 @@
-/* ----------------- Wrapped: muzyka i dźwięki (Web Audio, bez żadnych plików) ----------------- */
-// Spokojny lo-fi grany na żywo: miękkie akordy, bas, stopa, szczotka i trzask winyla. Z każdą kolejną stroną
-// dochodzi instrumentów. Rusza dopiero po stuknięciu „Otwórz” (przeglądarki wymagają gestu).
+/* ----------------- Wrapped: muzyka (jeden zapętlony utwór) i dźwięki (Web Audio) ----------------- */
+// Utwór rusza dopiero po stuknięciu „Otwórz” (przeglądarki wymagają gestu). Po wstępie gra w kółko fragment LOOP;
+// skąd się wziął i na jakiej licencji są instrumenty: audio/README.md.
 const STORAGE_KEY = 'wrappedSound';
-const BPM = 78;
-const STEP = 60 / BPM / 4;  // szesnastka
-const VOLUME = 0.95;
-
-// Akordy (numery MIDI) i bas: dwa takty na każdy obrót pętli
-const CHORDS = [
-  { bass: 38, notes: [57, 60, 64, 65] },  // Dm9
-  { bass: 43, notes: [57, 59, 65, 64] },  // G13
-  { bass: 36, notes: [55, 59, 62, 64] },  // Cmaj9
-  { bass: 45, notes: [55, 60, 64, 71] },  // Am9
-];
-const MELODY = [76, null, null, 74, null, 72, null, null, 69, null, 72, null, null, null, 67, null];
+const TRACK = 'audio/wrapped.mp3';
+const LOOP = [12.6316, 80];  // sekundy
+const VOLUME = 0.6;
 
 let ctx = null;
 let master = null;
 let tone = null;    // filtr dolnoprzepustowy: przymyka się na pauzie, jakby ktoś zamknął drzwi
+let effects = null;
 let noise = null;
-let timer = 0;
-let step = 0;
-let nextAt = 0;
-let mood = 0;
+let source = null;
+let bytes = null;   // pobierany plik
+let tune = null;    // rozkodowany utwór
 let playing = false;
 
 const freq = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -40,28 +31,88 @@ export function toggle() {
   try {
     localStorage.setItem(STORAGE_KEY, on ? 'on' : 'off');
   } catch {}
-  if (on && playing === false && ctx) start();
-  if (master) master.gain.setTargetAtTime(on ? VOLUME : 0, ctx.currentTime, 0.08);
+  if (on) start();
+  else fade(0, 0.08);
 }
 
-export function setMood(k) { mood = k; }
+function fade(volume, time) {
+  if (!master) return;
+  master.gain.cancelScheduledValues(ctx.currentTime);
+  master.gain.setTargetAtTime(volume, ctx.currentTime, time);
+}
 
-// Buduje cały tor dźwięku; osobno, żeby dało się go też zagrać do pliku (OfflineAudioContext)
-export function wire(audio) {
-  ctx = audio;
+// Pobranie z wyprzedzeniem, gdy ktoś ogląda okładkę
+export function preload() {
+  if (!enabled()) return;
+  bytes ??= fetch(TRACK)
+    .then(res => { if (!res.ok) throw new Error(`${TRACK}: ${res.status}`); return res.arrayBuffer(); })
+    .catch(err => { bytes = null; console.error('Wrapped, muzyka:', err); return null; });
+}
+
+function wire() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
   master = ctx.createGain();
   master.gain.value = 0;
-  const limiter = ctx.createDynamicsCompressor();
-  limiter.threshold.value = -14;
-  limiter.ratio.value = 6;
   tone = ctx.createBiquadFilter();
   tone.type = 'lowpass';
-  tone.frequency.value = 7000;
-  tone.connect(limiter).connect(master).connect(ctx.destination);
+  tone.frequency.value = 20000;
+  tone.connect(master).connect(ctx.destination);
+  effects = ctx.createGain();
+  effects.connect(ctx.destination);
   const len = ctx.sampleRate;
   noise = ctx.createBuffer(1, len, ctx.sampleRate);
   const data = noise.getChannelData(0);
   for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+}
+
+export async function start() {
+  if (!(window.AudioContext || window.webkitAudioContext)) return;
+  try {
+    if (!ctx) wire();
+    ctx.resume();
+    playing = true;
+    if (!enabled()) return;
+    fade(VOLUME, 0.15);
+    if (source) return;
+    if (!tune) {
+      preload();
+      const file = await bytes;
+      if (!file || tune) return;
+      // decodeAudioData zabiera bufor, więc dostaje kopię
+      tune = await ctx.decodeAudioData(file.slice(0));
+      bytes = null;
+    }
+    if (!playing || source || !enabled()) return;  // ktoś zdążył zamknąć albo wyciszyć
+    source = ctx.createBufferSource();
+    source.buffer = tune;
+    source.loop = true;
+    [source.loopStart, source.loopEnd] = LOOP;
+    source.connect(tone);
+    source.start();
+  } catch (err) {
+    console.error('Wrapped, muzyka:', err);
+  }
+}
+
+// Pauza (przytrzymany palec, schowana apka): muzyka zostaje w tle, jak zza ściany
+export function duck(on) {
+  if (!ctx || !playing) return;
+  tone.frequency.setTargetAtTime(on ? 320 : 20000, ctx.currentTime, 0.12);
+  if (document.hidden) ctx.suspend();
+  else ctx.resume();
+}
+
+export function stop() {
+  playing = false;
+  if (!ctx) return;
+  fade(0, 0.12);
+  setTimeout(() => {
+    if (playing) return;
+    source?.stop();
+    source = null;
+    tone.frequency.value = 20000;
+    ctx.suspend();
+  }, 700);
 }
 
 function env(node, at, peak, attack, release) {
@@ -69,8 +120,7 @@ function env(node, at, peak, attack, release) {
   g.gain.setValueAtTime(0.0001, at);
   g.gain.linearRampToValueAtTime(peak, at + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, at + attack + release);
-  node.connect(g).connect(tone);
-  return g;
+  node.connect(g).connect(effects);
 }
 
 // Miękkie „elektryczne pianino”: sinus z odrobiną drugiej harmonicznej i lekkim rozstrojeniem
@@ -84,15 +134,6 @@ function key(midi, at, length, peak) {
     o.start(at);
     o.stop(at + length + 0.1);
   });
-}
-
-function bass(midi, at, length) {
-  const o = ctx.createOscillator();
-  o.type = 'sine';
-  o.frequency.value = freq(midi);
-  env(o, at, 0.34, 0.015, length);
-  o.start(at);
-  o.stop(at + length + 0.1);
 }
 
 function kick(at) {
@@ -113,77 +154,6 @@ function brush(at, peak, length, hz, type = 'highpass') {
   s.connect(f);
   env(f, at, peak, 0.002, length);
   s.start(at, Math.random() * 0.5, length + 0.1);
-}
-
-function playStep(n, at) {
-  const bar = Math.floor(n / 16);
-  const s = n % 16;
-  const chord = CHORDS[bar % CHORDS.length];
-  const swing = s % 2 ? STEP * 0.28 : 0;
-  const t = at + swing;
-  if (s === 0) chord.notes.forEach((m, i) => key(m, t + i * 0.018, 2.4, 0.075));
-  if (s === 10) chord.notes.slice(1).forEach((m, i) => key(m, t + i * 0.01, 0.9, 0.045));
-  if (s === 0) bass(chord.bass, t, 0.9);
-  if (s === 7) bass(chord.bass + 12, t, 0.25);
-  if (s === 10) bass(chord.bass, t, 0.5);
-  if (Math.random() < 0.3) brush(t + Math.random() * STEP, 0.012, 0.012, 3000, 'bandpass');  // trzask winyla
-  if (mood > 0.02 || bar >= 2) {
-    if (s === 0 || s === 9) kick(t);
-    if (s === 4 || s === 12) brush(t, 0.13, 0.13, 1800);
-  }
-  if ((mood > 0.12 || bar >= 4) && s % 2 === 0) brush(t, s % 4 ? 0.045 : 0.025, 0.035, 7500);
-  if (mood > 0.3 && bar % 2 === 1 && MELODY[s]) key(MELODY[s], t, 0.7, 0.05);
-  if (mood > 0.65 && bar % 2 === 0 && MELODY[(s + 5) % 16]) key(MELODY[(s + 5) % 16] + 12, t, 0.45, 0.022);
-}
-
-export function schedule(until) {
-  while (nextAt < until) {
-    playStep(step, nextAt);
-    step += 1;
-    nextAt += STEP;
-  }
-}
-
-export function start() {
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) return;
-  try {
-    if (!ctx) wire(new Audio());
-    ctx.resume();
-    if (playing || !enabled()) return;
-    playing = true;
-    step = 0;
-    nextAt = ctx.currentTime + 0.08;
-    master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.setTargetAtTime(VOLUME, ctx.currentTime, 0.5);
-    tone.frequency.setTargetAtTime(7000, ctx.currentTime, 0.1);
-    timer = setInterval(() => {
-      if (ctx.state === 'running') {
-        // Po uśpieniu karty zegar uciekł: nie nadrabiamy zaległych nut
-        if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.05;
-        schedule(ctx.currentTime + 0.25);
-      }
-    }, 60);
-  } catch (err) {
-    console.error('Wrapped, muzyka:', err);
-  }
-}
-
-// Pauza (przytrzymany palec, schowana apka): muzyka zostaje w tle, jak zza ściany
-export function duck(on) {
-  if (!ctx || !playing) return;
-  tone.frequency.setTargetAtTime(on ? 320 : 7000, ctx.currentTime, 0.12);
-  if (document.hidden) ctx.suspend();
-  else ctx.resume();
-}
-
-export function stop() {
-  clearInterval(timer);
-  playing = false;
-  if (!ctx) return;
-  master.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
-  const old = ctx;
-  setTimeout(() => { if (!playing) old.suspend(); }, 700);
 }
 
 /* ----- Pojedyncze dźwięki ----- */

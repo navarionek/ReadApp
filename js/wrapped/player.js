@@ -57,6 +57,7 @@ export function closePlayer({ fromHistory = false } = {}) {
 export async function openPlayer(d, { onClose, startAt = 0 } = {}) {
   closePlayer();
   const still = calm();
+  music.preload();
   const stage = el('div', { class: 'wr-stage' });
   const bars = el('div', { class: 'wr-bars', 'aria-hidden': 'true' });
   const live = el('div', { class: 'wr-sr', 'aria-live': 'polite' });
@@ -166,7 +167,6 @@ export async function openPlayer(d, { onClose, startAt = 0 } = {}) {
     chrome.style.setProperty('--ink', theme.fg);
     chrome.classList.toggle('bare', !!slides[to].bare);
     live.textContent = slides[to].say || slides[to].title;
-    music.setMood(to / Math.max(1, slides.length - 1));
 
     if (back && old) stage.append(fresh.node);
     else stage.prepend(fresh.node);
