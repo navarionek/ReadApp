@@ -1,9 +1,9 @@
 /* ----------------- Wrapped: muzyka (jeden zapętlony utwór) i dźwięki (Web Audio) ----------------- */
-// Utwór rusza dopiero po stuknięciu „Otwórz” (przeglądarki wymagają gestu). Po wstępie gra w kółko fragment LOOP;
-// skąd się wziął i na jakiej licencji są instrumenty: audio/README.md.
+// Utwór rusza dopiero po stuknięciu „Otwórz” (przeglądarki wymagają gestu). Potem gra w kółko fragment LOOP;
+// autor i licencja: audio/README.md i podpis na ostatniej stronie.
 const STORAGE_KEY = 'wrappedSound';
 const TRACK = 'audio/wrapped.mp3';
-const LOOP = [10.9091, 127.2727];  // sekundy
+const LOOP = [52.9935, 148.9941];  // sekundy: ten sam fragment wraca po 48 taktach
 const VOLUME = 0.6;
 
 let ctx = null;

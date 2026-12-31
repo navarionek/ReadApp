@@ -1583,6 +1583,9 @@
 /* ----- 26. Finał ----- */
 .pg-final { gap: calc(var(--u) * 4); }
 
+.wr-credit { margin: calc(var(--u) * -1) 0 calc(var(--u) * -3); font-size: calc(var(--u) * 2.9); text-align: center; }
+.wr-credit a { color: inherit; }
+
 .wr-poster {
   display: flex;
   flex: 1;

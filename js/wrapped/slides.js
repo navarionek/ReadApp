@@ -920,6 +920,11 @@ function finalPage(d) {
         node.addEventListener('click', () => fn(node));
         return node;
       };
+      const link = (href, text) => {
+        const node = h('a', '', text);
+        Object.assign(node, { href, target: '_blank', rel: 'noopener' });
+        return node;
+      };
       const hero = d.ratings.ups[0] || d.topBook;
       const stats = [
         [num(d.books.length), plural(d.books.length, 'książka', 'książki', 'książek')], [num(d.pages), 'stron'],
@@ -942,6 +947,8 @@ function finalPage(d) {
           button('', 'Udostępnij', node => sharePoster(d, node)),
           button('ghost', 'Od początku', () => ctx.restart()),
           button('ghost', 'Zamknij', () => ctx.close())), 900),
+        // Podpis wymagany przez licencję utworu
+        delay(h('p', 'wr-credit fade', 'Muzyka: „Backbay Lounge”, ', link('https://incompetech.com', 'Kevin MacLeod'), ', ', link('https://creativecommons.org/licenses/by/4.0/deed.pl', 'CC BY 4.0'), ', skrócona'), 1100),
       ];
     },
   };
