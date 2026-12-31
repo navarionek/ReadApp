@@ -5391,46 +5391,91 @@ input[type="date"].plain-input::-webkit-calendar-picker-indicator {
   overflow-wrap: anywhere;
 }
 
-/* ----- Czytanko Wrapped ----- */
+/* ----- Czytanko Wrapped: wejście (reszta w wrapped.css, wczytywana dopiero na ekranie Wrapped) ----- */
 .wrapped-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  overflow: hidden;
   margin-bottom: 1rem;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: #ff4a1c;
+  color: #15110e;
+  text-decoration: none;
 }
 
-.wrapped-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 0.75rem;
+.wrapped-link-rays {
+  position: absolute;
+  top: 50%;
+  right: 2.6rem;
+  width: 40rem;
+  height: 40rem;
+  margin: -20rem;
+  background: repeating-conic-gradient(#ffd91a 0 11.25deg, transparent 0 22.5deg);
+  animation: wrapped-spin 40s linear infinite;
 }
 
-.wrapped-slide {
+@keyframes wrapped-spin {
+  to { transform: rotate(1turn); }
+}
+
+.wrapped-link-text {
+  position: relative;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  background: var(--bg-card);
+  align-items: flex-start;
+  gap: 0.2rem;
 }
 
-.wrapped-icon {
-  color: var(--primary);
+.wrapped-link-text > * {
+  padding: 0 0.4rem;
+  margin-left: -0.4rem;
+  background: #ff4a1c;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
-.wrapped-label {
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-}
-
-.wrapped-value {
+.wrapped-link-text strong {
   font-size: 1.75rem;
-  font-weight: 800;
+  font-weight: 900;
   line-height: 1.15;
-  overflow-wrap: anywhere;
+  letter-spacing: -0.02em;
 }
 
-.wrapped-note {
-  font-size: 0.875rem;
+.wrapped-link .lucide {
+  position: relative;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.75rem 0.7rem 0.75rem 0.8rem;
+  border-radius: 50%;
+  background: #15110e;
+  color: #fff6e4;
+  fill: currentColor;
+}
+
+.wrapped-link:focus-visible {
+  outline: 3px solid var(--text-main);
+  outline-offset: 3px;
+}
+
+/* Ekran bez zakładki w menu (Wrapped, panel admina): wskaźnik nie ma gdzie stać */
+.app-nav:not(:has(.nav-item.active)) .nav-indicator {
+  opacity: 0;
+}
+
+.wrapped-head {
+  margin-bottom: 1.25rem;
+}
+
+.wrapped-head p {
   color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrapped-link-rays { animation: none; }
 }
 
 /* ----------------- Czytanko na telewizorze ----------------- */
@@ -7928,23 +7973,17 @@ body.be-lock {
   color: #000;
 }
 
-:root.eink .wrapped-slide {
+:root.eink .wrapped-link {
   border: 2px solid #000;
-  border-radius: 0.25rem;
   background: #fff;
 }
 
-:root.eink .wrapped-icon {
-  color: #000;
+:root.eink .wrapped-link-rays {
+  display: none;
 }
 
-:root.eink .wrapped-value {
-  font-family: var(--eink-serif);
-}
-
-:root.eink .wrapped-label,
-:root.eink .wrapped-note {
-  color: #000;
+:root.eink .wrapped-link-text > * {
+  background: none;
 }
 
 /* Poprawki po przeglądzie ekranów */

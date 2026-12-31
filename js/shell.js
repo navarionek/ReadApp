@@ -6,7 +6,7 @@ import { hideRaceCard, showRaceCard } from './flight.js';
 import { closeBookModal, loadShelf, replayShelfOrbit } from './shelf.js';
 import { state } from './state.js';
 import { drawTimeline, playRace } from './stats.js';
-import { renderWrapped } from './wrapped.js';
+import { renderWrapped, wrappedAllowed } from './wrapped.js';
 import { icon, refreshIcons } from './ui.js';
 
 export const AUTH_ONLY_SECTIONS = ['user-panel', 'app-nav', 'app-screens'];
@@ -24,7 +24,7 @@ let shownScreen = null;
 
 export function showScreen(name) {
   if (name === 'admin' && !state.isAdmin) name = 'start';
-  if (name === 'wrapped') name = 'start';  // Wrapped ukryty, dopóki nie będzie dopracowany
+  if (name === 'wrapped' && !wrappedAllowed()) name = 'start';  // Wrapped na razie widzi tylko admin
   if (name === 'statystyki') name = 'start';  // Statystyki ukryte na czas robienia Wrapped (powtarzałyby się)
   // Postępy są teraz w Rankingu (wiersz osoby rozwija jej książki); stare linki prowadzą tam
   const toProgress = name === 'postepy';

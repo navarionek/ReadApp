@@ -1,62 +1,75 @@
 import { viewerId } from './admin.js';
-import { bookPoints } from '../supabase/functions/_shared/logic.js';
-import { sortByRating } from './ratings.js';
 import { state } from './state.js';
-import { currentYear, el, icon, refreshIcons } from './ui.js';
+import { el, friendlyError } from './ui.js';
 
-/* ----------------- Czytanko Wrapped: podsumowanie roku jednej osoby ----------------- */
-const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+/* ----------------- Czytanko Wrapped: wejście (karta na Starcie i ekran z okładkami) ----------------- */
+// Na razie widzi go tylko admin i może obejrzeć Wrapped każdej osoby. Żeby wypuścić go dla wszystkich, wystarczy
+// zmienić wrappedAllowed i opis w index.html: kto nie jest adminem, i tak dostanie tylko swoją okładkę.
+// Samo „Stories” (js/wrapped/, wrapped.css, fonty) wczytuje się dopiero po wejściu na ten ekran.
+export const wrappedAllowed = () => state.isAdmin;
 
-function slide(iconName, label, value, note) {
-  return el('div', { class: 'wrapped-slide' }, [
-    el('span', { class: 'wrapped-icon' }, [icon(iconName)]),
-    el('span', { class: 'wrapped-label', text: label }),
-    el('span', { class: 'wrapped-value', text: value }),
-    ...(note ? [el('span', { class: 'wrapped-note', text: note })] : []),
-  ]);
+// Wrapped dotyczy trwającego roku tylko w grudniu; od stycznia pokazuje ten, który się skończył
+export function wrappedYear(now = new Date()) {
+  return now.getMonth() === 11 ? now.getFullYear() : now.getFullYear() - 1;
 }
 
-const bookLabel = book => `${book.title || 'bez tytułu'} · ${book.pages} str.`;
+export function syncWrappedEntry() {
+  const link = document.getElementById('wrapped-link');
+  link.hidden = !wrappedAllowed();
+  document.querySelectorAll('.wrapped-year').forEach(node => { node.textContent = wrappedYear(); });
+}
 
-export function renderWrapped() {
+let kit = null;
+function loadKit() {
+  kit ??= Promise.all([
+    import('./wrapped/data.js'),
+    import('./wrapped/player.js'),
+    import('./wrapped/kit.js'),
+    new Promise((done, fail) => {
+      const link = el('link', { rel: 'stylesheet', href: 'wrapped.css' });
+      link.addEventListener('load', done);
+      link.addEventListener('error', () => { link.remove(); fail(new Error('Nie wczytał się wygląd Wrapped.')); });
+      document.head.append(link);
+    }),
+  ]).then(([data, player, tools]) => ({ ...data, ...player, tools }))
+    .catch(err => { kit = null; throw err; });
+  return kit;
+}
+
+let seq = 0;
+export async function renderWrapped() {
   const root = document.getElementById('wrapped-content');
-  if (!root) return;
-  const id = viewerId();
-  const mine = state.statsRows.filter(r => r.user_id === id);
-  const year = currentYear();
-
-  if (!mine.length) {
-    root.replaceChildren(el('div', { class: 'status-box', text: `W ${year} nie ma jeszcze żadnej przeczytanej książki, więc nie ma czego podsumować.` }));
-    return;
+  if (!root || !wrappedAllowed()) return;
+  const mine = ++seq;
+  if (!root.querySelector('.wr-shelf')) root.replaceChildren(el('div', { class: 'status-box loading', text: 'Składam okładki…' }));
+  try {
+    const app = await loadKit();
+    const data = await app.fetchYear(wrappedYear());
+    if (mine !== seq) return;
+    const people = app.peopleOf(data).filter(p => state.isAdmin || p.key === viewerId());
+    if (!people.length) {
+      root.replaceChildren(el('div', { class: 'status-box', text: `W ${data.year} nie ma żadnej skończonej książki, więc nie ma czego podsumowywać.` }));
+      return;
+    }
+    const { h, fit, fitLines, face, COVER_PAIRS, style } = app.tools;
+    const me = viewerId();
+    people.sort((a, b) => (b.key === me) - (a.key === me) || a.place - b.place);
+    const shelf = h('div', 'wr-shelf', people.map((p, i) => {
+      const [bg, shape, ink] = COVER_PAIRS[i % COVER_PAIRS.length];
+      const book = h('button', `wr-launch${p.key === me ? ' mine' : ''}`,
+        h('span', 'wr-launch-shape'),
+        fit(app.firstName(p.name), { max: 26, still: true, tag: 'span' }),
+        h('span', 'wr-launch-foot', face(p), h('span', '', `${p.books.length} ${app.plural(p.books.length, 'książka', 'książki', 'książek')}`)));
+      book.type = 'button';
+      book.setAttribute('aria-label', `Wrapped ${data.year}: ${p.name}`);
+      book.addEventListener('click', () => app.openPlayer(app.buildWrapped(data, p.key)));
+      return style(book, { '--bg': bg, '--shape': shape, '--ink': ink });
+    }));
+    root.replaceChildren(shelf);
+    await document.fonts.load('900 40px "Anybody"', 'Aą').catch(() => {});
+    shelf.querySelectorAll('.wr-launch').forEach(node => fitLines(node, { u: node.clientWidth / 100 }));
+  } catch (err) {
+    console.error('Wrapped:', err);
+    if (mine === seq) root.replaceChildren(el('div', { class: 'status-box', text: 'Nie udało się wczytać Wrapped. ' + friendlyError(err) }));
   }
-
-  const pages = mine.reduce((sum, b) => sum + b.pages, 0);
-  const points = mine.reduce((sum, b) => sum + bookPoints(b), 0);
-  const ranked = [...state.statsReaders].sort((a, b) => b.points - a.points);
-  const place = ranked.findIndex(r => r.key === id) + 1;
-  const longest = mine.reduce((best, b) => (b.pages > best.pages ? b : best));
-  const shortest = mine.reduce((best, b) => (b.pages < best.pages ? b : best));
-  const ups = mine.filter(b => b.rating === 1).length;
-  const mids = mine.filter(b => b.rating === 0).length;
-  const downs = mine.filter(b => b.rating === -1).length;
-  const favourite = sortByRating(mine)[0];
-
-  const perMonth = new Array(12).fill(0);
-  mine.forEach(b => { perMonth[new Date(b.created_at).getMonth()] += 1; });
-  const busiest = perMonth.indexOf(Math.max(...perMonth));
-
-  const slides = [
-    slide('book-open', 'Przeczytane książki', String(mine.length), `${pages} stron razem`),
-    slide('ruler', 'Średnia długość książki', `${Math.round(pages / mine.length)} str.`),
-    slide('trophy', 'Miejsce w rankingu', `#${place}`, `${points} pkt`),
-    slide('calendar-days', 'Najlepszy miesiąc', MONTHS[busiest], `${perMonth[busiest]} ${perMonth[busiest] === 1 ? 'książka' : 'książek'}`),
-    slide('mountain', 'Najdłuższa książka', bookLabel(longest)),
-    slide('feather', 'Najkrótsza książka', bookLabel(shortest)),
-    ...(ups || mids || downs
-      ? [slide('thumbs-up', 'Oceny', `${ups} 👍 · ${mids} 😐 · ${downs} 👎`, favourite?.rating === 1 ? `Hit roku: ${favourite.title || 'bez tytułu'}` : undefined)]
-      : []),
-  ];
-
-  root.replaceChildren(...slides);
-  refreshIcons();
 }

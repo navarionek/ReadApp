@@ -241,13 +241,14 @@
           </a>
         </div>
 
-        <!-- Wrapped ukryty, dopóki nie będzie dopracowany (ekran przekierowuje na Start w shell.js) -->
-        <a href="#wrapped" class="stat-card stat-link wrapped-link" hidden>
-          <div class="stat-icon"><i data-lucide="sparkles"></i></div>
-          <div class="stat-info">
-            <span class="stat-label">Twój rok w książkach</span>
-            <span class="stat-value stat-value-sm">Czytanko Wrapped <span class="current-year"></span></span>
-          </div>
+        <!-- Wrapped: na razie widzi go tylko admin (js/wrapped.js) -->
+        <a id="wrapped-link" href="#wrapped" class="wrapped-link" hidden>
+          <span class="wrapped-link-rays" aria-hidden="true"></span>
+          <span class="wrapped-link-text">
+            <strong>Wrapped <span class="wrapped-year"></span></strong>
+            <span>Rok w książkach, strona po stronie</span>
+          </span>
+          <i data-lucide="play" aria-hidden="true"></i>
         </a>
 
         <!-- Nagroda roku (ustawia admin) -->
@@ -412,13 +413,11 @@
 
       <!-- Ekran: Czytanko Wrapped (podsumowanie roku) -->
       <section class="screen" data-screen="wrapped" hidden>
-        <div class="card">
-          <div class="card-header">
-            <i data-lucide="sparkles" class="card-icon"></i>
-            <h2>Czytanko Wrapped <span class="current-year"></span></h2>
-          </div>
-          <div id="wrapped-content" class="wrapped-grid"></div>
+        <div class="wrapped-head">
+          <h2>Wrapped <span class="wrapped-year"></span></h2>
+          <p>Wybierz okładkę. Widzisz wszystkie, bo jesteś adminem; reszta ekipy nie widzi na razie nic.</p>
         </div>
+        <div id="wrapped-content"></div>
       </section>
 
       <!-- Ekran: Półka (przeczytane książki z okładkami) -->

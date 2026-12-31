@@ -6,7 +6,6 @@ import { avatar, renderRankingViz } from './ranking.js';
 import { applyFinishDefault, daysSince, formatMultiplier, myReadingNow, selectFinishing, updateFormUI } from './form.js';
 import { bookPoints } from '../supabase/functions/_shared/logic.js';
 import { ratingControl, renderBookRanking } from './ratings.js';
-import { renderWrapped } from './wrapped.js';
 import { coverEl, openBookModal, openReadingModal, readingCoverOf } from './shelf.js';
 import { state } from './state.js';
 import { formatDay, renderStats, seriesColors } from './stats.js';
@@ -113,7 +112,6 @@ export async function loadReads() {
   renderReadingNow();
   renderStats(readers, rows || []);
   renderBookRanking();
-  renderWrapped();
   renderStartWall();
   refreshIcons();
 }

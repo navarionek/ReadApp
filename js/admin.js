@@ -5,6 +5,7 @@ import { currentScreen, goTo, showScreen } from './shell.js';
 import { state } from './state.js';
 import { supabaseClient } from './supabase.js';
 import { currentYear, el, friendlyError, icon, refreshIcons, setHeaderName } from './ui.js';
+import { syncWrappedEntry } from './wrapped.js';
 
 /* ----------------- Profile ----------------- */
 // Awatar z konta Google trafia do profilu (widać go w rankingu); odświeżamy go, gdy ktoś zmienił zdjęcie.
@@ -61,8 +62,9 @@ export async function loadProfile() {
   showMyColor(data.color);
   state.isAdmin = data.is_admin;
   document.getElementById('settings-admin').hidden = !state.isAdmin;
-  // Wejście prosto na #admin: ekran pokazujemy dopiero, gdy wiadomo, że to admin
-  if (currentScreen() === 'admin') showScreen('admin');
+  syncWrappedEntry();
+  // Wejście prosto na #admin albo #wrapped: ekran pokazujemy dopiero, gdy wiadomo, że to admin
+  if (['admin', 'wrapped'].includes(currentScreen())) showScreen(currentScreen());
   if (state.isAdmin && !document.getElementById('prize-year').value) {
     document.getElementById('prize-year').value = currentYear();
     loadPrizeIntoForm();
