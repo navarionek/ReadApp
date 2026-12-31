@@ -5401,8 +5401,8 @@ input[type="date"].plain-input::-webkit-calendar-picker-indicator {
   margin-bottom: 1rem;
   padding: 1.25rem;
   border-radius: var(--radius);
-  background: #ff4a1c;
-  color: #15110e;
+  background: var(--me, var(--primary));  /* kolor osoby, jak cały jej Wrapped */
+  color: #fff6e4;
   text-decoration: none;
 }
 
@@ -5413,7 +5413,7 @@ input[type="date"].plain-input::-webkit-calendar-picker-indicator {
   width: 40rem;
   height: 40rem;
   margin: -20rem;
-  background: repeating-conic-gradient(#ffd91a 0 11.25deg, transparent 0 22.5deg);
+  background: repeating-conic-gradient(color-mix(in srgb, var(--me, var(--primary)) 50%, #fff6e4) 0 11.25deg, transparent 0 22.5deg);
   animation: wrapped-spin 40s linear infinite;
 }
 
@@ -5427,13 +5427,12 @@ input[type="date"].plain-input::-webkit-calendar-picker-indicator {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.2rem;
 }
 
 .wrapped-link-text > * {
   padding: 0 0.4rem;
   margin-left: -0.4rem;
-  background: #ff4a1c;
+  background: #15110e;
   font-size: 0.9375rem;
   font-weight: 600;
 }
@@ -7984,6 +7983,7 @@ body.be-lock {
 
 :root.eink .wrapped-link-text > * {
   background: none;
+  color: #000;
 }
 
 /* Poprawki po przeglądzie ekranów */

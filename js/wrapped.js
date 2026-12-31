@@ -3,10 +3,9 @@ import { state } from './state.js';
 import { el, friendlyError } from './ui.js';
 
 /* ----------------- Czytanko Wrapped: wejście (karta na Starcie i ekran z okładkami) ----------------- */
-// Na razie widzi go tylko admin i może obejrzeć Wrapped każdej osoby. Żeby wypuścić go dla wszystkich, wystarczy
-// zmienić wrappedAllowed i opis w index.html: kto nie jest adminem, i tak dostanie tylko swoją okładkę.
+// Każda zalogowana osoba widzi swój Wrapped, admin może obejrzeć wszystkie.
 // Samo „Stories” (js/wrapped/, wrapped.css, fonty) wczytuje się dopiero po wejściu na ten ekran.
-export const wrappedAllowed = () => state.isAdmin;
+export const wrappedAllowed = () => Boolean(state.currentUser);
 
 // Wrapped dotyczy trwającego roku tylko w grudniu; od stycznia pokazuje ten, który się skończył
 export function wrappedYear(now = new Date()) {
@@ -41,6 +40,9 @@ export async function renderWrapped() {
   const root = document.getElementById('wrapped-content');
   if (!root || !wrappedAllowed()) return;
   const mine = ++seq;
+  document.getElementById('wrapped-hint').textContent = state.isAdmin
+    ? 'Wybierz okładkę. Jako admin widzisz wszystkie, reszta ekipy tylko swoją.'
+    : 'Stuknij okładkę, żeby otworzyć swój rok. Najlepiej z dźwiękiem.';
   if (!root.querySelector('.wr-shelf')) root.replaceChildren(el('div', { class: 'status-box loading', text: 'Składam okładki…' }));
   try {
     const app = await loadKit();
@@ -48,7 +50,8 @@ export async function renderWrapped() {
     if (mine !== seq) return;
     const people = app.peopleOf(data).filter(p => state.isAdmin || p.key === viewerId());
     if (!people.length) {
-      root.replaceChildren(el('div', { class: 'status-box', text: `W ${data.year} nie ma żadnej skończonej książki, więc nie ma czego podsumowywać.` }));
+      document.getElementById('wrapped-hint').textContent = '';
+      root.replaceChildren(el('div', { class: 'status-box', text: `Nie masz w ${data.year} żadnej książki na koncie, więc nie ma czego podsumowywać. Dodaj choć jedną i wróć tutaj.` }));
       return;
     }
     const { h, fit, fitLines, face, paletteOf, style } = app.tools;

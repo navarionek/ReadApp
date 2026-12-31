@@ -24,7 +24,7 @@ let shownScreen = null;
 
 export function showScreen(name) {
   if (name === 'admin' && !state.isAdmin) name = 'start';
-  if (name === 'wrapped' && !wrappedAllowed()) name = 'start';  // Wrapped na razie widzi tylko admin
+  if (name === 'wrapped' && !wrappedAllowed()) name = 'start';
   if (name === 'statystyki') name = 'start';  // Statystyki ukryte na czas robienia Wrapped (powtarzałyby się)
   // Postępy są teraz w Rankingu (wiersz osoby rozwija jej książki); stare linki prowadzą tam
   const toProgress = name === 'postepy';

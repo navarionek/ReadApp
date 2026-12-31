@@ -63,7 +63,7 @@ export async function loadProfile() {
   state.isAdmin = data.is_admin;
   document.getElementById('settings-admin').hidden = !state.isAdmin;
   syncWrappedEntry();
-  // Wejście prosto na #admin albo #wrapped: ekran pokazujemy dopiero, gdy wiadomo, że to admin
+  // Wejście prosto na #admin albo #wrapped: ekran pokazujemy (albo odświeżamy) dopiero, gdy wiadomo, czy to admin
   if (['admin', 'wrapped'].includes(currentScreen())) showScreen(currentScreen());
   if (state.isAdmin && !document.getElementById('prize-year').value) {
     document.getElementById('prize-year').value = currentYear();
