@@ -1,7 +1,7 @@
 import { einkEnabled } from '../eink.js';
 import { el } from '../ui.js';
 import { buildSlides } from './slides.js';
-import { fitLines, THEMES } from './kit.js';
+import { COLORS, fitLines, THEMES, usePalette } from './kit.js';
 import * as music from './music.js';
 
 /* ----------------- Wrapped: odtwarzacz w stylu Stories ----------------- */
@@ -58,6 +58,7 @@ export async function openPlayer(d, { onClose, startAt = 0 } = {}) {
   closePlayer();
   const still = calm();
   music.preload();
+  usePalette(d.me.color);  // wszystkie strony w odcieniach koloru tej osoby
   const stage = el('div', { class: 'wr-stage' });
   const bars = el('div', { class: 'wr-bars', 'aria-hidden': 'true' });
   const live = el('div', { class: 'wr-sr', 'aria-live': 'polite' });
@@ -74,6 +75,8 @@ export async function openPlayer(d, { onClose, startAt = 0 } = {}) {
     btn('wr-arrow wr-arrow-next', 'Następna strona', ICONS.next, () => go(index + 1)),
     live,
   ]);
+
+  Object.entries(COLORS).forEach(([k, v]) => root.style.setProperty(`--tone-${k}`, v));
 
   let index = -1;
   let page = null;

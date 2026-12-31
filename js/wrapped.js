@@ -51,11 +51,11 @@ export async function renderWrapped() {
       root.replaceChildren(el('div', { class: 'status-box', text: `W ${data.year} nie ma żadnej skończonej książki, więc nie ma czego podsumowywać.` }));
       return;
     }
-    const { h, fit, fitLines, face, COVER_PAIRS, style } = app.tools;
+    const { h, fit, fitLines, face, paletteOf, style } = app.tools;
     const me = viewerId();
     people.sort((a, b) => (b.key === me) - (a.key === me) || a.place - b.place);
-    const shelf = h('div', 'wr-shelf', people.map((p, i) => {
-      const [bg, shape, ink] = COVER_PAIRS[i % COVER_PAIRS.length];
+    const shelf = h('div', 'wr-shelf', people.map(p => {
+      const { bg, a: shape, fg: ink } = paletteOf(p.color).themes.main;  // okładka w kolorze osoby
       const book = h('button', `wr-launch${p.key === me ? ' mine' : ''}`,
         h('span', 'wr-launch-shape'),
         fit(app.firstName(p.name), { max: 26, still: true, tag: 'span' }),

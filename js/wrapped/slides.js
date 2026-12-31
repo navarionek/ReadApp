@@ -1,9 +1,9 @@
 import { bookPoints } from '../../supabase/functions/_shared/logic.js';
 import { formatBookYear, icon } from '../ui.js';
-import { CARD_ART, faceArt, OPEN_BOOK, PALACE, PALACE_WINDOWS, THINGS, TURTLE } from './art.js';
+import { cardArt, faceArt, openBook, PALACE, PALACE_WINDOWS, things, turtle } from './art.js';
 import { CARDS, firstName, plural, TRAITS } from './data.js';
 import {
-  b, canvas, COLORS as C, countTo, cover, dayLabel, dec, delay, ease, face, fit, h, MONTHS, MONTHS_OF, num, say, seeded, short, small, SPINES, style, svg, title,
+  b, canvas, COLORS as C, contrast, countTo, cover, dayLabel, dec, delay, ease, face, fit, h, inkOn, MONTHS, MONTHS_OF, num, paletteOf, say, seeded, short, small, STACK, style, svg, title,
 } from './kit.js';
 import * as music from './music.js';
 import { sharePoster } from './share.js';
@@ -22,7 +22,7 @@ const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 /* ===== 1. Okładka ===== */
 function coverPage(d) {
   return {
-    id: 'cover', theme: 'tomato', title: `Czytanko Wrapped ${d.year}`, dur: Infinity, gate: true,
+    id: 'cover', theme: 'main', title: `Czytanko Wrapped ${d.year}`, dur: Infinity, gate: true,
     render(ctx) {
       const start = h('button', 'wr-cta pop', 'Otwórz');
       start.type = 'button';
@@ -30,7 +30,7 @@ function coverPage(d) {
       return [
         fit('CZYTANKO', { max: 30, at: 100 }),
         fit('WRAPPED', { max: 30, at: 220 }),
-        h('div', 'wr-cover-scene', svg('0 0 200 200', OPEN_BOOK, 'pop')),
+        h('div', 'wr-cover-scene', svg('0 0 200 200', openBook(), 'pop')),
         h('div', 'wr-cover-foot',
           fit(String(d.year), { max: 34, at: 420 }),
           h('div', 'wr-cover-who', delay(h('span', 'rise', `Rok w książkach: ${d.name}`), 700), delay(start, 900))),
@@ -46,12 +46,13 @@ function crewPage(d) {
     id: 'crew', theme: 'ink', title: 'Cała ekipa', dur: 8200,
     say: `Cała ekipa: ${books(d.crew.books)}, ${pagesOf(d.crew.pages)}. Twoje: ${books(d.books.length)}.`,
     render(ctx) {
-      // Każda książka ekipy to jeden grzbiet; po chwili zostają zapalone tylko Twoje
+      // Każda książka ekipy to jeden grzbiet w kolorze osoby; po chwili zostają zapalone tylko Twoje
       const rows = d.readers.flatMap(r => r.books).sort((x, y) => (x.created_at < y.created_at ? -1 : 1));
       const max = Math.max(...rows.map(r => r.pages));
+      const colorOf = new Map(d.readers.map(r => [r.key, paletteOf(r.color).colors.glow]));
       const shelf = h('div', 'wr-crew-shelf', rows.map((r, i) => style(h('i', r.user_id === d.me.key ? 'mine' : ''), {
         height: `${35 + (r.pages / max) * 65}%`,
-        background: SPINES[(i * 5 + r.title?.length) % SPINES.length],
+        background: colorOf.get(r.user_id),
         '--d': `${500 + (i / rows.length) * 1500}ms`,
       })));
       shelf.style.setProperty('--cols', String(clamp(Math.ceil(rows.length / 3), 12, 34)));
@@ -76,7 +77,7 @@ function booksPage(d) {
     : d.moreBooksThan === d.others.length ? 'Nikt w ekipie nie ma tylu.'
       : d.moreBooksThan > 0 ? `Więcej niż ${d.moreBooksThan} z ${d.others.length} pozostałych osób.` : null;
   return {
-    id: 'books', theme: 'lemon', title: `${books(n)} w tym roku`, dur: 7600,
+    id: 'books', theme: 'light', title: `${books(n)} w tym roku`, dur: 7600,
     render(ctx) {
       const shown = d.books.slice(-26);
       const w = shown.length <= 3 ? 48 - shown.length * 5 : clamp(36 - shown.length * 0.7, 19, 33);
@@ -118,14 +119,13 @@ function booksPage(d) {
 
 /* ===== 4. Strony jako stos w prawdziwej skali ===== */
 const CM_PER_PAGE = 0.0065;  // 300 stron to ok. 2 cm grzbietu
-const STACK = [C.lemon, C.lilac, C.tomato, C.mint, C.pink, C.paper, C.sky];
 function pagesPage(d) {
   const cm = d.pages * CM_PER_PAGE;
-  const thing = [...THINGS].sort((x, y) => Math.abs(Math.log(cm / x.cm)) - Math.abs(Math.log(cm / y.cm)))[0];
+  const thing = things().sort((x, y) => Math.abs(Math.log(cm / x.cm)) - Math.abs(Math.log(cm / y.cm)))[0];
   const ratio = cm / thing.cm;
   const same = ratio > 0.93 && ratio < 1.07;
   return {
-    id: 'pages', theme: 'cobalt', title: pagesOf(d.pages), dur: 8200,
+    id: 'pages', theme: 'deep', title: pagesOf(d.pages), dur: 8200,
     render(ctx) {
       const big = fit(num(d.pages), { max: 48, at: 100, cls: 'wr-giant' });
       const line = big.firstChild;
@@ -141,7 +141,7 @@ function pagesPage(d) {
           bottom: `calc(var(--u) * ${y})`,
           width: `${84 + rnd() * 16}%`,
           left: `${rnd() * 6}%`,
-          background: STACK[i % STACK.length],
+          background: STACK[i % STACK.length], color: inkOn(STACK[i % STACK.length]),
           '--d': `${900 + (i / stackBooks.length) * 2100}ms`,
           fontSize: `calc(var(--u) * ${Math.min(3.4, high * 0.6)})`,
         });
@@ -171,14 +171,14 @@ function distancePage(d) {
   const hours = (d.pages * 1.5) / 60;
   const shown = Math.min(24, Math.ceil(towers));
   return {
-    id: 'distance', theme: 'pink', title: 'Strony jedna za drugą', dur: 8200,
+    id: 'distance', theme: 'pale', title: 'Strony jedna za drugą', dur: 8200,
     render(ctx) {
       const cols = shown <= 3 ? shown : shown <= 8 ? 4 : shown <= 15 ? 5 : 8;
       const city = h('div', 'wr-city', Array.from({ length: shown }, (_, i) => {
         const part = clamp(towers - i, 0, 1);
         const tower = h('div', 'wr-tower',
           svg('0 0 100 237', `<g fill="${C.ink}" opacity=".14">${PALACE}</g>`),
-          svg('0 0 100 237', `<g fill="${[C.cobalt, C.tomato, C.forest][i % 3]}">${PALACE}</g><g stroke="${C.lemon}">${PALACE_WINDOWS}</g>`, 'lit'));
+          svg('0 0 100 237', `<g fill="${[C.deep, C.mid, C.dark][i % 3]}">${PALACE}</g><g stroke="${C.light}">${PALACE_WINDOWS}</g>`, 'lit'));
         style(tower, { '--cut': `${(1 - part) * 100}%`, '--d': `${600 + i * Math.min(260, 2200 / shown)}ms` });
         return tower;
       }));
@@ -201,7 +201,7 @@ function calendarPage(d) {
   const cal = d.calendar;
   const known = d.startedShare >= 0.35;
   return {
-    id: 'calendar', theme: 'forest', title: known ? `${days(cal.readingDays)} z książką` : 'Rok w kropkach', dur: 8600,
+    id: 'calendar', theme: 'deep', title: known ? `${days(cal.readingDays)} z książką` : 'Rok w kropkach', dur: 8600,
     render(ctx) {
       const high = clamp(ctx.size.h / ctx.size.u - 92, 74, 122);
       const { node, g } = canvas(ctx, 88, high, 'wr-dots');
@@ -224,7 +224,7 @@ function calendarPage(d) {
           const on = grown > 0 && cal.reading[c.day];
           const done = grown > 0 ? cal.finished[c.day] || 0 : 0;
           g.beginPath();
-          g.fillStyle = done ? C.lemon : on ? C.mint : 'rgb(255 246 228 / .16)';
+          g.fillStyle = done ? C.pale : on ? C.mid : 'rgb(255 246 228 / .16)';
           const size = done ? r * 1.35 : on ? r : r * 0.55;
           const pop = grown > 0 && (on || done) ? 1 + Math.sin(Math.PI * grown) * 0.8 : 1;
           g.arc(c.x, c.y, size * pop, 0, 7);
@@ -243,7 +243,7 @@ function calendarPage(d) {
         known ? fit(days(cal.readingDays), { max: 26, at: 100 }) : fit('Rok w kropkach', { max: 24, at: 100 }),
         say(300, known ? 'z jakąś książką w toku' : 'Każda żółta kropka to skończona książka.'),
         node,
-        h('div', 'wr-legend fade', known && h('span', '', style(h('i'), { background: C.mint }), 'książka w toku'), h('span', '', style(h('i'), { background: C.lemon }), 'książka skończona')),
+        h('div', 'wr-legend fade', known && h('span', '', style(h('i'), { background: C.mid }), 'książka w toku'), h('span', '', style(h('i'), { background: C.pale }), 'książka skończona')),
         facts.length ? delay(h('p', 'wr-small rise', facts), 3800) : null,
       ];
     },
@@ -254,13 +254,13 @@ function calendarPage(d) {
 function monthsPage(d) {
   const best = d.bestMonth;
   return {
-    id: 'months', theme: 'lilac', title: `Najlepszy miesiąc: ${MONTHS[best.m]}`, dur: 7600,
+    id: 'months', theme: 'pale', title: `Najlepszy miesiąc: ${MONTHS[best.m]}`, dur: 7600,
     render(ctx) {
       const max = best.pages;
       const chart = h('div', 'wr-months', d.months.map(m => h('div', `wr-month${m === best ? ' best' : ''}`,
         h('div', 'wr-month-col', m.books.map((book, i) => style(h('i', 'grow'), {
           height: `${(book.pages / max) * 100}%`,
-          background: m === best ? [C.tomato, C.lemon, C.paper, C.pink][i % 4] : [C.cobalt, '#4c5bff'][i % 2],
+          background: m === best ? [C.deep, C.mid][i % 2] : [C.soft, C.light][i % 2],
           '--d': `${400 + m.m * 110 + i * 130}ms`,
         }))),
         h('span', '', MONTHS[m.m].slice(0, 3)))));
@@ -288,12 +288,12 @@ function weekdayPage(d) {
   const parts = [['rano', x => x >= 5 && x < 12], ['po południu', x => x >= 12 && x < 18], ['wieczorem', x => x >= 18 && x < 22], ['w nocy', x => x >= 22 || x < 5]]
     .map(([label, test]) => ({ label, n: d.hours.filter(test).length })).sort((x, y) => y.n - x.n);
   return {
-    id: 'weekday', theme: 'mint', title: `Dzień kończenia książek: ${WEEKDAY_NAMES[best]}`, dur: 6800,
+    id: 'weekday', theme: 'light', title: `Dzień kończenia książek: ${WEEKDAY_NAMES[best]}`, dur: 6800,
     render() {
       const petals = d.weekdays.map((n, i) => {
         const len = 22 + (n / max) * 56;
         const angle = (i / 7) * 360;
-        const color = i === best ? C.tomato : [C.forest, '#0f7a50'][i % 2];
+        const color = i === best ? C.deep : [C.paper, C.pale][i % 2];
         const rad = ((angle - 90) * Math.PI) / 180;
         const lx = 100 + Math.cos(rad) * (len + 14);
         const ly = 100 + Math.sin(rad) * (len + 14);
@@ -303,7 +303,7 @@ function weekdayPage(d) {
       return [
         say(0, `${tied ? 'Książki najchętniej kończą się' : 'Najwięcej książek kończy się'} u Ciebie ${best === 1 ? 'we' : 'w'}`),
         fit(WEEKDAY_NAMES[best], { max: 30, at: 300, cls: 'wr-caps' }),
-        svg('12 8 176 184', `${petals}<circle cx="100" cy="100" r="15" fill="${C.lemon}"/>`, 'wr-flower'),
+        svg('12 8 176 184', `${petals}<circle cx="100" cy="100" r="15" fill="${C.mid}"/>`, 'wr-flower'),
         d.hours.length >= 4 && parts[0].n > 0
           ? say(1900, 'Wpisy lądują w Czytanku głównie ', b(parts[0].label), night > 0 && parts[0].label !== 'w nocy' ? `, ale ${night} ${plural(night, 'raz', 'razy', 'razy')} zdarzyło się po 22.` : '.')
           : say(1900, `${books(max)} na ${d.books.length}. Reszta tygodnia też się stara.`),
@@ -357,19 +357,19 @@ function quizPage(d) {
 
 /* ===== 10. Cegła i ulotka ===== */
 function book3d(book, w, thick, cls) {
-  const look = SPINES[title(book).length % 5];
+  const look = [C.deep, C.light, C.dark, C.pale][title(book).length % 4];
   const box = h('div', `wr-3d ${cls}`, h('div', 'wr-3d-in',
     h('div', 'f-front', cover(book)),
     h('div', 'f-spine', h('span', '', short(title(book), 34))),
     h('div', 'f-top'), h('div', 'f-side'), h('div', 'f-back')));
-  return style(box, { '--w': w, '--t': thick, '--sp': look, '--spfg': [C.cobalt, C.forest].includes(look) ? C.paper : C.ink });
+  return style(box, { '--w': w, '--t': thick, '--sp': look, '--spfg': inkOn(look) });
 }
 function brickPage(d) {
   const big = d.longest;
   const thin = d.shortest;
   const two = thin && thin !== big && thin.pages < big.pages * 0.8;
   return {
-    id: 'brick', theme: 'tomato', title: `Cegła roku: ${title(big)}`, dur: 7800,
+    id: 'brick', theme: 'main', title: `Cegła roku: ${title(big)}`, dur: 7800,
     render(ctx) {
       ctx.at(1050, () => { ctx.root.classList.add('thud'); ctx.sfx('thud'); });
       return [
@@ -393,7 +393,7 @@ function speedPage(d) {
   const top = fastest.perDay;
   const limit = [50, 100, 150, 200, 300, 400, 600, 800, 1200].find(x => x >= top * 1.12) || top * 1.2;
   return {
-    id: 'speed', theme: 'cobalt', title: `Najszybciej: ${title(fastest)}`, dur: 8000,
+    id: 'speed', theme: 'deep', title: `Najszybciej: ${title(fastest)}`, dur: 8000,
     render(ctx) {
       const arc = (from, to, r) => {
         const p = k => { const a = Math.PI * (1 - k); return `${100 + Math.cos(a) * r} ${100 - Math.sin(a) * r}`; };
@@ -401,8 +401,8 @@ function speedPage(d) {
       };
       const ticks = Array.from({ length: 31 }, (_, i) => `<path d="M${i % 5 ? 14 : 8} 100h${i % 5 ? 5 : 11}" transform="rotate(${i * 6} 100 100)" stroke="${C.paper}" stroke-width="${i % 5 ? 1.2 : 2.4}"/>`).join('');
       const gauge = svg('0 0 200 112', `
-        <path d="${arc(0, 0.6, 72)}" stroke="${C.mint}" stroke-width="13" fill="none"/><path d="${arc(0.61, 0.84, 72)}" stroke="${C.lemon}" stroke-width="13" fill="none"/><path d="${arc(0.85, 1, 72)}" stroke="${C.tomato}" stroke-width="13" fill="none"/>
-        ${ticks}<g class="needle"><path d="M100 95L34 100l66 5z" fill="${C.pink}"/></g><circle cx="100" cy="100" r="9" fill="${C.paper}"/>`, 'wr-gauge fade');
+        <path d="${arc(0, 0.6, 72)}" stroke="${C.mid}" stroke-width="13" fill="none"/><path d="${arc(0.61, 0.84, 72)}" stroke="${C.soft}" stroke-width="13" fill="none"/><path d="${arc(0.85, 1, 72)}" stroke="${C.pale}" stroke-width="13" fill="none"/>
+        ${ticks}<g class="needle"><path d="M100 95L34 100l66 5z" fill="${C.light}"/></g><circle cx="100" cy="100" r="9" fill="${C.paper}"/>`, 'wr-gauge fade');
       const needle = gauge.querySelector('.needle');
       ctx.tween({ at: 700, dur: 2300, ease: ease.linear, on: k => {
         // Wskazówka przestrzeliwuje, drga i siada na wyniku
@@ -418,7 +418,7 @@ function speedPage(d) {
         value,
         delay(h('p', 'wr-unit rise', 'stron dziennie'), 900),
         delay(h('div', 'wr-row rise', cover(fastest), h('p', '', b(short(title(fastest), 46)), h('br'), `${pagesOf(fastest.pages)} w ${days(fastest.days)}`)), 2200),
-        slow && delay(h('div', 'wr-row rise', svg('8 18 76 34', TURTLE, 'wr-turtle'), h('p', '', b(short(title(slowest), 46)), h('br'), `towarzyszy Ci najdłużej: ${days(slowest.days)}`)), 3000),
+        slow && delay(h('div', 'wr-row rise', svg('8 18 76 34', turtle(), 'wr-turtle'), h('p', '', b(short(title(slowest), 46)), h('br'), `towarzyszy Ci najdłużej: ${days(slowest.days)}`)), 3000),
         n >= 3 && small(3600, `Średnio ${days(avgDays)} na książkę (tam, gdzie znamy datę rozpoczęcia).`),
       ];
     },
@@ -439,7 +439,7 @@ function timePage(d) {
       const wide = ctx.size.w / ctx.size.u;
       const { node, g } = canvas(ctx, wide, high, 'wr-warp');
       const rnd = seeded('gwiazdy');
-      const stars = Array.from({ length: 110 }, () => ({ a: rnd() * Math.PI * 2, z: rnd(), s: 0.25 + rnd() * 0.6, c: [C.paper, C.lemon, C.pink, C.tomato][Math.floor(rnd() * 4)] }));
+      const stars = Array.from({ length: 110 }, () => ({ a: rnd() * Math.PI * 2, z: rnd(), s: 0.25 + rnd() * 0.6, c: [C.paper, C.light, C.soft, C.mid][Math.floor(rnd() * 4)] }));
       const cy = high * 0.4;
       let travel = 0;
       let lastT = 0;
@@ -494,14 +494,14 @@ function authorsPage(d) {
   const top = list[0];
   const fan = top.books > 1;
   return {
-    id: 'authors', theme: 'lemon', title: fan ? `Nazwisko roku: ${top.name}` : `${d.authors.length} różnych nazwisk`, dur: 7200,
+    id: 'authors', theme: 'light', title: fan ? `Nazwisko roku: ${top.name}` : `${d.authors.length} różnych nazwisk`, dur: 7200,
     render() {
       return [
         say(0, fan ? 'Nazwiska roku na Twojej półce' : ['Każda książka innego pióra. ', b(`${d.authors.length} ${plural(d.authors.length, 'nazwisko', 'nazwiska', 'nazwisk')}`), ' i ani jednej powtórki.']),
         h('div', 'wr-names', list.map((a, i) => {
           const line = fit(a.name, { max: i === 0 ? 34 : 22 - i * 1.6, at: 300 + i * 260 });
           const row = h('div', 'wr-name', line, delay(h('span', 'wr-name-n fade', `${books(a.books)}, ${pagesOf(a.pages)}`), 600 + i * 260));
-          return style(row, { color: [C.ink, C.tomato, C.cobalt, C.forest, C.ink][i] });
+          return style(row, { color: [C.ink, C.deep][i % 2] });
         })),
         say(2000, fan && top.books >= 3 ? 'To już nie czytanie, to abonament.' : fan ? 'Wracać do kogoś to najlepsza recenzja.' : 'Ktoś tu nie lubi się przywiązywać.',
           d.authors.length > 5 ? ` Wszystkich nazwisk: ${d.authors.length}.` : null),
@@ -520,12 +520,12 @@ function ratingsPage(d) {
       : share >= 0.4 ? 'Uczciwie: jest za co chwalić i jest na co ponarzekać.' : 'Surowe oko. Na kciuk w górę trzeba tu zasłużyć.';
   const flop = downs[0];
   return {
-    id: 'ratings', theme: 'pink', title: `Oceny: ${ups.length} fajnych, ${mids.length} takich se, ${downs.length} słabych`, dur: 7600,
+    id: 'ratings', theme: 'pale', title: `Oceny: ${ups.length} fajnych, ${mids.length} takich se, ${downs.length} słabych`, dur: 7600,
     render(ctx) {
       const max = Math.max(ups.length, mids.length, downs.length);
       const raw = [ups, mids, downs].map(list => 19 + Math.sqrt(list.length / max) * 26);
       const room = Math.min(1, 84 / raw.reduce((s, x) => s + x, 0));
-      const kinds = [['up', ups, C.lemon, 'fajne'], ['mid', mids, C.sky, 'takie se'], ['down', downs, C.tomato, 'słabe']];
+      const kinds = [['up', ups, C.mid, 'fajne'], ['mid', mids, C.light, 'takie se'], ['down', downs, C.deep, 'słabe']];
       ctx.at(700, () => ctx.sfx('pop'));
       return [
         fit('Werdykty', { max: 30, at: 100, cls: 'wr-caps' }),
@@ -533,7 +533,7 @@ function ratingsPage(d) {
         h('div', 'wr-faces', kinds.map(([kind, list, color, label], i) => {
           const size = raw[i] * room;
           return h('div', `wr-verdict-face${list.length ? '' : ' none'}`,
-            style(h('div', 'pop bob', svg('0 0 100 100', faceArt(kind, color))), { width: `calc(var(--u) * ${size})`, '--d': `${600 + i * 260}ms`, '--bob': `${2.4 + i * 0.5}s` }),
+            style(h('div', 'pop bob', svg('0 0 100 100', faceArt(kind, color, inkOn(color)))), { width: `calc(var(--u) * ${size})`, '--d': `${600 + i * 260}ms`, '--bob': `${2.4 + i * 0.5}s` }),
             delay(h('strong', 'fade', String(list.length)), 1000 + i * 260), delay(h('span', 'fade', label), 1000 + i * 260));
         })),
         say(2100, verdict),
@@ -547,14 +547,14 @@ function ratingsPage(d) {
 function hitPage(d) {
   const [hit, ...rest] = d.ratings.ups;
   return {
-    id: 'hit', theme: 'cobalt', title: `Hit roku: ${title(hit)}`, dur: 7400,
+    id: 'hit', theme: 'main', title: `Hit roku: ${title(hit)}`, dur: 7400,
     render(ctx) {
       ctx.at(500, () => ctx.sfx('win'));
       const rnd = seeded('konfetti');
       return [
         h('div', 'wr-sun'),
         h('div', 'wr-confetti', Array.from({ length: 34 }, (_, i) => style(h('i'), {
-          left: `${rnd() * 100}%`, background: SPINES[i % 8], '--d': `${500 + rnd() * 2600}ms`, '--x': `${(rnd() - 0.5) * 40}px`, '--s': `${2.6 + rnd() * 2}s`, '--r': `${rnd() * 720 - 360}deg`,
+          left: `${rnd() * 100}%`, background: [...STACK, C.deep, C.ink][i % 7], '--d': `${500 + rnd() * 2600}ms`, '--x': `${(rnd() - 0.5) * 40}px`, '--s': `${2.6 + rnd() * 2}s`, '--r': `${rnd() * 720 - 360}deg`,
         }))),
         fit('Hit roku', { max: 34, at: 100, cls: 'wr-caps' }),
         h('div', 'wr-hit', delay(cover(hit, 'wr-hit-cover'), 350)),
@@ -570,7 +570,7 @@ function hitPage(d) {
 function boostPage(d) {
   const { points, n, labels, best } = d.boost;
   return {
-    id: 'boost', theme: 'mint', title: `${num(points)} punktów z mnożników`, dur: 7000,
+    id: 'boost', theme: 'light', title: `${num(points)} punktów z mnożników`, dur: 7000,
     render(ctx) {
       const big = fit(`+${num(points)}`, { max: 46, at: 300, cls: 'wr-giant' });
       countTo(ctx, big.firstChild, points, { at: 500, dur: 1600, format: x => `+${num(x)}` });
@@ -579,9 +579,9 @@ function boostPage(d) {
         say(0, 'Za trudniejsze książki wpadło ekstra'),
         big,
         fit('punktów', { max: 22, at: 500 }),
-        svg('0 0 200 200', CARD_ART.barbell.art, 'wr-lift pop'),
+        svg('0 0 200 200', cardArt('barbell').art, 'wr-lift pop'),
         h('div', 'wr-chips', labels.slice(0, 4).map(([label, count], i) => delay(h('span', 'wr-chip pop', `${label}: ${count}`), 1300 + i * 160))),
-        h('div', 'wr-split', style(h('i', 'grow-x'), { flexGrow: String(1 - share), background: C.forest, '--d': '1500ms' }), style(h('i', 'grow-x'), { flexGrow: String(share), background: C.tomato, '--d': '2100ms' })),
+        h('div', 'wr-split', style(h('i', 'grow-x'), { flexGrow: String(1 - share), background: C.deep, '--d': '1500ms' }), style(h('i', 'grow-x'), { flexGrow: String(share), background: C.mid, '--d': '2100ms' })),
         say(2300, b(`${dec(share * 100, 0)}% punktów`), ` to zasługa mnożników (${books(n)}).`, best ? ` Najwięcej dołożyła „${short(title(best), 36)}”.` : null),
       ];
     },
@@ -598,7 +598,7 @@ function racePage(d) {
       const { smooth } = d.race;
       const order = [...smooth].sort((x, y) => (x.key === d.me.key) - (y.key === d.me.key));  // Ty na wierzchu
       const reader = new Map(d.readers.map(r => [r.key, r]));
-      const colorOf = new Map(d.readers.map(r => [r.key, resolveColor(r.color)]));
+      const colorOf = new Map(d.readers.map(r => [r.key, paletteOf(r.color).colors.glow]));
       const heads = new Map(smooth.map(s => [s.key, h('div', `wr-head${s.key === d.me.key ? ' me' : ''}`, face(reader.get(s.key)), h('span', '', ''))]));
       const R = 84;           // tu kończą się linie, dalej awatary
       const top = 9;
@@ -670,12 +670,6 @@ function racePage(d) {
     },
   };
 }
-// Kolor osoby bywa zmienną CSS (var(--series-3)); płótno potrzebuje gotowej wartości
-function resolveColor(color) {
-  const m = /^var\((--[\w-]+)\)$/.exec(color || '');
-  return m ? getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() || C.lemon : color;
-}
-
 /* ===== 18. Miejsce w rankingu ===== */
 function rankPage(d) {
   const { place, points } = d.me;
@@ -685,7 +679,7 @@ function rankPage(d) {
   const over = new Date() >= new Date(d.year + 1, 0, 1);
   const word = place === 1 ? 'Korona!' : place === 2 ? 'Srebro' : place === 3 ? 'Brąz' : null;
   return {
-    id: 'rank', theme: place === 1 ? 'lemon' : 'lilac', title: `${place}. miejsce, ${num(points)} punktów`, dur: 7800,
+    id: 'rank', theme: 'main', title: `${place}. miejsce, ${num(points)} punktów`, dur: 7800,
     render(ctx) {
       if (place === 1) ctx.at(900, () => ctx.sfx('win'));
       const max = leader.points;
@@ -714,6 +708,12 @@ function rankPage(d) {
   };
 }
 
+// Dwie osoby obok siebie: każda w swoim kolorze
+function duo(me, other) {
+  const [mine, theirs] = [me, other].map(r => paletteOf(r.color).colors.main);
+  return { '--mine': mine, '--on-mine': inkOn(mine), '--theirs': theirs, '--on-theirs': inkOn(theirs) };
+}
+
 /* ===== 19. Pojedynek ===== */
 function rivalPage(d) {
   const him = d.rival;
@@ -727,22 +727,22 @@ function rivalPage(d) {
   ];
   const wins = rows.filter(([, x, y]) => Math.round(x) > Math.round(y)).length;
   return {
-    id: 'rival', theme: 'tomato', title: `Pojedynek: ${him.name}`, dur: 7800,
+    id: 'rival', theme: 'paper', title: `Pojedynek: ${him.name}`, dur: 7800,
     render(ctx) {
       return [
         say(0, 'Najbliżej w punktach. Rywalizacja roku:'),
-        h('div', 'wr-duel',
+        style(h('div', 'wr-duel',
           h('div', 'wr-duel-side from-left', face(d.me), fit(d.name, { max: 13, still: true })),
           delay(h('span', 'wr-vs pop', 'vs'), 700),
-          h('div', 'wr-duel-side from-right', face(him), fit(firstName(him.name), { max: 13, still: true }))),
-        h('div', 'wr-duel-rows', rows.map(([label, x, y], i) => {
+          h('div', 'wr-duel-side from-right', face(him), fit(firstName(him.name), { max: 13, still: true }))), duo(d.me, him)),
+        style(h('div', 'wr-duel-rows', rows.map(([label, x, y], i) => {
           const left = h('strong', Math.round(x) > Math.round(y) ? 'win' : '', '0');
           const right = h('strong', Math.round(y) > Math.round(x) ? 'win' : '', '0');
           countTo(ctx, left, x, { at: 900 + i * 320, dur: 900 });
           countTo(ctx, right, y, { at: 900 + i * 320, dur: 900 });
           const bar = h('div', 'wr-tug', style(h('i', 'grow-x'), { width: `${(x / (x + y)) * 100}%`, '--d': `${900 + i * 320}ms` }));
           return delay(h('div', 'wr-duel-row rise', left, h('span', '', label), right, bar), 800 + i * 320);
-        })),
+        })), duo(d.me, him)),
         delay(h('p', 'wr-say rise', b(`${wins}:${rows.filter(([, x, y]) => Math.round(y) > Math.round(x)).length} `),
           wins >= 3 ? 'dla Ciebie w tych pięciu kategoriach.' : wins === 2 ? 'i wszystko jeszcze do odrobienia.' : 'Rewanż w przyszłym roku?'), 3000),
       ];
@@ -755,14 +755,14 @@ function twinPage(d) {
   const [match] = d.matches;
   const { reader, shared } = match;
   return {
-    id: 'twin', theme: 'lilac', title: `Wspólne książki: ${reader.name}`, dur: 7200,
+    id: 'twin', theme: 'pale', title: `Wspólne książki: ${reader.name}`, dur: 7200,
     render() {
       return [
         say(0, 'Najwięcej wspólnych lektur łączy Cię z osobą'),
         fit(firstName(reader.name), { max: 34, at: 300 }),
-        h('div', 'wr-venn',
+        style(h('div', 'wr-venn',
           h('div', 'wr-venn-a from-left', face(d.me)), h('div', 'wr-venn-b from-right', face(reader)),
-          h('div', 'wr-venn-mid', shared.slice(0, 3).map((x, i) => style(cover(x, 'pop'), { '--d': `${900 + i * 180}ms`, '--rot': `${(i - (Math.min(3, shared.length) - 1) / 2) * 9}deg` })))),
+          h('div', 'wr-venn-mid', shared.slice(0, 3).map((x, i) => style(cover(x, 'pop'), { '--d': `${900 + i * 180}ms`, '--rot': `${(i - (Math.min(3, shared.length) - 1) / 2) * 9}deg` })))), duo(d.me, reader)),
         say(1600, b(books(shared.length)), ` na obu półkach: ${shared.slice(0, 3).map(x => `„${short(title(x), 34)}”`).join(', ')}.`),
         d.uniques.length > 0 && small(2300, `Za to ${d.uniques.length} z ${d.books.length} Twoich książek nie czytał w tym roku nikt inny z ekipy.`),
       ];
@@ -771,7 +771,7 @@ function twinPage(d) {
 }
 function uniquePage(d) {
   return {
-    id: 'unique', theme: 'lilac', title: 'Same unikaty', dur: 6600,
+    id: 'unique', theme: 'pale', title: 'Same unikaty', dur: 6600,
     render() {
       return [
         say(0, 'Książek, których nie czytał w tym roku nikt inny z ekipy, masz'),
@@ -789,7 +789,7 @@ const BADGE_BREAKS = { Bonusmaxxxing: 'Bonus\u00admaxxxing', Dwudziestka: 'Dwudz
 function badgesPage(d) {
   const rare = [...d.badges].sort((x, y) => x.owners - y.owners)[0];
   return {
-    id: 'badges', theme: 'forest', title: `Odznaki: ${d.badges.length} z ${d.badgesTotal}`, dur: 7600,
+    id: 'badges', theme: 'deep', title: `Odznaki: ${d.badges.length} z ${d.badgesTotal}`, dur: 7600,
     render(ctx) {
       const grid = h('div', 'wr-badges', d.badges.map((x, i) => delay(h('div', `wr-badge pop${x === rare ? ' rare' : ''}`, h('span', 'wr-seal', icon(x.icon)), h('small', '', BADGE_BREAKS[x.name] || x.name)), 500 + i * 90)));
       // Tyle kolumn, żeby rzędy zmieściły się na wysokość ekranu
@@ -812,12 +812,14 @@ function goldsPage(d) {
   const gold = d.golds.length > 0;
   const list = gold ? d.golds : d.silvers;
   const shown = list.slice(0, 6);
+  // Naklejki tylko w odcieniach, które odcinają się od tła
+  const paints = [C.paper, C.light, C.deep, C.pale, C.ink, C.mid].filter(x => contrast(x, C.main) > 1.5);
   const names = items => items.slice(0, 4).map(x => x.label.toLowerCase()).join(', ');
   return {
-    id: 'golds', theme: 'tomato', title: `${gold ? 'Rekordy ekipy' : 'Drugie miejsca'}: ${list.length}`, dur: 7600,
+    id: 'golds', theme: 'main', title: `${gold ? 'Rekordy ekipy' : 'Drugie miejsca'}: ${list.length}`, dur: 7600,
     render() {
       const stickers = h('div', 'wr-stickers', shown.map((x, i) => style(h('div', 'wr-sticker slap', h('span', '', x.label), h('strong', '', x.value)), {
-        '--d': `${600 + i * 330}ms`, '--rot': `${[-4, 3, -2, 4, -3, 2][i]}deg`, background: [C.lemon, C.paper, C.pink, C.mint, C.sky, C.lilac][i],
+        '--d': `${600 + i * 330}ms`, '--rot': `${[-4, 3, -2, 4, -3, 2][i]}deg`, background: paints[i % paints.length], color: inkOn(paints[i % paints.length]),
       })));
       stickers.style.setProperty('--k', String([1.5, 1.4, 1.25, 1.12, 1, 1][shown.length - 1]));
       return [
@@ -834,15 +836,15 @@ function goldsPage(d) {
 /* ===== 23. Karta czytelnicza ===== */
 function cardPage(d) {
   const card = CARDS[d.card];
-  const { bg, art } = CARD_ART[d.card];
+  const { bg, art } = cardArt(d.card);
   const n = TRAITS.length;
   const point = (i, r) => [100 + Math.sin((i / n) * Math.PI * 2) * r, 100 - Math.cos((i / n) * Math.PI * 2) * r];
   return {
-    id: 'card', theme: 'pink', title: `Twoja karta: ${card.name}. ${card.line}`, dur: 10500,
+    id: 'card', theme: 'light', title: `Twoja karta: ${card.name}. ${card.line}`, dur: 10500,
     render(ctx) {
       ctx.at(1500, () => ctx.sfx('win'));
       const ring = r => `<polygon points="${TRAITS.map((_, i) => point(i, r).join()).join(' ')}" fill="none" stroke="${C.ink}" stroke-opacity=".25" stroke-width=".8"/>`;
-      const radar = svg('-50 4 300 190', `${ring(76)}${ring(50)}${ring(25)}<polygon class="area" fill="${C.cobalt}" fill-opacity=".85"/>
+      const radar = svg('-50 4 300 190', `${ring(76)}${ring(50)}${ring(25)}<polygon class="area" fill="${C.deep}" fill-opacity=".85"/>
         ${TRAITS.map((t, i) => { const [x, y] = point(i, 86); return `<text x="${x}" y="${y + 3}" text-anchor="${x > 105 ? 'start' : x < 95 ? 'end' : 'middle'}">${t.label}</text>`; }).join('')}`, 'wr-radar fade');
       const area = radar.querySelector('.area');
       ctx.tween({ at: 3300, dur: 1300, ease: ease.back, on: k => {
@@ -853,7 +855,7 @@ function cardPage(d) {
       return [
         say(0, 'Każdy w ekipie dostaje swoją kartę. Twoja to'),
         h('div', 'wr-card', h('div', 'wr-card-in',
-          h('div', 'wr-card-back', svg('0 0 100 140', Array.from({ length: 35 }, (_, i) => `<circle cx="${10 + (i % 5) * 20}" cy="${10 + Math.floor(i / 5) * 20}" r="6" fill="${[C.lemon, C.tomato, C.pink][i % 3]}"/>`).join(''))),
+          h('div', 'wr-card-back', svg('0 0 100 140', Array.from({ length: 35 }, (_, i) => `<circle cx="${10 + (i % 5) * 20}" cy="${10 + Math.floor(i / 5) * 20}" r="6" fill="${[C.light, C.mid, C.soft][i % 3]}"/>`).join(''))),
           style(h('div', 'wr-card-front', style(h('div', 'wr-card-art', svg('0 0 200 200', art, '', true)), { background: bg }), h('div', 'wr-card-name', fit(card.name, { max: 15, still: true }))), {}))),
         say(2300, card.line),
         radar,
@@ -866,6 +868,7 @@ function cardPage(d) {
 /* ===== 24. Drobnica: ciekawostki z tytułów ===== */
 function triviaPage(d) {
   const { letter, word } = d.words;
+  const tones = [C.light, C.deep, C.soft, C.pale, C.mid, C.light];
   const tiles = [];
   tiles.push([String(title(d.longestTitle).length), 'znaków ma najdłuższy tytuł:', short(title(d.longestTitle), 48)]);
   if (letter) tiles.push([letter[0].toUpperCase(), 'to najczęstsza litera w Twoich tytułach.', `Pada ${letter[1]} ${plural(letter[1], 'raz', 'razy', 'razy')}`]);
@@ -880,7 +883,7 @@ function triviaPage(d) {
       return [
         fit('Drobnica', { max: 26, at: 0, cls: 'wr-caps' }),
         h('div', 'wr-tiles', shown.map(([big, text, note], i) => style(h('div', 'wr-tile pop', fit(big, { max: 14, still: true }), h('p', '', text), note ? h('small', '', note) : null), {
-          background: [C.lemon, C.cobalt, C.pink, C.mint, C.tomato, C.lilac][i], color: i === 1 ? C.paper : C.ink, '--d': `${300 + i * 220}ms`,
+          background: tones[i], color: inkOn(tones[i]), '--d': `${300 + i * 220}ms`,
         }))),
       ];
     },
@@ -893,7 +896,7 @@ function nextPage(d) {
   const finish = new Date(new Date(d.year, 0, 1 + d.lastDay).getTime() + d.queueDays * 864e5);
   const far = finish.getFullYear() - d.year;
   return {
-    id: 'next', theme: 'mint', title: `Co dalej: ${books(list.length)}`, dur: 7400,
+    id: 'next', theme: 'deep', title: `Co dalej: ${books(list.length)}`, dur: 7400,
     render() {
       const fan = list.slice(0, 7);
       return [
@@ -911,7 +914,7 @@ function nextPage(d) {
 /* ===== 26. Finał ===== */
 function finalPage(d) {
   return {
-    id: 'final', theme: 'lemon', title: 'Podsumowanie roku', dur: Infinity,
+    id: 'final', theme: 'main', title: 'Podsumowanie roku', dur: Infinity,
     render(ctx) {
       ctx.at(300, () => ctx.sfx('win'));
       const button = (cls, text, fn) => {
@@ -930,7 +933,7 @@ function finalPage(d) {
         [num(d.books.length), plural(d.books.length, 'książka', 'książki', 'książek')], [num(d.pages), 'stron'],
         [`#${d.me.place}`, 'w ekipie'], [num(d.points), 'punktów'],
       ];
-      const { bg, art } = CARD_ART[d.card];
+      const { bg, art } = cardArt(d.card);
       return [
         h('div', 'wr-poster slap',
           h('div', 'wr-poster-head', fit(d.name, { max: 24, still: true }), h('span', '', String(d.year))),

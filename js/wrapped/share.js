@@ -1,7 +1,7 @@
 import { showToast } from '../ui.js';
-import { CARD_ART } from './art.js';
+import { cardArt } from './art.js';
 import { CARDS, plural } from './data.js';
-import { COLORS as C, coverLook, MONTHS, num, short, title } from './kit.js';
+import { COLORS as C, coverLook, MONTHS, num, short, THEMES, title } from './kit.js';
 
 /* ----------------- Wrapped: obrazek do udostępnienia (1080 × 1920) ----------------- */
 const W = 1080;
@@ -65,18 +65,18 @@ export async function drawPoster(d) {
   canvas.width = W;
   canvas.height = H;
   const g = canvas.getContext('2d');
-  const card = CARD_ART[d.card];
+  const card = cardArt(d.card);
   const shown = d.books.slice(-10);
   const [art, ...covers] = await Promise.all([svgImage('0 0 200 200', card.art, 600), ...shown.map(loadCover)]);
 
-  g.fillStyle = C.tomato;
+  g.fillStyle = C.main;
   g.fillRect(0, 0, W, H);
   // Promienie jak na okładce
   g.save();
   g.translate(W / 2, 760);
   for (let i = 0; i < 20; i++) {
     g.rotate((Math.PI * 2) / 20);
-    g.fillStyle = i % 2 ? C.lemon : C.paper;
+    g.fillStyle = i % 2 ? THEMES.main.a : THEMES.main.b;
     g.beginPath();
     g.moveTo(0, 0);
     g.lineTo(-90, -1600);
@@ -90,7 +90,7 @@ export async function drawPoster(d) {
   g.fill();
 
   g.textBaseline = 'alphabetic';
-  g.fillStyle = C.lemon;
+  g.fillStyle = C.light;
   fitted(g, d.name, 120, 330, 560, 190);
   g.fillStyle = C.paper;
   fitted(g, String(d.year), 720, 330, 240, 100);
@@ -113,7 +113,7 @@ export async function drawPoster(d) {
       g.drawImage(img, x + (cw - img.width * k) / 2, y + (ch - img.height * k) / 2, img.width * k, img.height * k);
     } else {
       const look = coverLook(book);
-      g.fillStyle = look.bg === C.ink ? C.cobalt : look.bg;  // czarna okładka znikłaby na czarnym plakacie
+      g.fillStyle = look.bg === C.ink ? C.deep : look.bg;  // czarna okładka znikłaby na czarnym plakacie
       g.fillRect(x, y, cw, ch);
       g.fillStyle = look.shape;
       g.beginPath();
@@ -131,8 +131,8 @@ export async function drawPoster(d) {
   let y = 390 + Math.ceil(shown.length / 5) * (ch + 22) + 40;
 
   const stats = [
-    [num(d.books.length), plural(d.books.length, 'książka', 'książki', 'książek'), C.pink], [num(d.pages), 'stron', C.mint],
-    [`#${d.me.place}`, 'miejsce w ekipie', C.lemon], [num(d.points), 'punktów', C.sky],
+    [num(d.books.length), plural(d.books.length, 'książka', 'książki', 'książek'), C.soft], [num(d.pages), 'stron', C.pale],
+    [`#${d.me.place}`, 'miejsce w ekipie', C.light], [num(d.points), 'punktów', C.paper],
   ];
   stats.forEach(([value, label, color], i) => {
     const x = 120 + (i % 2) * 430;
@@ -157,7 +157,7 @@ export async function drawPoster(d) {
   const tx = 120 + side + 40;
   let ty = y + 34;
   [['Karta czytelnicza', CARDS[d.card].name], [d.ratings.ups[0] ? 'Hit roku' : 'Najwięcej punktów', short(title(hero), 52)], ['Najlepszy miesiąc', MONTHS[d.bestMonth.m]]].forEach(([label, value]) => {
-    g.fillStyle = C.pink;
+    g.fillStyle = C.soft;
     g.font = '600 28px "Instrument Sans"';
     g.fillText(label, tx, ty);
     g.fillStyle = C.paper;
@@ -166,7 +166,7 @@ export async function drawPoster(d) {
     ty += 50;
   });
 
-  g.fillStyle = C.ink;
+  g.fillStyle = THEMES.main.fg;
   fitted(g, 'CZYTANKO WRAPPED', 60, H - 70, W - 120, 100, { maxStretch: 1.4 });
   return new Promise((done, fail) => { canvas.toBlob(blob => (blob ? done(blob) : fail(new Error('Pusty obrazek'))), 'image/png'); });
 }

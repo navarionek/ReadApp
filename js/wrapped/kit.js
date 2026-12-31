@@ -1,24 +1,8 @@
 import { avatar } from '../ranking.js';
+import { COVER_PAIRS, resolveColor } from './palette.js';
 
 /* ----------------- Wrapped: klocki, z których składają się strony ----------------- */
-// Płaskie kolory plakatowe: bg = tło, fg = tekst, a/b/c = wycinanki
-export const COLORS = {
-  tomato: '#ff4a1c', cobalt: '#2b3cff', lemon: '#ffd91a', pink: '#ff9bd2', forest: '#0a5c3c',
-  mint: '#a9f0c4', ink: '#15110e', lilac: '#bfa8ff', paper: '#fff6e4', sky: '#8fd3ff',
-};
-const C = COLORS;
-export const THEMES = {
-  tomato: { bg: C.tomato, fg: C.ink, a: C.lemon, b: C.paper, c: C.cobalt },
-  cobalt: { bg: C.cobalt, fg: C.paper, a: C.lemon, b: C.pink, c: C.mint },
-  lemon: { bg: C.lemon, fg: C.ink, a: C.tomato, b: C.cobalt, c: C.paper },
-  pink: { bg: C.pink, fg: C.ink, a: C.tomato, b: C.cobalt, c: C.paper },
-  forest: { bg: C.forest, fg: C.paper, a: C.lemon, b: C.mint, c: C.pink },
-  mint: { bg: C.mint, fg: C.ink, a: C.forest, b: C.tomato, c: C.paper },
-  ink: { bg: C.ink, fg: C.paper, a: C.lemon, b: C.tomato, c: C.pink },
-  lilac: { bg: C.lilac, fg: C.ink, a: C.cobalt, b: C.lemon, c: C.tomato },
-  paper: { bg: C.paper, fg: C.ink, a: C.tomato, b: C.cobalt, c: C.lemon },
-};
-export const SPINES = [C.tomato, C.cobalt, C.lemon, C.pink, C.forest, C.mint, C.lilac, C.sky, C.paper];
+export { COLORS, contrast, COVER_PAIRS, inkOn, paletteOf, resolveColor, STACK, THEMES, usePalette } from './palette.js';
 
 /* ----- Budowanie elementów ----- */
 // Dzieci: elementy, teksty albo tablice (tekst zawsze jako węzeł tekstowy, nigdy HTML)
@@ -125,10 +109,6 @@ export function seeded(text) {
 
 /* ----- Okładka ----- */
 // Bez zdjęcia: mała plakatowa okładka z tytułem (kolor i wycinanka zależą od tytułu)
-export const COVER_PAIRS = [
-  [C.tomato, C.lemon, C.ink], [C.cobalt, C.pink, C.paper], [C.forest, C.lemon, C.paper], [C.lemon, C.cobalt, C.ink],
-  [C.pink, C.tomato, C.ink], [C.ink, C.tomato, C.paper], [C.mint, C.forest, C.ink], [C.lilac, C.cobalt, C.ink],
-];
 export function coverLook(book) {
   const rnd = seeded(title(book));
   const [bg, shape, ink] = COVER_PAIRS[Math.floor(rnd() * COVER_PAIRS.length)];
@@ -163,7 +143,7 @@ export function cover(book, cls = '') {
 
 /* ----- Osoba ----- */
 export function face(reader, cls = '') {
-  return h('span', `wr-face ${cls}`, avatar(reader, new Map([[reader.key, reader.color]]), 'rank-avatar-lg'));
+  return h('span', `wr-face ${cls}`, avatar(reader, new Map([[reader.key, resolveColor(reader.color)]]), 'rank-avatar-lg'));
 }
 
 /* ----- Płótno w rozmiarze podanym w % szerokości strony ----- */
