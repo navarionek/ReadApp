@@ -1,3 +1,4 @@
+import { closeOnBack } from './back.js';
 import { supabaseClient } from './supabase.js';
 import { el, friendlyError, icon, refreshIcons, showToast } from './ui.js';
 
@@ -69,12 +70,14 @@ export async function openBulkDialog() {
   const finish = () => {
     document.removeEventListener('keydown', onKey);
     overlay.remove();
+    released();
   };
   const onKey = e => { if (e.key === 'Escape') finish(); };
   close.addEventListener('click', finish);
   overlay.addEventListener('click', e => { if (e.target === overlay) finish(); });
   document.addEventListener('keydown', onKey);
   document.body.appendChild(overlay);
+  const released = closeOnBack(finish);
   refreshIcons();
   close.focus({ preventScroll: true });
 }

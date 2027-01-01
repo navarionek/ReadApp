@@ -1,3 +1,4 @@
+import { closeOnBack } from './back.js';
 import { bookPoints } from '../supabase/functions/_shared/logic.js';
 import { buildCoverWall, wallCover } from './coverwall.js';
 import { groupByReader } from './data.js';
@@ -74,6 +75,7 @@ export async function openTvLinkDialog() {
   const finish = () => {
     document.removeEventListener('keydown', onKey);
     overlay.remove();
+    released();
   };
   const onKey = e => { if (e.key === 'Escape') finish(); };
 
@@ -121,6 +123,7 @@ export async function openTvLinkDialog() {
   document.addEventListener('keydown', onKey);
   overlay.addEventListener('click', e => { if (e.target === overlay) finish(); });
   document.body.appendChild(overlay);
+  const released = closeOnBack(finish);
   refreshIcons();
 }
 

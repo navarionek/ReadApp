@@ -1,8 +1,9 @@
+import './back.js';  // pierwszy: jego popstate ma ruszyć przed innymi
 import { handleAllowedEmailAdd, handleMultiplierAdd, handlePrizeSubmit, handleViewAs, loadPrizeIntoForm, loadProfile, setViewAs, updatePrizeSum } from './admin.js';
 import { handleGoogleLogin, handleLogout, showLoginRejection, updateUI } from './auth.js';
 import { openFeedbackDialog } from './feedback.js';
 import { initSettings } from './settings.js';
-import { playStartIntro, renderStartWall, syncStartWallToggle, toggleStartWall } from './coverwall.js';
+import { playStartIntro, renderStartWall } from './coverwall.js';
 import { loadReads } from './data.js';
 import { syncCoverDither } from './dither.js';
 import { syncEinkToggle, toggleEink } from './eink.js';
@@ -96,8 +97,6 @@ window.addEventListener('DOMContentLoaded', () => {
   showLoginRejection();
   document.getElementById('race-play').addEventListener('click', playRace);
   document.getElementById('notify-toggle').addEventListener('click', handleNotifyToggle);
-  document.getElementById('cover-bg-toggle').addEventListener('click', toggleStartWall);
-  syncStartWallToggle();
   document.getElementById('eink-toggle').addEventListener('click', () => toggleEink(() => {
     renderStartWall();
     syncCoverDither();

@@ -1,3 +1,4 @@
+import { closeOnBack } from './back.js';
 import { confettiRain } from './confetti.js';
 import { openInstall, remindInstall, setInstallReminder } from './install.js';
 import { maybeShowDiscouragement } from './discourage.js';
@@ -351,6 +352,7 @@ function showInviteDialog(name, token) {
   const finish = () => {
     document.removeEventListener('keydown', onKey);
     overlay.remove();
+    released();
   };
   const onKey = e => { if (e.key === 'Escape') finish(); };
   copy.addEventListener('click', async () => {
@@ -380,6 +382,7 @@ function showInviteDialog(name, token) {
   document.addEventListener('keydown', onKey);
   overlay.addEventListener('click', e => { if (e.target === overlay) finish(); });
   document.body.appendChild(overlay);
+  const released = closeOnBack(finish);
   refreshIcons();
   copy.focus();
 }

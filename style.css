@@ -2344,11 +2344,12 @@ select.plain-input {
    okręgi przechodzą w okręgi nowej osoby (promień, łuk, obrót, kolor liczy js/aura.js w każdej klatce). */
 .aura-orbit {
   position: absolute;
-  top: 50%;
-  right: -4.75rem;
+  /* Ten sam punkt co środek nieba (SKY_PIVOT w js/aura.js) i promieni (look.css, .aura-paint) */
+  top: 43%;
+  left: 84%;
   width: 21rem;
   aspect-ratio: 1;
-  transform: translateY(-57%);
+  transform: translate(-50%, -50%);
 }
 
 .orb {
@@ -2641,7 +2642,6 @@ select.plain-input {
 
 @media (max-width: 480px) {
   .aura-orbit {
-    right: -6rem;
     width: 17rem;
     opacity: 0.85;
   }

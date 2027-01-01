@@ -52,43 +52,17 @@ export function buildCoverWall(books, { width, height, tile, gap, speed, tileEl 
 /* ----- Tło ekranu Start (telefon i komputer) ----- */
 // Przygaszona ściana z okładek tego roku i tych czytanych teraz. Widać ją tylko na Starcie
 // (pilnuje tego CSS), poza nim display: none, więc animacja nic nie kosztuje.
-// Eksperyment: można go wyłączyć w ustawieniach (zapamiętane na tym urządzeniu).
-const STORAGE_KEY = 'coverBg';
+// Mają ją wszyscy oprócz trybu czytnika.
 const CACHE_KEY = 'coverBgBooks';  // okładki z ostatniego razu: intro rusza, zanim dojdą dane
 let startSig = null;
 let intro = null;                  // trwa intro; przebudowę ściany odkładamy na jego koniec
 let introPlayed = false;           // tylko raz po włączeniu apki
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-export function startWallEnabled() {
-  if (einkEnabled()) return false;  // czytnik: bez ruchomego tła
-  try {
-    return localStorage.getItem(STORAGE_KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
-
-export function syncStartWallToggle() {
-  const on = startWallEnabled();
-  document.getElementById('cover-bg-toggle')?.setAttribute('aria-checked', String(on));
-  document.getElementById('cover-bg-switch')?.classList.toggle('on', on);
-}
-
-export function toggleStartWall() {
-  const on = !startWallEnabled();
-  try {
-    localStorage.setItem(STORAGE_KEY, on ? 'on' : 'off');
-  } catch {}
-  syncStartWallToggle();
-  startSig = null;
-  renderStartWall();
-}
-
 // keepWall: zaraz po intro nie tasujemy ściany od nowa (okładki podmieniłyby się na oczach),
 // tylko zapamiętujemy aktualną listę; nowe okładki pojawią się przy następnym uruchomieniu
 export function renderStartWall({ keepWall = false } = {}) {
-  if (!startWallEnabled()) {
+  if (einkEnabled()) {
     document.getElementById('cover-bg')?.remove();
     startSig = null;
     return;
@@ -160,7 +134,7 @@ const cards = () => [...document.querySelectorAll('.screen[data-screen="start"] 
   .filter(card => card.offsetParent !== null);
 
 export function playStartIntro() {
-  if (introPlayed || !startWallEnabled() || calm.matches) return;
+  if (introPlayed || einkEnabled() || calm.matches) return;
   introPlayed = true;
   let cached = [];
   try {

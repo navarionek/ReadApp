@@ -1,3 +1,4 @@
+import { closeOnBack } from './back.js';
 import { confettiBurst, confettiFountain, confettiRain } from './confetti.js';
 import { el, icon, refreshIcons } from './ui.js';
 
@@ -79,6 +80,7 @@ function next() {
   const close = () => {
     document.removeEventListener('keydown', onKey);
     overlay.remove();
+    released();
     open = false;
     const shownIds = new Set(badges.map(b => b.id));
     setPending(pendingBadgeIds().filter(id => !shownIds.has(id)));
@@ -89,6 +91,7 @@ function next() {
   overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
   document.addEventListener('keydown', onKey);
   document.body.appendChild(overlay);
+  const released = closeOnBack(close);
   refreshIcons();
   closeBtn.focus({ preventScroll: true });
 

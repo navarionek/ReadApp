@@ -1,3 +1,4 @@
+import { closeOnBack } from './back.js';
 import { el } from './ui.js';
 
 const MIN_SIDE = 48;   // najmniejszy dozwolony bok ramki (px na ekranie)
@@ -96,6 +97,7 @@ export async function cropImage(file) {
     const finish = result => {
       document.removeEventListener('keydown', onKey);
       overlay.remove();
+      released();
       bitmap.close?.();
       resolve(result);
     };
@@ -127,5 +129,6 @@ export async function cropImage(file) {
     ]);
     document.addEventListener('keydown', onKey);
     document.body.appendChild(overlay);
+    const released = closeOnBack(() => finish(null));
   });
 }

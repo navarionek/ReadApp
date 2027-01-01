@@ -1,3 +1,4 @@
+import { closeOnBack } from './back.js';
 import { el, icon, refreshIcons } from './ui.js';
 
 /* ----------------- Wybór własnego koloru ----------------- */
@@ -96,6 +97,7 @@ export function openColorPicker(initial) {
     const finish = answer => {
       document.removeEventListener('keydown', onKey);
       overlay.remove();
+      released();
       resolve(answer);
     };
     const onKey = e => { if (e.key === 'Escape') finish(null); };
@@ -105,6 +107,7 @@ export function openColorPicker(initial) {
     document.addEventListener('keydown', onKey);
 
     document.body.appendChild(overlay);
+    const released = closeOnBack(() => finish(null));
     draw();
     refreshIcons();
   });

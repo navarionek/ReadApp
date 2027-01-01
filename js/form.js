@@ -1,3 +1,4 @@
+import { closeOnBack } from './back.js';
 import { renderMultiplierAdmin } from './admin.js';
 import { bookPoints, titleMatches } from '../supabase/functions/_shared/logic.js';
 import { loadReads } from './data.js';
@@ -370,6 +371,7 @@ function askOath() {
     const finish = answer => {
       document.removeEventListener('keydown', onKey);
       overlay.remove();
+      released();
       resolve(answer);
     };
     const onKey = e => { if (e.key === 'Escape') finish(false); };
@@ -387,6 +389,7 @@ function askOath() {
     ]);
     document.addEventListener('keydown', onKey);
     document.body.appendChild(overlay);
+    const released = closeOnBack(() => finish(false));
     refreshIcons();
   });
 }
@@ -414,6 +417,7 @@ function askEssay(bookTitle) {
     const finish = answer => {
       document.removeEventListener('keydown', onKey);
       overlay.remove();
+      released();
       resolve(answer);
     };
     const onKey = e => { if (e.key === 'Escape') finish(false); };
@@ -433,6 +437,7 @@ function askEssay(bookTitle) {
     ]);
     document.addEventListener('keydown', onKey);
     document.body.appendChild(overlay);
+    const released = closeOnBack(() => finish(false));
     refreshIcons();
     area.focus();
   });

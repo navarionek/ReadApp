@@ -1,3 +1,4 @@
+import { closeOnBack } from './back.js';
 import { state } from './state.js';
 import { supabaseClient } from './supabase.js';
 import { isIos, isStandalone } from './push.js';
@@ -151,7 +152,7 @@ export async function openInstall({ color, preview = false, done } = {}) {
       demo, heading,
       lead, tabs, note, now, steps),
     h('div', 'wl-go wl-go-two',
-      button('wl-submit', 'Przypomnij za tydzień', () => choose(new Date(Date.now() + REMIND_DAYS * DAY_MS))),
+      button('wl-submit', 'Przypomnij za tydzień', () => later()),
       button('wl-skip', 'Pomiń', () => choose(null))));
   overlay.id = 'install';
   overlay.setAttribute('role', 'dialog');
@@ -168,6 +169,7 @@ export async function openInstall({ color, preview = false, done } = {}) {
     closed = true;
     refresh = null;
     finish = null;
+    released();
     window.removeEventListener('resize', onResize);
     document.body.classList.remove('wl-lock');
     overlay.classList.add('leaving');
@@ -179,6 +181,8 @@ export async function openInstall({ color, preview = false, done } = {}) {
     if (!preview) setInstallReminder(date);
     close();
   }
+  const later = () => choose(new Date(Date.now() + REMIND_DAYS * DAY_MS));
+  const released = closeOnBack(later);
   refresh = draw;
   finish = close;
 

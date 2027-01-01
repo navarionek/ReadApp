@@ -1,3 +1,4 @@
+import { closeOnBack } from './back.js';
 import { actionButton } from './data.js';
 import { supabaseClient } from './supabase.js';
 import { el, friendlyError, icon, refreshIcons, showToast } from './ui.js';
@@ -107,6 +108,7 @@ export function openFeedbackDialog() {
     voice?.drop();
     document.removeEventListener('keydown', onKey);
     overlay.remove();
+    released();
   };
   const onKey = e => { if (e.key === 'Escape') finish(); };
 
@@ -136,6 +138,7 @@ export function openFeedbackDialog() {
   });
 
   document.body.appendChild(overlay);
+  const released = closeOnBack(finish);
   sync();
   refreshIcons();
   area.focus({ preventScroll: true });

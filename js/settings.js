@@ -21,9 +21,14 @@ let choices = [];
 let choicesFor = null;  // dla kogo pobrane; zajęte kolory innych osób sprawdzamy raz na sesję
 
 function drawName(text) {
-  const words = text.trim().split(/\s+/).filter(Boolean).slice(0, 3);
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  // Jedna linia, a długi pseudonim w dwóch: podział jak najbliżej środka
+  const whole = words.join(' ');
+  const cuts = words.slice(1).map((_, i) => words.slice(0, i + 1).join(' ').length);
+  const cut = cuts.sort((a, b) => Math.abs(a - whole.length / 2) - Math.abs(b - whole.length / 2))[0];
+  const lines = whole.length > 14 && cut ? [whole.slice(0, cut), whole.slice(cut + 1)] : [whole];
   $('set-name').classList.toggle('empty', !words.length);
-  $('set-name').replaceChildren(...(words.length ? words : ['pseudonim']).map(w => fit(w, { max: 0.42, maxVh: 0.2 })));
+  $('set-name').replaceChildren(...(words.length ? lines : ['pseudonim']).map(line => fit(line, { max: lines.length > 1 ? 0.17 : 0.24, maxVh: 0.11 })));
   fitAll($('set-name'));
 }
 

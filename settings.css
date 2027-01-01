@@ -15,14 +15,16 @@
 .set-screen :focus-visible { outline: 3px solid var(--text-main); outline-offset: 3px; }
 
 /* ----- Karta osoby ----- */
-.set-hero { position: relative; isolation: isolate; overflow: hidden; padding: clamp(1.25rem, 4vw, 2.25rem); border-radius: 1.5rem; background: var(--bg, var(--primary)); color: var(--fg, #fff); }
+.set-hero { position: relative; isolation: isolate; overflow: hidden; padding: 1.1rem 1.15rem; border-radius: 1.5rem; background: var(--bg, var(--primary)); color: var(--fg, #fff); }
 .set-hero :focus-visible { outline-color: currentColor; }
-.set-hero h2 { font-size: 1rem; font-weight: 600; }
+/* Dla czytników ekranu; na ekranie widać to bez podpisu */
+.set-quiet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .set-rays { position: absolute; z-index: -2; left: 88%; top: 105%; width: 50rem; height: 50rem; margin: -25rem; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--a) 30%, var(--bg)) 0 9deg, transparent 0 18deg); transform: scale(2); animation: set-rays 90s linear infinite; }
 @keyframes set-rays { to { transform: scale(2) rotate(360deg); } }
 .set-wipe { position: absolute; inset: 0; z-index: -1; }
 
-.set-name { margin: 0.75rem 0 1.25rem; }
+.set-me { display: flex; align-items: center; gap: 0.9rem; }
+.set-name { flex: 1; min-width: 0; }
 .set-name.empty { opacity: 0.4; }
 .set-name .fit { display: block; width: 100%; padding-top: 0.13em; font: 900 3rem/0.88 'Anybody', 'Arial Black', sans-serif; font-weight: var(--wght, 900); font-stretch: var(--wdth, 100%); text-transform: uppercase; white-space: nowrap; text-shadow: 0.015em 0.015em 0 var(--b), 0.03em 0.03em 0 var(--b), 0.045em 0.045em 0 var(--b); }
 .set-name .fit > span { display: inline-block; }
@@ -31,20 +33,24 @@
 .set-pill svg { width: 1.1rem; height: 1.1rem; }
 .set-pill:active { transform: scale(0.97); }
 .set-pill:disabled { opacity: 0.6; cursor: wait; }
+.set-round { flex: none; justify-content: center; width: 2.9rem; padding: 0; }
 .set-pill-line { border-color: currentColor; background: none; color: inherit; }
 
-.set-rename { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.set-rename { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.9rem; }
 .set-rename input { flex: 1 1 14rem; min-width: 0; height: 2.9rem; padding: 0 1rem; border: 2px solid var(--ink); border-radius: 0.75rem; background: #fff; color: #15110e; font: inherit; font-size: 1.125rem; font-weight: 600; }
 .set-error { flex-basis: 100%; padding: 0.5rem 0.8rem; border-radius: 0.5rem; background: #fde3dc; color: #a11212; }
 
-.set-colors { display: flex; flex-wrap: wrap; gap: 0.6rem; min-width: 0; margin-top: 1.5rem; border: 0; }
-.set-colors legend { float: left; width: 100%; margin-bottom: 0.1rem; font-weight: 600; }
+.set-colors { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; margin-top: 1rem; border: 0; }
 .set-swatches { display: contents; }
-.set-swatches input { appearance: none; -webkit-appearance: none; width: 2.9rem; height: 2.9rem; margin: 0; border: 3px solid var(--paper); border-radius: 50%; background: var(--c); cursor: pointer; transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1); }
-.set-swatches input:hover { transform: scale(1.12); }
-.set-swatches input:checked { border-color: var(--ink); box-shadow: inset 0 0 0 4px var(--paper), 0 0 0 2px var(--paper); transform: scale(1.1); }
-.set-colors .color-swatch { display: none; width: 1.3rem; height: 1.3rem; border: 2px solid var(--paper); border-radius: 50%; }
-#color-btn.on .color-swatch { display: block; }
+.set-swatches input, .set-other { width: 2.5rem; height: 2.5rem; margin: 0; border: 3px solid var(--paper); border-radius: 50%; cursor: pointer; transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.set-swatches input { appearance: none; -webkit-appearance: none; background: var(--c); }
+.set-swatches input:hover, .set-other:hover { transform: scale(1.12); }
+.set-swatches input:checked, .set-other.on { border-color: var(--ink); box-shadow: inset 0 0 0 4px var(--paper), 0 0 0 2px var(--paper); transform: scale(1.06); }
+/* Własny kolor: tęczowe kółko z plusem, a gdy wybrany, kółko w tym kolorze */
+.set-other { position: relative; display: grid; place-items: center; padding: 0; background: conic-gradient(#e34948, #eda100, #ffe14d, #1baf7a, #2f7fe0, #8b5cf6, #ec4899, #e34948); color: var(--ink); }
+.set-other svg { width: 1.3rem; height: 1.3rem; padding: 0.15rem; border-radius: 50%; background: var(--paper); stroke-width: 3; }
+.set-other .color-swatch { display: none; position: absolute; inset: 4px; width: auto; height: auto; margin: 0; border: 0; border-radius: 50%; }
+.set-other.on .color-swatch { display: block; }
 
 /* ----- Kafle ----- */
 .set-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
@@ -80,6 +86,9 @@
 .set-wide .set-demo { grid-row: 1 / -1; height: 5.5rem; }
 .set-wide .set-row { grid-row: 2; margin-top: 0; }
 .set-wide small { grid-row: 3; margin-bottom: 0; }
+.set-wide[role='switch'] .set-row { display: flex; }
+.set-wide[role='switch'] :is(strong, .switch) { margin: 0; }
+.set-wide[role='switch'] .switch { flex-shrink: 0; }
 
 /* Motyw: słońce i księżyc na jednym kole, przełącznik obraca niebo */
 .d-sky { background: #7cc8ff; transition: background-color 0.7s; }
@@ -104,20 +113,6 @@
 [aria-checked='true'] > .d-bell b:nth-of-type(2) { animation-delay: 0.5s; }
 @keyframes set-ring { 0%, 40%, 100% { transform: none; } 6%, 22% { transform: rotate(17deg); } 14%, 30% { transform: rotate(-17deg); } }
 @keyframes set-pop { 0% { opacity: 0; transform: scale(0.3) translateY(1.5rem); } 14%, 82% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; transform: translateY(-1rem); } }
-
-/* Eksperymentalne wizuale: ściana okładek; wyłączona stoi i szarzeje */
-.d-wall { gap: 0.4rem; filter: grayscale(1); transition: filter 0.5s; }
-.d-wall span { display: grid; gap: 0.4rem; width: 2.4rem; transform: rotate(12deg); }
-.d-wall b { height: 3.3rem; border-radius: 0.15rem 0.35rem 0.35rem 0.15rem; background: linear-gradient(90deg, rgb(0 0 0 / 0.25) 0.25rem, transparent 0.25rem) var(--bg); }
-.d-wall b:nth-child(4n + 2) { background-color: #ffc93c; }
-.d-wall b:nth-child(4n + 3) { background-color: var(--c); }
-.d-wall b:nth-child(4n) { background-color: var(--b); }
-.d-wall span:nth-child(even) { translate: 0 1.6rem; }
-[aria-checked='true'] > .d-wall { filter: none; }
-.d-wall b { animation: set-wall 9s linear infinite paused; }
-.d-wall span:nth-child(even) b { animation-direction: reverse; }
-[aria-checked='true'] > .d-wall b { animation-play-state: running; }
-@keyframes set-wall { from { transform: translateY(7.4rem); } to { transform: translateY(-7.4rem); } }
 
 /* Tryb czytnika: strona, która mruga jak ekran e-ink */
 .d-page { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0.4rem; margin: 0 16%; padding: 0.7rem 0.8rem; border: 3px solid #15110e; border-radius: 0.6rem; background: #fff; color: #15110e; }
@@ -154,6 +149,7 @@
 @media (min-width: 700px) {
   .set-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .set-wide { grid-column: span 2; }
+  #eink-toggle .set-demo { height: auto; margin-block: 0.75rem; }
   #settings-admin { grid-column: 1 / -1; grid-template-columns: 19% minmax(0, 1fr); }
 }
 
@@ -171,6 +167,7 @@
 :root.eink .set-tile .set-row { display: flex; margin-top: 0.35rem; }
 :root.eink .set-tile strong, :root.eink .set-tile .switch { margin: 0; }
 :root.eink .set-pill { background: #fff; color: #000; }
+:root.eink .set-other { border-color: #000; background: #fff; }
 
 /* Uwagi: kafel, okno i lista w panelu admina */
 .set-feedback { grid-column: 1 / -1; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14); }

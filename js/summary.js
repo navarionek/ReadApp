@@ -1,3 +1,4 @@
+import { closeOnBack } from './back.js';
 import { confettiBurst, confettiFountain, confettiRain } from './confetti.js';
 import { goTo } from './shell.js';
 import { state } from './state.js';
@@ -116,6 +117,7 @@ export function showAddSummary(before, { title, pts }) {
   const close = () => {
     document.removeEventListener('keydown', onKey);
     overlay.remove();
+    released();
   };
   const onKey = e => { if (e.key === 'Escape') close(); };
   closeBtn.addEventListener('click', close);
@@ -126,6 +128,7 @@ export function showAddSummary(before, { title, pts }) {
   overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
   document.addEventListener('keydown', onKey);
   document.body.appendChild(overlay);
+  const released = closeOnBack(close);
   refreshIcons();
 
   countUp(gained, 0, pts, 350, 800, '+');
