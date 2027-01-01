@@ -447,10 +447,10 @@ async function start(invite) {
     navigator.vibrate?.(30);
   };
 
-  // Iskry za palcem i kursorem
+  // Iskry za kursorem; na telefonie nie, bo leciałyby przy każdym stuknięciu
   let trailAt = 0;
   window.addEventListener('pointermove', e => {
-    if (e.timeStamp - trailAt < 45) return;
+    if (e.pointerType !== 'mouse' || e.timeStamp - trailAt < 45) return;
     trailAt = e.timeStamp;
     top.trail(e.clientX, e.clientY);
   }, { passive: true });
@@ -494,7 +494,6 @@ async function start(invite) {
     // Ruch w tle tylko tam, gdzie go widać
     const live = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('live', e.isIntersecting)));
     main.querySelectorAll('section, .tape').forEach(node => live.observe(node));
-    main.addEventListener('click', e => { if (e.detail && !e.target.closest('a, button, input')) top.burst(e.clientX, e.clientY, 35, 600); });
   };
   $('stage').addEventListener('click', open);
 }
