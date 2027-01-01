@@ -4,17 +4,21 @@ import { CORE, COS, SIN, makeGrid, makePair, makePrograms, makeTexture } from '.
 /* ----------------- Przysięga krwią ----------------- */
 // Biurko przy świecy: zwój z przysięgą, kałamarz z krwią i gęsie pióro. Pióro trzeba zanurzyć, krwi starcza na trochę.
 // Po „Przysięgam” zwój zwija się z trzaskiem, dostaje pieczęć i leci do centrali, na półkę obok zwojów pozostałych
-// osób. Potem wszystko staje w ogniu, z którego wychodzi ekran logowania. Gdy telefon nie ma WebGL2, zostaje zwykła kartka (oath.js).
+// osób. Potem wrota archiwum zatrzaskują się i zamykają na osiem rygli, a ekran zjeżdża do logowania. Gdy telefon nie ma WebGL2, zostaje zwykła kartka (oath.js).
 const ASSETS = new URL('./rite/', import.meta.url);
-const IMAGES = ['skin', 'skin-h', 'wood', 'wood-n', 'well', 'quill', 'nib', 'archive'];
+const IMAGES = ['skin', 'skin-h', 'wood', 'wood-n', 'well', 'quill', 'nib', 'archive', 'door', 'lock'];
 // Gdzie na renderach jest czubek pióra, powierzchnia krwi i wycinek z mokrą stalówką (ułamki obrazka, od lewej i od góry)
 const QUILL = { tip: [0.2931, 0.97914], units: 1.16, wet: [0.2331, 0.84, 0.16, 0.16] };
 const WELL = { foot: [0.4194, 0.5379], blood: [0.4194, 0.425], mouth: [0.118, 0.098], units: 0.62 };
 // Kawałki nagrania rite.mp3: [początek, długość] w sekundach. Po zmianie nagrania podbij numer przy jego adresie.
-const SOUNDS = { scratch: [0, 2.4], dip: [2.52, 2.6], drip: [5.24, 1.2], heart: [6.56, 1.3], unroll: [7.98, 2.1], snap: [10.2, 2], seal: [12.32, 1.9], fly: [14.34, 2.2], fire: [16.66, 5.4], land: [22.18, 1.6] };
+const SOUNDS = { scratch: [0, 2.4], dip: [2.52, 2.6], drip: [5.24, 1.2], heart: [6.56, 1.3], unroll: [7.98, 2.1], snap: [10.2, 2], seal: [12.32, 1.9], fly: [14.34, 2.2], land: [16.66, 1.6], shut: [18.38, 3.6], bolt: [22.1, 1.3], lock: [23.52, 2.8] };
 const SNAP_AT = 0.34;  // tyle w nagraniu mija od szelestu do trzasku
 
 const LAND = 2.04;     // po tylu sekundach lotu zwój wpada na półkę
+const SLAM = 1.5;      // wrota zatrzaskują się po tylu sekundach (tak samo w nagraniu)
+// Kiedy rusza każdy z ośmiu rygli; ostatni każe na siebie chwilę poczekać
+const BOLTS = [0, 0.3, 0.57, 0.81, 1.02, 1.21, 1.38, 1.95].map(t => SLAM + 0.65 + t);
+const LOCKED = BOLTS[7] + 0.95;
 const REST = 72;       // tyle pergaminu zostaje na wałku, gdy zwój jest rozwinięty
 const ENOUGH = 90;     // tyle pikseli kreski to już podpis
 const NIB = 2.5;        // kąt ścięcia stalówki: w tę stronę kreska jest najcieńsza
@@ -45,7 +49,7 @@ const loadAssets = async () => {
   const images = Promise.all(IMAGES.map(loadImage));
   const fonts = Promise.all(['40px "Pirata One"', '20px Almendra', '40px Sacramento'].map(f => document.fonts.load(f, 'Przysięgałż')));
   // Dźwięk może nie dojść: wtedy jest po prostu cicho
-  const sound = fetch(new URL('rite.mp3?3', ASSETS)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  const sound = fetch(new URL('rite.mp3?4', ASSETS)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
   await fonts;
   return { images: Object.fromEntries((await images).map((image, i) => [IMAGES[i], image])), sound };
 };
@@ -255,7 +259,7 @@ function waxMap() {
 }
 
 /* ----------------- Scena ----------------- */
-// color: kolor laku, crowd: kolory osób, które już są w Czytanku. save() rzuca błąd, gdy się nie uda. reveal() odsłania następny ekran pod płomieniami.
+// color: kolor laku, crowd: kolory osób, które już są w Czytanku. save() rzuca błąd, gdy się nie uda. reveal() odsłania następny ekran pod spodem.
 export async function perform(section, { name, rules, color, crowd, save, reveal, late }) {
   const { images, sound: file } = await loadAssets();
   if (late()) return;  // ładowało się za długo i jest już zwykła kartka
@@ -273,6 +277,7 @@ export async function perform(section, { name, rules, color, crowd, save, reveal
     well: makeTexture(gl, images.well, { premultiply: true }), quill: makeTexture(gl, images.quill, { premultiply: true }),
     nib: makeTexture(gl, images.nib, { premultiply: true }), wax: makeTexture(gl, waxMap()),
     archive: makeTexture(gl, images.archive, { repeat: true }),
+    door: makeTexture(gl, images.door, { repeat: true }), lock: makeTexture(gl, images.lock),
   };
   const quad = makeGrid(gl, 1, 1);
   const sheetMesh = makeGrid(gl, 20, 420);
@@ -622,12 +627,12 @@ export async function perform(section, { name, rules, color, crowd, save, reveal
   }
 
   /* ----- Finał ----- */
-  let phase = '';        // '', 'roll', 'seal', 'fly', 'burn'
+  let phase = '';        // '', 'roll', 'seal', 'fly', 'shut'
   let clock = 0;
   let open = 0;          // 0 = zwinięty, 1 = rozwinięty
   let seal = null;
-  let heat = null;
-  let blaze = 0;
+  let doors = 0;         // kąt uchylenia wrót w radianach, 0 = zamknięte
+  const bolts = Array(8).fill(0);
   let cam = 0;           // o tyle kamera pojechała w górę, za zwojem
   let archive = null;    // półki w centrali i miejsca na nich
   const sparks = [];
@@ -720,19 +725,36 @@ export async function perform(section, { name, rules, color, crowd, save, reveal
         sparkle(slot.x, slot.y - 20, 22, 150, 30);
       });
       if (clock > LAND) fly.turn = 0.035 * Math.exp(-(clock - LAND) * 7) * Math.sin((clock - LAND) * 32);
-      if (clock > LAND + 1.6) { phase = 'burn'; clock = 0; startFire(); }
-    } else if (phase === 'burn') {
-      blaze = clamp(clock / 1.3);
-      if (Math.random() < 0.8 && clock < 3) sparkle((Math.random() - 0.5) * W, -H / 2 + Math.random() * H * 0.5, 2, 70, 260);
-      // Gdy wszystko stoi w ogniu, pod spodem podmieniamy ekran; płomienie uciekną w górę i go odsłonią
-      once('swap', 1.75, () => {
+      if (clock > LAND + 1.5) { phase = 'shut'; clock = 0; sound.play('shut'); sound.stop(9500); }
+    } else if (phase === 'shut') {
+      // Skrzydła ruszają ciężko, rozpędzają się i zatrzaskują; zaczynają w miejscu, w którym nie widać ich z boku
+      const t = clamp(clock / SLAM);
+      doors = Math.atan(Math.max(W, H) * 1.1 / (W / 2)) * (1 - t * t * (0.55 + 0.45 * t));
+      if (clock > SLAM) doors = 0.02 * Math.abs(Math.sin((clock - SLAM) * 24)) * Math.exp(-(clock - SLAM) * 11);
+      once('slam', SLAM, () => { shake = 2.4; navigator.vibrate?.([90, 30, 40]); });
+      BOLTS.forEach((at, i) => {
+        const last = i === 7;
+        once(`bolt${i}`, at, () => sound.play(last ? 'lock' : 'bolt', last ? {} : { volume: 0.72 + i * 0.03, rate: 0.94 + i * 0.025 }));
+        bolts[i] = clamp((clock - at) / 0.1) ** 2;
+        once(`hit${i}`, at + 0.1, () => {
+          shake = last ? 1.8 : 0.55;
+          navigator.vibrate?.(last ? [70, 30, 50] : 22);
+          const a = Math.PI * (3 / 8 - i / 4);
+          const r = 2.02 * doorUnit();
+          sparkle(Math.cos(a) * r, Math.sin(a) * r, last ? 34 : 15, last ? 230 : 150, 30);
+        });
+      });
+      // Pod spodem czeka już następny ekran: zamknięte wrota odjeżdżają w górę, jak przy zwykłym przewijaniu
+      once('swap', LOCKED, () => {
         canvas.classList.add('over');
         document.body.append(canvas);
         reveal();
       });
-      if (clock > 4) end();
+      if (clock > LOCKED) canvas.style.transform = `translateY(${-101 * ease(clamp((clock - LOCKED) / 0.9))}%)`;
+      if (clock > LOCKED + 0.95) end();
     }
   }
+  const doorUnit = () => H / 10;  // wrota mają 10 jednostek wysokości
 
   // Tyle kolumn i półek, żeby zwoje były jak największe. Nowy trafia w środek, pozostali stoją dookoła.
   function planArchive() {
@@ -766,12 +788,6 @@ export async function perform(section, { name, rules, color, crowd, save, reveal
     });
     const up = H * 1.45;
     return { slots, mine, pitch, up, mid: up + ((((rows - 1) / 2) % 1) - 0.38) * pitch };
-  }
-  function startFire() {
-    const k = Math.min(1, 620 / Math.max(W, H));
-    heat = makePair(gl, Math.round(W * k), Math.round(H * k));
-    sound.play('fire');
-    sound.stop(6500);
   }
   const touched = () => sound.wake();
   document.addEventListener('touchend', touched, { passive: true });
@@ -946,21 +962,13 @@ export async function perform(section, { name, rules, color, crowd, save, reveal
   function draw(time) {
     const flick = 1 + 0.055 * Math.sin(time * 11.3) * Math.sin(time * 3.1) + 0.045 * Math.sin(time * 5.7 + 1) + 0.03 * Math.sin(time * 23);
     if (!phase || phase === 'roll') flow();
-    const base = mix(-0.4, 1.2, ease(clamp((clock - 2) / 1.7)));  // dolny brzeg ognia
-    if (heat) {
-      gl.disable(gl.BLEND);
-      into(heat);
-      run.flame({ uTime: clock, uAspect: W / H, uRise: 0.02 + 1.9 * ease(clamp(clock / 1.5)) ** 1.3, uBase: base });
-      quad();
-      heat.swap();
-    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND);
 
-    const light = { uLamp: [-W * 0.34 + Math.sin(time * 2.3) * 5, H * 0.5 / COS + 60 + Math.cos(time * 1.9) * 5, 290], uReach: Math.max(W, H) * 0.8, uFlick: flick, uBlaze: blaze * 0.5 };
+    const light = { uLamp: [-W * 0.34 + Math.sin(time * 2.3) * 5, H * 0.5 / COS + 60 + Math.cos(time * 1.9) * 5, 290], uReach: Math.max(W, H) * 0.8, uFlick: flick };
     const size = [W, H];
     const jolt = [Math.sin(time * 71) * shake * 5, Math.cos(time * 63) * shake * 6];
     const A = REST;
@@ -983,12 +991,12 @@ export async function perform(section, { name, rules, color, crowd, save, reveal
 
     const plain = { uSize: size, uSquash: [1, 1], uWet: 0, uCut: -99999, uGain: flick, uShadow: 0, uRip: 99, uTime: time, uMouth: [0, 0, 0, 0], uTint: [1, 1, 1], uTipBox: [0, 0, 1, 1], uTip: tex.nib, uSoft: 1 };
 
-    const drawSheet = (x, y, scale, turn, dim, glow, shift = [0, 0], end = B, length = sheet.length) => {
+    const drawSheet = (x, y, scale, turn, dim, shift = [0, 0], end = B, length = sheet.length) => {
       gl.enable(gl.DEPTH_TEST);
       gl.disable(gl.BLEND);
       gl.clear(gl.DEPTH_BUFFER_BIT);
       run.sheet({
-        ...light, uBlaze: glow, uSize: size, uSheet: [sheet.w, length], uRoll: [A, end, sheet.top, 0], uInk: [sheet.w, sheet.h],
+        ...light, uSize: size, uSheet: [sheet.w, length], uRoll: [A, end, sheet.top, 0], uInk: [sheet.w, sheet.h],
         uSkin: tex.skin, uSkinH: tex.skinH, uText: tex.text, uBlood: blood.now.tex, uCell: [1 / blood.w, 1 / blood.h], uDim: dim, uShift: shift,
         uFly: [x, y - centre[1], scale], uPivot: [0, centre[1]], uTurnA: turn,
       });
@@ -997,7 +1005,7 @@ export async function perform(section, { name, rules, color, crowd, save, reveal
       gl.enable(gl.BLEND);
     };
     // drop: 0 = pieczęć jeszcze wysoko, 1 = przybita
-    const drawSeal = (x, y, scale, turn, tint, dim, glow, drop = 1, bounce = 0) => {
+    const drawSeal = (x, y, scale, turn, tint, dim, drop = 1, bounce = 0) => {
       const t = drop * drop;
       const s = mix(3.1, 1, t) * scale;
       const spin = (1 - t) * 1.6 - 0.1 + turn;
@@ -1007,7 +1015,7 @@ export async function perform(section, { name, rules, color, crowd, save, reveal
       const pose = { uSize: size, uPin: [0.5, 0.5], uBox: [box, box], uSquash: [1 + bounce * 0.1, 1 - bounce * 0.1] };
       run.sprite({ ...plain, ...pose, uMap: tex.seal, uAt: [middle[0] + 5 * scale + (1 - t) * 60, middle[1] - 6 * scale - (1 - t) * 46], uPose: [0, 0, s], uShadow: 0.6 * t, uSoft: 0 });
       quad();
-      run.wax({ ...light, ...pose, uBlaze: glow, uMap: tex.wax, uAt: [middle[0], middle[1] + (1 - t) * 190], uPose: [spin, 0, s], uTurnW: spin, uTint: tint, uDim: dim });
+      run.wax({ ...light, ...pose, uMap: tex.wax, uAt: [middle[0], middle[1] + (1 - t) * 190], uPose: [spin, 0, s], uTurnW: spin, uTint: tint, uDim: dim });
       quad();
     };
     // Cień na półce i na ścianie za zwojem
@@ -1019,7 +1027,7 @@ export async function perform(section, { name, rules, color, crowd, save, reveal
 
     if (cam > H * 0.3) {
       gl.disable(gl.BLEND);
-      run.archive({ uMap: tex.archive, uSize: size, uMid: [-jolt[0], archive.mid - jolt[1]], uCam: cam, uFloor: archive.up - H / 2, uPitch: archive.pitch, uFlick: flick, uBlaze: blaze, uTime: time });
+      run.archive({ uMap: tex.archive, uSize: size, uMid: [-jolt[0], archive.mid - jolt[1]], uCam: cam, uFloor: archive.up - H / 2, uPitch: archive.pitch, uFlick: flick, uTime: time });
       quad();
       gl.enable(gl.BLEND);
       const away = archive.up - cam;
@@ -1028,12 +1036,12 @@ export async function perform(section, { name, rules, color, crowd, save, reveal
         const y = slot.y + away + jolt[1];
         drawShelfShadow({ ...slot, x: slot.x + jolt[0], y }, 1);
         const length = sheet.length * (0.9 + 0.35 * slot.odd);
-        drawSheet(slot.x + jolt[0], y, slot.scale, slot.odd * 0.05, 0.80 + 0.12 * slot.odd, blaze * 0.5, [0.37 + i * 0.29, i * 0.41], A + rollSize(A) + rollSize(length - A), length);
+        drawSheet(slot.x + jolt[0], y, slot.scale, slot.odd * 0.05, 0.80 + 0.12 * slot.odd, [0.37 + i * 0.29, i * 0.41], A + rollSize(A) + rollSize(length - A), length);
         // Gdy nowy zwój już leży, po pieczęciach przebiega błysk
         const shine = phase === 'fly' ? Math.exp(-(((clock - LAND - 0.35 - i * 0.12) / 0.11) ** 2)) : 0;
-        drawSeal(slot.x + jolt[0], y, slot.scale, slot.odd * 0.5, slot.color, 0.85 + 0.9 * shine, blaze * 0.4);
+        drawSeal(slot.x + jolt[0], y, slot.scale, slot.odd * 0.5, slot.color, 0.85 + 0.9 * shine);
       });
-      drawShelfShadow({ ...archive.slots[archive.mine], x: archive.slots[archive.mine].x + jolt[0], y: archive.slots[archive.mine].y + jolt[1] }, phase === 'burn' ? 1 : clamp((clock - LAND + 0.1) / 0.1));
+      drawShelfShadow({ ...archive.slots[archive.mine], x: archive.slots[archive.mine].x + jolt[0], y: archive.slots[archive.mine].y + jolt[1] }, phase === 'shut' ? 1 : clamp((clock - LAND + 0.1) / 0.1));
     }
 
     const shade = cam ? mix(1, 0.92, cam / archive.up) : 1;
@@ -1045,8 +1053,8 @@ export async function perform(section, { name, rules, color, crowd, save, reveal
       quad();
     }
     const at = [sheet.x + fly.x + jolt[0], centre[1] + fly.y + jolt[1]];
-    drawSheet(...at, fly.scale, fly.turn, shade, blaze * 0.5);
-    if (seal) drawSeal(...at, fly.scale, fly.turn, color, clamp(seal.drop * 4) * shade, blaze * 0.4, seal.drop, seal.squash || 0);
+    drawSheet(...at, fly.scale, fly.turn, shade);
+    if (seal) drawSeal(...at, fly.scale, fly.turn, color, clamp(seal.drop * 4) * shade, seal.drop, seal.squash || 0);
 
     for (const d of drops) {
       run.drop({ ...plain, uGain: flick, uAt: [d.x, d.y + d.z * SIN + 3], uPin: [0.5, 0.5], uBox: [6, 10], uPose: [0, 0, 1] });
@@ -1065,13 +1073,17 @@ export async function perform(section, { name, rules, color, crowd, save, reveal
       strip();
     }
 
-    if (heat) {
-      gl.blendFuncSeparate(gl.ONE, gl.SRC_ALPHA, gl.ZERO, gl.SRC_ALPHA);
-      run.cut({ uTime: clock, uAspect: W / H, uBase: base });
-      quad();
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      run.fire({ uState: heat.now.tex, uCell: [1 / heat.w, 1 / heat.h] });
-      quad();
+    if (phase === 'shut') {
+      const turned = BOLTS.reduce((sum, at) => sum + ease(clamp((clock - at) / 0.16)), 0);  // koło: 45° na każdy rygiel
+      const near = 1 - clamp(doors / 1.3);
+      const door = {
+        uMap: tex.door, uLock: tex.lock, uSize: size, uJolt: jolt, uAngle: doors, uUnit: doorUnit(), uBolts: bolts, uGear: turned % 1, uFlick: flick, uTime: time,
+        uLeak: near * (1 - turned / 8), uDust: Math.max(0, clock - SLAM), uShade: 0.72 * near,
+      };
+      if (clock < SLAM + 0.5) { run.door({ ...door, uPart: 2 }); quad(); }
+      for (const side of [-1, 1]) {
+        for (const part of [1, 0]) { run.door({ ...door, uSide: side, uPart: part }); quad(); }
+      }
     }
     if (sparks.length) {
       sparks.forEach((s, i) => sparkData.set([s.x, s.y, s.size, Math.min(1, s.life * 1.6)], i * 4));
