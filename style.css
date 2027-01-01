@@ -2657,8 +2657,53 @@ select.plain-input {
   box-shadow: 0 0 0 3px rgb(255 255 255 / 0.92), 0 0 0 8px rgb(255 255 255 / 0.12), 0 14px 30px -8px rgb(0 0 0 / 0.6);
 }
 
+/* Przełącznik liczb: ten rok albo łącznie */
+.shelf-range {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  gap: 2px;
+  margin-top: 1.1rem;
+  padding: 3px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 999px;
+  background: hsl(var(--h) var(--s-deep) 9% / 0.86);
+}
+
+.shelf-range button {
+  position: relative;
+  min-width: 4.5rem;
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(255 255 255 / 0.72);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Większe pole dotyku niż sam przycisk */
+.shelf-range button::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+
+.shelf-range button[aria-pressed="true"] {
+  background: #fff;
+  color: hsl(var(--h) var(--s-deep) 16%);
+}
+
+.shelf-range button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
 :root:not(.eink) .shelf-hero .shelf-stats {
-  margin-top: 1.35rem;
+  margin-top: 0.7rem;
 }
 
 /* Kafelki z liczbami: przyciemnione szkło bez rozmycia tła (rozmycie liczy się w każdej klatce) */
@@ -7653,6 +7698,25 @@ body.be-lock {
   font-size: 0.8rem;
 }
 
+
+:root.eink .shelf-range {
+  border: 2px solid #000;
+  background: #fff;
+}
+
+:root.eink .shelf-range button {
+  color: #000;
+  font-size: 1rem;
+}
+
+:root.eink .shelf-range button[aria-pressed="true"] {
+  background: #000;
+  color: #fff;
+}
+
+:root.eink .shelf-range button:focus-visible {
+  outline-color: #000;
+}
 
 :root.eink .shelf-stats {
   gap: 0;

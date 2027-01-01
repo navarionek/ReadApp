@@ -12,7 +12,7 @@ import { state } from './state.js';
 import { avatar } from './ranking.js';
 import { formatDay, seriesColors } from './stats.js';
 import { supabaseClient } from './supabase.js';
-import { el, formatBookYear, friendlyError, icon, refreshIcons, showToast } from './ui.js';
+import { currentYear, el, formatBookYear, friendlyError, icon, refreshIcons, showToast } from './ui.js';
 
 /* ----------------- Półka (okładki i informacje z publicznych baz) ----------------- */
 export const lookupCache = new Map();  // zapytanie -> Promise<{ results, google, failed }>, żeby nie pytać dwa razy w sesji
@@ -378,6 +378,28 @@ function renderShelfPeople() {
 // Książki nowej osoby przychodzą chwilę później: do tego czasu liczby są przygaszone, a orbity nie ma.
 let heroDrawn = { owner: null, orbit: null, stats: [0, 0, 0] };
 
+// Liczby na karcie: z bieżącego roku albo ze wszystkich lat (wybór zostaje w telefonie)
+const STATS_RANGE_KEY = 'shelf-stats';
+let statsRange = 'all';
+try {
+  if (localStorage.getItem(STATS_RANGE_KEY) === 'year') statsRange = 'year';
+} catch { /* bez pamięci przeglądarki: łącznie */ }
+
+function statsSwitch() {
+  const option = range => {
+    const button = el('button', { type: 'button', 'data-range': range });
+    button.addEventListener('click', () => {
+      statsRange = range;
+      try { localStorage.setItem(STATS_RANGE_KEY, range); } catch { /* wybór tylko do zamknięcia aplikacji */ }
+      renderShelfHero();
+    });
+    return button;
+  };
+  const group = el('div', { class: 'shelf-range', role: 'group', 'aria-label': 'Zakres statystyk' }, [option('year'), option('all')]);
+  group.addEventListener('pointerdown', e => e.stopPropagation());  // przełączanie nie rozkręca okręgów na karcie
+  return group;
+}
+
 // Liczba „przewija się” od poprzedniej wartości do nowej
 function countTo(node, from, to) {
   const show = n => { node.textContent = Math.round(n).toLocaleString('pl-PL'); };
@@ -464,6 +486,7 @@ function renderShelfHero() {
     hero.replaceChildren(
       createAura(),
       el('div', { class: 'shelf-hero-body' }),
+      statsSwitch(),
       el('div', { class: 'shelf-stats' }, [0, 1, 2].map(() => el('div', { class: 'shelf-stat' }, [el('strong', { text: '0' }), el('span')]))),
     );
     heroDrawn = { owner: null, orbit: null, stats: [0, 0, 0] };
@@ -496,12 +519,18 @@ function renderShelfHero() {
   hero.querySelector('.shelf-hero-kicker').textContent = isOwn ? 'Twoja półka' : 'Półka';
   hero.querySelector('.shelf-hero-title').textContent = firstName(owner.name) || 'Półka';
 
+  hero.querySelectorAll('.shelf-range button').forEach(button => {
+    button.textContent = button.dataset.range === 'year' ? String(currentYear()) : 'Łącznie';
+    button.setAttribute('aria-pressed', String(button.dataset.range === statsRange));
+  });
+
   const stats = hero.querySelector('.shelf-stats');
   stats.classList.toggle('pending', !loaded);
   if (loaded) {
-    const loved = rows.filter(r => r.rating === 1).length;
-    const values = [rows.length, rows.reduce((sum, r) => sum + (r.pages || 0), 0), loved];
-    const labels = [plural(rows.length, 'książka', 'książki', 'książek'), 'stron', plural(loved, 'ulubiona', 'ulubione', 'ulubionych')];
+    const counted = statsRange === 'year' ? rows.filter(r => new Date(r.created_at).getFullYear() === currentYear()) : rows;
+    const loved = counted.filter(r => r.rating === 1).length;
+    const values = [counted.length, counted.reduce((sum, r) => sum + (r.pages || 0), 0), loved];
+    const labels = [plural(counted.length, 'książka', 'książki', 'książek'), plural(values[1], 'strona', 'strony', 'stron'), plural(loved, 'ulubiona', 'ulubione', 'ulubionych')];
     [...stats.children].forEach((tile, i) => {
       countTo(tile.firstChild, heroDrawn.stats[i], values[i]);
       tile.lastChild.textContent = labels[i];
