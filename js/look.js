@@ -1,5 +1,5 @@
 import { fitAll } from './cover.js';
-import { contrast, inkOn, paletteOf } from './wrapped/palette.js';
+import { contrast, inkOn, oppositeOf, paletteOf } from './wrapped/palette.js';
 
 /* ----------------- Wygląd apki w kolorze osoby (look.css) ----------------- */
 // Ta sama paleta co we Wrapped i ustawieniach: każdy motyw (main, deep, light, pale) to tło, napis i trzy
@@ -29,6 +29,10 @@ export function paintLook(color) {
   const golden = [1, 3, 5].every(i => Math.abs(parseInt(themes.main.bg.slice(i, i + 2), 16) - parseInt(GOLD.slice(i, i + 2), 16)) < 75);
   vars['--seal-bg'] = golden ? '#15110e' : GOLD;
   vars['--seal-fg'] = golden ? GOLD : '#15110e';
+  // Pasek nagrody na Starcie: kolor naprzeciwko koloru osoby
+  const prize = oppositeOf(color) || vars['--seal-bg'];
+  vars['--prize-bg'] = prize;
+  vars['--prize-fg'] = inkOn(prize);
   vars['--soft'] = colors.soft;
   vars['--glow'] = readable([colors.main, colors.glow, colors.soft], '#15110e', 4);
   vars['--accent-day'] = readable([colors.main, colors.mid, colors.deep, colors.dark], PAPER);

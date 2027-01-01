@@ -243,8 +243,8 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .wrapped-link .lucide { background: var(--gold); color: var(--ink); animation: play-beat 2.4s ease-in-out infinite; }
 @keyframes play-beat { 0%, 70%, 100% { transform: none; } 80% { transform: scale(1.14); } 90% { transform: scale(0.97); } }
 
-/* Nagroda: złoty pasek, a przy żółtym kolorze osoby czarny (jak pieczęć), żeby nie zlał się z kartą */
-.prize-banner, .prize-banner.t-gold { --bg: var(--seal-bg); --fg: var(--seal-fg); color: var(--fg); align-items: center; gap: 0.6rem; margin: 0; padding: 0.6rem 1.1rem; border-radius: 0 0 1.5rem 1.5rem; }
+/* Nagroda: pasek w kolorze naprzeciwko koloru osoby w kręgu barw (js/look.js) */
+.prize-banner, .prize-banner.t-gold { --bg: var(--prize-bg, var(--seal-bg)); --fg: var(--prize-fg, var(--seal-fg)); color: var(--fg); align-items: center; gap: 0.6rem; margin: 0; padding: 0.6rem 1.1rem; border-radius: 0 0 1.5rem 1.5rem; }
 .prize-banner .stat-icon { width: auto; height: auto; padding: 0; background: none; color: inherit; }
 .prize-banner .stat-icon svg { width: 1.35rem; height: 1.35rem; }
 .prize-info { flex: 1; flex-flow: row wrap; align-items: baseline; gap: 0 0.6rem; }
