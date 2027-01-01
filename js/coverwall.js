@@ -1,7 +1,8 @@
 import { einkEnabled } from './eink.js';
 import { coverEl } from './shelf.js';
 import { state } from './state.js';
-import { el } from './ui.js';
+import { supabaseClient } from './supabase.js';
+import { currentYear, el } from './ui.js';
 
 /* ----------------- Ściana okładek ----------------- */
 // Okładki w kolumnach na cały ekran, kolumny na zmianę jadą w górę i w dół, każda w swoim
@@ -74,16 +75,68 @@ export function renderStartWall({ keepWall = false } = {}) {
   }
   // Bez danych zostaje to, co jest (np. ściana z pamięci po intro), zamiast pustego tła
   if (!state.hasData) return;
-  const all = [...state.statsRows, ...state.readingNow].map(r => ({ title: r.title, author: r.author, cover_url: r.cover_url }));
-  // Same kolorowe zaślepki z tytułami robią w tle bałagan: jeśli okładek jest dość, tylko one
-  const withCovers = all.filter(b => b.cover_url);
-  const books = withCovers.length >= 6 ? withCovers : all;
-  if (books.length) {
-    try {
-      localStorage.setItem(CACHE_KEY, JSON.stringify(books.slice(-150)));
-    } catch {}
+  const turn = ++wallTurn;
+  pickBooks().then(books => {
+    // W międzyczasie mogły dojść nowsze dane, ruszyć intro albo ktoś się wylogował
+    if (turn !== wallTurn || intro || einkEnabled() || !state.hasData) return;
+    if (books.length) {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(books.slice(-150)));
+      } catch {}
+    }
+    mountStartWall(books, keepWall);
+  });
+}
+
+// Okładki na tyle duże, żeby było widać pojedyncze książki (na telefonie ok. 1/4 szerokości)
+const tileSize = () => Math.max(80, Math.min(140, Math.min(window.innerWidth, window.innerHeight) * 0.25));
+
+// Na początku roku książek jest kilka i ta sama okładka byłaby wszędzie: dobieramy ostatnie z poprzednich lat
+const WALL_ENOUGH = 24;
+const WALL_FILL = 40;
+let wallTurn = 0;
+let older = null;
+function olderCovers() {
+  older ??= supabaseClient.from('reads').select('title, author, cover_url')
+    .lt('created_at', new Date(currentYear(), 0, 1).toISOString())
+    .not('cover_url', 'is', null)
+    .order('created_at', { ascending: false })
+    .limit(WALL_FILL)
+    .then(({ data, error }) => {
+      if (error) older = null;  // spróbujemy przy następnym rysowaniu
+      return data || [];
+    });
+  return older;
+}
+
+// Miniatury z Google mają ok. 128 px szerokości i rozciągnięte na kafel są rozmazane
+const widths = new Map();
+function widthOf(url) {
+  if (!widths.has(url)) {
+    widths.set(url, new Promise(resolve => {
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      img.onload = () => resolve(img.naturalWidth);
+      img.onerror = () => { widths.delete(url); resolve(0); };
+      setTimeout(() => resolve(Infinity), 6000);  // wolna sieć: nie wiemy, więc nie odrzucamy
+      img.src = url;
+    }));
   }
-  mountStartWall(books, keepWall);
+  return widths.get(url);
+}
+
+async function pickBooks() {
+  const all = [...state.statsRows, ...state.readingNow].map(r => ({ title: r.title, author: r.author, cover_url: r.cover_url }));
+  let covers = all.filter(b => b.cover_url);
+  if (covers.length < WALL_ENOUGH) {
+    const have = new Set(covers.map(b => b.cover_url));
+    covers = [...covers, ...(await olderCovers()).filter(b => !have.has(b.cover_url))].slice(0, WALL_FILL);
+  }
+  const need = tileSize() * (window.devicePixelRatio || 1) * 0.6;
+  const sizes = await Promise.all(covers.map(b => widthOf(b.cover_url)));
+  const sharp = covers.filter((_, i) => sizes[i] >= need);
+  // Same kolorowe zaślepki z tytułami robią w tle bałagan: jeśli okładek jest dość, tylko one
+  return [sharp, covers].find(list => list.length >= 6) || all;
 }
 
 function mountStartWall(books, keepWall = false) {
@@ -104,8 +157,7 @@ function mountStartWall(books, keepWall = false) {
     bg = el('div', { id: 'cover-bg', class: 'cover-bg', 'aria-hidden': 'true' });
     document.body.prepend(bg);
   }
-  // Okładki na tyle duże, żeby było widać pojedyncze książki (na telefonie ok. 1/4 szerokości)
-  const tile = Math.max(80, Math.min(140, Math.min(width, height) * 0.25));
+  const tile = tileSize();
   bg.replaceChildren(buildCoverWall(books, {
     width,
     height,
