@@ -280,6 +280,14 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .goal-card h2 { font: 900 1.625rem/1.08 'Anybody', sans-serif; font-stretch: 90%; text-transform: none; letter-spacing: 0; text-wrap: balance; }
 .goal-gap { font-family: 'Anybody', sans-serif; }
 
+/* Cel roku (reszta w style.css) */
+.year-goal { padding: 1rem 1.1rem 1.15rem; }
+.year-goal h2 { font: 900 1.625rem/1.08 'Anybody', sans-serif; font-stretch: 90%; letter-spacing: 0; text-wrap: balance; }
+.dark-mode .year-goal { --fg: #fff6e4; --a: var(--soft); --inv: #15110e; }
+.year-goal em { font-size: 2.75rem; color: var(--a); }
+.year-goal-input[type="number"] { font: 900 3rem/1 'Anybody', sans-serif; }
+.year-goal-preset { font: 800 1.125rem/1 'Anybody', sans-serif; }
+
 /* Odznaki: naklejki w trzech kształtach; niezdobyte to puste miejsca w albumie */
 .badges-count { font: 900 1.5rem/1 'Anybody', sans-serif; color: var(--accent); }
 .badges-grid { grid-template-columns: repeat(auto-fill, minmax(min(6rem, 30%), 1fr)); gap: 1.25rem 0.6rem; }
@@ -609,7 +617,8 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
   .app-nav { margin-bottom: 1.25rem; }
   .screen[data-screen="start"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; align-items: stretch; }
   .screen[data-screen="start"] > * { margin: 0; }
-  .stats-grid, .badges-card, .discourage-card { grid-column: 1 / -1; }
+  .stats-grid, .year-goal, .badges-card, .discourage-card { grid-column: 1 / -1; }
+  .year-goal { padding: 1.1rem 1.5rem 1.3rem; }
   .goal-card { padding: 1.1rem 1.5rem 1.3rem; }
   #wrapped-link, #reading-now-card[hidden] + #goal-card, #reading-now-card:has(+ [hidden]) { grid-column: 1 / -1; }
   .badges-grid { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); }
