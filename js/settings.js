@@ -1,6 +1,7 @@
 import { saveMyColor, saveName } from './admin.js';
 import { openColorPicker } from './colorpicker.js';
 import { fit, fitAll, nameColor } from './cover.js';
+import { paintLook } from './look.js';
 import { currentScreen } from './shell.js';
 import { state } from './state.js';
 import { el, friendlyError, showToast } from './ui.js';
@@ -101,9 +102,11 @@ async function submitName(e) {
   }
 }
 
-// Wołane przy wejściu na ekran i po każdej zmianie nicku albo koloru; poza tym ekranem nic nie robi
+// Wołane przy wejściu na ekran i po każdej zmianie nicku albo koloru; poza tym ekranem tylko przemalowuje apkę
 export async function renderSettings() {
-  if (currentScreen() !== 'ustawienia' || !state.currentUser || !myName()) return;
+  if (!state.currentUser || !myName()) return;
+  paintLook(myColor());  // reszta apki
+  if (currentScreen() !== 'ustawienia') return;
   paint(myColor());
   drawColors();
   if ($('rename-form').hidden) drawName(myName());

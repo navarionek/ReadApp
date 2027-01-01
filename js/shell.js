@@ -2,6 +2,7 @@ import { onScreenShown } from './wallpause.js';
 import { moveNavIndicator } from './navbar.js';
 import { playRankingIntro } from './ranking.js';
 import { resetForm } from './form.js';
+import { refit } from './look.js';
 import { hideRaceCard, showRaceCard } from './flight.js';
 import { closeBookModal, loadShelf, replayShelfOrbit } from './shelf.js';
 import { renderSettings } from './settings.js';
@@ -64,6 +65,7 @@ export function showScreen(name) {
     } else if (!active) item.classList.remove('pop');
   });
   moveNavIndicator();
+  refit();
   window.scrollTo(0, 0);
   if (toProgress) requestAnimationFrame(() => document.getElementById('ranking-viz')?.scrollIntoView({ block: 'start' }));
 
@@ -96,7 +98,7 @@ export function goTo(name) {
 export function setTheme(isDark) {
   document.documentElement.classList.toggle('dark-mode', isDark);
   // Pasek statusu telefonu w kolorze tła apki
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0f172a' : '#f8fafc');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.documentElement.classList.contains('eink') ? '#ffffff' : isDark ? '#15110e' : '#fff6e4');
   document.getElementById('theme-toggle')?.setAttribute('aria-checked', String(isDark));
   document.getElementById('theme-switch')?.classList.toggle('on', isDark);
   try {

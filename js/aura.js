@@ -1,3 +1,4 @@
+import { tint } from './look.js';
 import { el } from './ui.js';
 
 /* ----------------- Karta osoby na Półce ----------------- */
@@ -566,7 +567,7 @@ export function setAuraColor(hero, color, animate) {
 
   const paints = hero.querySelector('.aura-paints');
   const old = [...paints.children];
-  const fresh = paintLayer(h, sat);
+  const fresh = tint(paintLayer(h, sat), color, 'deep');  // płaskie tło w kolorze osoby (look.css)
   if (!animate || !old.length) {
     old.forEach(o => o.remove());
     paints.appendChild(fresh);

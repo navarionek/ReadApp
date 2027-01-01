@@ -15,6 +15,7 @@ export function einkEnabled() {
 export function syncEinkToggle() {
   const on = einkEnabled();
   document.documentElement.classList.toggle('eink', on);
+  document.getElementById('look').media = on ? 'not all' : 'all';  // czytnik ma swój wygląd
   document.getElementById('eink-toggle')?.setAttribute('aria-checked', String(on));
   document.getElementById('eink-switch')?.classList.toggle('on', on);
 }

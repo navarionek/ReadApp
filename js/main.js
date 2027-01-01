@@ -6,6 +6,7 @@ import { loadReads } from './data.js';
 import { syncCoverDither } from './dither.js';
 import { syncEinkToggle, toggleEink } from './eink.js';
 import { flickerLogoSoon } from './logo.js';
+import { initLook } from './look.js';
 import { initNavIndicator } from './navbar.js';
 import { initPageKeys } from './pagekeys.js';
 import { handleFinishPick, handleQueuePick, loadMultipliers, resetForm, setEntryMode, setFormStep, todayInputValue } from './form.js';
@@ -77,6 +78,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   initNavIndicator();
   flickerLogoSoon();
+  initLook();
   showScreen(currentScreen());
   document.getElementById('prize-form').addEventListener('submit', handlePrizeSubmit);
   document.getElementById('prize-stake').addEventListener('input', updatePrizeSum);

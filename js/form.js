@@ -119,6 +119,7 @@ export function updateFormUI() {
 
   const typeLabel = { finished: 'Skończona książka', started: 'Zaczynam czytać', queue: 'Do przeczytania' }[state.entryMode];
   document.getElementById('type-chip-label').textContent = typeLabel;
+  document.getElementById('read-form').dataset.mode = state.entryMode;
   document.getElementById('read-form').style.setProperty('--tc', { finished: '#22c55e', started: '#3b82f6', queue: '#a855f7' }[state.entryMode]);
 
   const canPickQueue = started && state.myQueue.length > 0;

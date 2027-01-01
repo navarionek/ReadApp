@@ -6,6 +6,7 @@ import { viewerId } from './admin.js';
 import { loadReads, renderReadingNow } from './data.js';
 import { daysSince, formatMultiplier, startFinishing } from './form.js';
 import { bookPoints } from '../supabase/functions/_shared/logic.js';
+import { tint } from './look.js';
 import { ratingControl } from './ratings.js';
 import { currentScreen } from './shell.js';
 import { state } from './state.js';
@@ -363,6 +364,7 @@ function renderShelfPeople() {
     ]);
     chip.style.setProperty('--person', colors.get(p.key));
     chip.style.setProperty('--person-ink', inkFor(colors.get(p.key)));
+    tint(chip, colors.get(p.key));
     chip.addEventListener('click', () => {
       if (active) return;
       state.shelfUserId = p.key === viewerId() ? null : p.key;
@@ -497,6 +499,8 @@ function renderShelfHero() {
   }
   const changed = owner.key !== heroDrawn.owner;
   const avatarSig = `${owner.name}|${owner.avatarUrl || ''}|${colors.get(owner.key)}`;
+  tint(hero, colors.get(owner.key), 'deep');
+  tint(document.getElementById('shelf'), colors.get(owner.key), 'light');
   setAuraColor(hero, colors.get(owner.key), !fresh);
   scheduleBackdrop();  // tło ekranu w barwach karty
 

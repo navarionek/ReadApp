@@ -196,6 +196,8 @@ export function playStartIntro() {
   });
 
   const finish = () => {
+    // Karty już wjechały: bez tego ruszyłoby jeszcze zwykłe wejście ekranu (.screen-enter)
+    document.querySelector('.screen[data-screen="start"]')?.classList.remove('screen-enter');
     body.classList.remove('wall-intro', 'wall-intro-reveal');
     cards().forEach(card => card.style.removeProperty('--intro-delay'));
     const { pending } = intro;

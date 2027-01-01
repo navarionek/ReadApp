@@ -2,6 +2,7 @@ import { inkFor } from './aura.js';
 import { viewerId } from './admin.js';
 import { shownBadges } from './badges.js';
 import { bookPoints } from '../supabase/functions/_shared/logic.js';
+import { tint } from './look.js';
 import { confettiBurst, confettiFountain } from './confetti.js';
 import { currentScreen } from './shell.js';
 import { seriesColors } from './stats.js';
@@ -50,9 +51,10 @@ function renderPodium(ranked, colors) {
       el('div', { class: 'podium-step' }, [el('span', { text: String(i + 1) })]),
     ]);
     place.style.setProperty('--rank', String(i));
+    tint(place, colors.get(reader.key));
     return place;
   });
-  return el('div', { class: 'podium', role: 'list', 'aria-label': 'Podium' }, columns);
+  return el('div', { class: 'podium t-rays', role: 'list', 'aria-label': 'Podium' }, columns);
 }
 
 /* ----- Dymek odznaki: pojawia się nad medalem, zamyka się po stuknięciu (w dymek, medal albo gdziekolwiek) ----- */
@@ -162,6 +164,7 @@ function renderBar(reader, rank, leaderPoints, colors, ranked, booksOf) {
     panel,
   ]);
   row.style.setProperty('--row', String(rank - 1));
+  tint(row, colors.get(reader.key));
 
   const setOpen = open => {
     if (open && !inner.childElementCount) {

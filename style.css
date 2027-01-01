@@ -8271,6 +8271,17 @@ body.be-lock {
   100% { color: currentColor; }
 }
 
+/* Opakowania wielkich liczb z look.css nic tu nie zmieniają */
+:root.eink :is(.stat-info, .goal-main) .fit {
+  display: contents;
+}
+
+/* Nowe logo z liter Anybody i tarczę na planie włącza look.css; czytnik ma napis odręczny */
+:root.eink .goal-target,
+.wordmark {
+  display: none;
+}
+
 /* Logo „Czytanko”: napis odręczny jako SVG (kolor z motywu albo własny) */
 .app-title .app-logo {
   display: block;

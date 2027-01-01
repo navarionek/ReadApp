@@ -256,7 +256,7 @@ export function renderLeaderboard(readers) {
     const rankIndex = ranked.findIndex(r => r.key === viewerId());
     const me = ranked[rankIndex];
     document.getElementById('stat-total-points').textContent = me ? String(me.points) : '0';
-    document.getElementById('stat-rank').textContent = rankIndex !== -1 ? `#${rankIndex + 1}` : '#--';
+    document.getElementById('stat-rank').textContent = rankIndex !== -1 ? `#${rankIndex + 1}` : '–';
   }
 }
 
