@@ -2,12 +2,13 @@ import { fit, fitAll, h } from '../js/cover.js';
 import { calm } from './fx.js';
 
 /* ----------------- Przysięga nowej osoby ----------------- */
+// Wersja na telefony bez WebGL2 i przy ograniczonym ruchu; pozostali mają pióro i krew (rite.js).
 // Ostatnia bramka przed logowaniem: trzeba się podpisać palcem albo myszą, a potem spada pieczęć z inicjałem.
 // „Podpisz za mnie” jest dla klawiatury i czytników ekranu. Sam podpis nigdzie nie trafia, zapisujemy tylko fakt.
-const RULES = [
+export const RULES = [
   'Nie oszukuję. Dodaję tylko książki, które naprawdę czytam.',
   'Strony, daty i wszystkie inne informacje podaję zgodnie z prawdą.',
-  'Film na podstawie książki to nie książka.',
+  'Audiobook to nie książka.',
 ];
 const ENOUGH = 90;  // tyle pikseli kreski to już podpis, a nie przypadkowe dotknięcie
 const UNDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.700L3 8M3 3v5h5"/></svg>';
