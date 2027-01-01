@@ -1,4 +1,3 @@
-import { closeSettings } from './shell.js';
 import { supabaseClient } from './supabase.js';
 import { el, friendlyError, icon, refreshIcons, showToast } from './ui.js';
 
@@ -28,7 +27,6 @@ Moje książki (tytuł, autor, liczba stron, data skończenia):
 `;
 
 export async function openBulkDialog() {
-  closeSettings();
   let access;
   try {
     access = await freshKey();  // przed otwarciem okna: iPhone pozwala kopiować tylko bezpośrednio po stuknięciu

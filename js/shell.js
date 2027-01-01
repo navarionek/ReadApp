@@ -4,13 +4,14 @@ import { playRankingIntro } from './ranking.js';
 import { resetForm } from './form.js';
 import { hideRaceCard, showRaceCard } from './flight.js';
 import { closeBookModal, loadShelf, replayShelfOrbit } from './shelf.js';
+import { renderSettings } from './settings.js';
 import { state } from './state.js';
 import { drawTimeline, playRace } from './stats.js';
 import { renderWrapped, wrappedAllowed } from './wrapped.js';
 import { icon, refreshIcons } from './ui.js';
 
 export const AUTH_ONLY_SECTIONS = ['user-panel', 'app-nav', 'app-screens'];
-export const SCREENS = ['start', 'dodaj', 'polka', 'ranking', 'statystyki', 'postepy', 'wrapped', 'admin'];
+export const SCREENS = ['start', 'dodaj', 'polka', 'ranking', 'statystyki', 'postepy', 'wrapped', 'ustawienia', 'admin'];
 /* ----------------- Ekrany (menu) ----------------- */
 // Ekran wynika z #hash w adresie, więc działa przycisk Wstecz.
 // Nieznany hash (np. #access_token po powrocie z logowania Google) = Start; nie nadpisujemy go,
@@ -21,6 +22,7 @@ export function currentScreen() {
 }
 
 let shownScreen = null;
+let beforeSettings = 'start';
 
 export function showScreen(name) {
   if (name === 'admin' && !state.isAdmin) name = 'start';
@@ -42,7 +44,13 @@ export function showScreen(name) {
   });
   onScreenShown(name);
   const entered = name !== shownScreen;
+  // Panel admina otwiera się z ustawień, więc powrót do niego zapętliłby przycisk
+  if (name === 'ustawienia' && entered && shownScreen && shownScreen !== 'admin') beforeSettings = shownScreen;
   shownScreen = name;
+  const settingsBtn = document.getElementById('settings-btn');
+  settingsBtn.classList.toggle('open', name === 'ustawienia');
+  settingsBtn.setAttribute('aria-label', name === 'ustawienia' ? 'Zamknij ustawienia' : 'Ustawienia');
+  settingsBtn.title = settingsBtn.getAttribute('aria-label');
   document.querySelectorAll('.nav-item').forEach(item => {
     const active = item.dataset.screen === name;
     item.classList.toggle('active', active);
@@ -63,6 +71,7 @@ export function showScreen(name) {
   if (name === 'polka' && entered) replayShelfOrbit();  // okręgi wyrastają przy każdym wejściu
   if (name === 'ranking') playRankingIntro();
   if (name === 'wrapped') renderWrapped();
+  if (name === 'ustawienia') renderSettings();
   if (name !== 'polka') closeBookModal();
 
   // Wyścig odpala się przy każdym wejściu na Statystyki (po wczytaniu danych)
@@ -88,8 +97,6 @@ export function setTheme(isDark) {
   document.documentElement.classList.toggle('dark-mode', isDark);
   // Pasek statusu telefonu w kolorze tła apki
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0f172a' : '#f8fafc');
-  const themeIcon = document.getElementById('theme-icon');
-  if (themeIcon) themeIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
   document.getElementById('theme-toggle')?.setAttribute('aria-checked', String(isDark));
   document.getElementById('theme-switch')?.classList.toggle('on', isDark);
   try {
@@ -98,18 +105,9 @@ export function setTheme(isDark) {
   refreshIcons();
 }
 
+// Przycisk w nagłówku: otwiera ustawienia, a na nich wraca do ekranu, z którego się przyszło
 export function toggleSettings() {
-  const menu = document.getElementById('settings-menu');
-  menu.hidden = !menu.hidden;
-  document.getElementById('settings-btn').setAttribute('aria-expanded', String(!menu.hidden));
-  if (!menu.hidden) menu.querySelector('.settings-item:not([hidden])')?.focus();
-}
-
-export function closeSettings() {
-  const menu = document.getElementById('settings-menu');
-  if (!menu || menu.hidden) return;
-  menu.hidden = true;
-  document.getElementById('settings-btn').setAttribute('aria-expanded', 'false');
+  goTo(currentScreen() === 'ustawienia' ? beforeSettings : 'ustawienia');
 }
 
 export function toggleTheme() {

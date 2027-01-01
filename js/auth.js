@@ -2,7 +2,7 @@ import { resetForm } from './form.js';
 import { disablePush } from './push.js';
 import { invalidateReads } from './data.js';
 import { closeBookModal, resetShelfCaches } from './shelf.js';
-import { AUTH_ONLY_SECTIONS, closeSettings } from './shell.js';
+import { AUTH_ONLY_SECTIONS, goTo } from './shell.js';
 import { state } from './state.js';
 import { supabaseClient } from './supabase.js';
 import { displayNameOf, friendlyError, setHeaderName } from './ui.js';
@@ -35,13 +35,14 @@ export function showLoginRejection() {
 }
 
 export async function handleLogout() {
-  closeSettings();
   // Po wylogowaniu to urządzenie nie powinno dostawać powiadomień dla tego konta
   await disablePush({ quiet: true });
   const { error } = await supabaseClient.auth.signOut();
   if (error) {
     alert('Błąd wylogowania: ' + friendlyError(error));
+    return;
   }
+  goTo('start');  // następne logowanie nie zaczyna się od ustawień
 }
 
 export function updateUI(user) {

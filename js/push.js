@@ -53,7 +53,7 @@ async function subscribeAndSave() {
   await savePushSubscription(sub);
 }
 
-// Pozycja „Powiadomienia” w menu ustawień: przełącznik albo podpowiedź, czemu się nie da
+// Pozycja „Powiadomienia” na ekranie ustawień: przełącznik albo podpowiedź, czemu się nie da
 export async function refreshNotifyCard() {
   const item = document.getElementById('notify-toggle');
   const hint = document.getElementById('notify-hint');

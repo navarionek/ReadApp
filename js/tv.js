@@ -4,7 +4,6 @@ import { groupByReader } from './data.js';
 import { daysSince } from './form.js';
 import { recordItems } from './insights.js';
 import { avatar } from './ranking.js';
-import { closeSettings } from './shell.js';
 import { coverEl } from './shelf.js';
 import { state } from './state.js';
 import { buildRaceSeries, compactNumber, formatDay, MONTHS_PL as MONTHS_SHORT, seriesColors, valueAt } from './stats.js';
@@ -54,7 +53,6 @@ async function saveToken(replace) {
 }
 
 export async function openTvLinkDialog() {
-  closeSettings();
   let token;
   try {
     token = (await ownToken()) || (await saveToken(false));

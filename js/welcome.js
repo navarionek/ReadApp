@@ -63,13 +63,18 @@ async function takenColors(name) {
   return (data || []).filter(p => p.color && p.display_name !== name).map(p => p.color);
 }
 
+// Kolory do wyboru bez tych, które mają już inni
+export async function freeColors(name) {
+  const taken = await takenColors(name).catch(() => []);
+  const free = CHOICES.filter(c => !taken.some(t => similar(c, t)));
+  return free.length >= 4 ? free : CHOICES;
+}
+
 // stake > 0: najpierw trzeba zaakceptować, że przegrani płacą zwycięzcy tyle złotych
 export async function openWelcome({ name, color, stake = 0, save, done }) {
   if (document.getElementById('welcome')) return;
-  const [taken] = await Promise.all([takenColors(name).catch(() => []), loadStyles()]);
+  const [choices] = await Promise.all([freeColors(name), loadStyles()]);
   if (document.getElementById('welcome')) return;
-  const free = CHOICES.filter(c => !taken.some(t => similar(c, t)));
-  const choices = free.length >= 4 ? free : CHOICES;
   const first = nameColor(name);
   let current = color || (choices.includes(first) ? first : choices[0]);
 

@@ -3,6 +3,7 @@ import { maybeShowDiscouragement } from './discourage.js';
 import { actionButton, loadReads } from './data.js';
 import { formatMultiplier, loadMultipliers } from './form.js';
 import { currentScreen, goTo, showScreen } from './shell.js';
+import { renderSettings } from './settings.js';
 import { state } from './state.js';
 import { supabaseClient } from './supabase.js';
 import { currentYear, el, friendlyError, icon, refreshIcons, setHeaderName, showToast } from './ui.js';
@@ -31,16 +32,19 @@ function showMyColor(color) {
     if (color) localStorage.setItem('myColor', color);
     else localStorage.removeItem('myColor');
   } catch { /* bez pamięci przeglądarki kolor pojawi się po wczytaniu profilu */ }
+  renderSettings();
 }
 
 // color = null wraca do koloru automatycznego z palety
 export async function saveMyColor(color) {
+  const before = document.getElementById('color-swatch').dataset.color || null;
+  showMyColor(color);
   const { error } = await supabaseClient.from('profiles').update({ color }).eq('id', state.currentUser.id);
   if (error) {
+    showMyColor(before);
     alert('Nie udało się zapisać koloru: ' + friendlyError(error));
     return;
   }
-  showMyColor(color);
   await loadReads();
 }
 
@@ -466,28 +470,12 @@ export async function handlePrizeSubmit(e) {
   }
 }
 
-export async function handleRename() {
-  const current = document.getElementById('display-name').textContent;
-  const input = prompt('Twoja nazwa w rankingu:', current);
-  if (input === null) return;
-
-  const displayName = input.trim();
-  if (!displayName || displayName.length > 50) {
-    alert('Nazwa musi mieć od 1 do 50 znaków.');
-    return;
-  }
-
-  const { error } = await supabaseClient
-    .from('profiles')
-    .update({ display_name: displayName })
-    .eq('id', state.currentUser.id);
-
-  if (error) {
-    alert('Nie udało się zmienić nazwy: ' + friendlyError(error));
-    return;
-  }
-  setHeaderName(displayName);
-  await loadReads();
+// Rzuca błąd, gdy zapis się nie uda (pokazuje go formularz w ustawieniach)
+export async function saveName(name) {
+  const { error } = await supabaseClient.from('profiles').update({ display_name: name }).eq('id', state.currentUser.id);
+  if (error) throw error;
+  setHeaderName(name);
+  loadReads();
 }
 
 /* ----------------- Podgląd jako inna osoba (admin) ----------------- */

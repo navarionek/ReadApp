@@ -1,0 +1,137 @@
+import { saveMyColor, saveName } from './admin.js';
+import { openColorPicker } from './colorpicker.js';
+import { fit, fitAll, nameColor } from './cover.js';
+import { currentScreen } from './shell.js';
+import { state } from './state.js';
+import { el, friendlyError, showToast } from './ui.js';
+import { freeColors } from './welcome.js';
+import { paletteOf } from './wrapped/palette.js';
+
+/* ----------------- Ekran ustawień ----------------- */
+// Góra to karta osoby: nick wielkimi literami na tle jej koloru. Kafle niżej biorą odcienie tego samego koloru
+// (motywy z palety Wrapped), a ich rysunki pokazują, co robi przełącznik (settings.css, po aria-checked).
+const $ = id => document.getElementById(id);
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const myName = () => $('display-name').textContent;
+const myColor = () => $('color-swatch').dataset.color || nameColor(myName());
+const still = () => calm || document.documentElement.classList.contains('eink');
+
+let choices = [];
+let choicesFor = null;  // dla kogo pobrane; zajęte kolory innych osób sprawdzamy raz na sesję
+
+function drawName(text) {
+  const words = text.trim().split(/\s+/).filter(Boolean).slice(0, 3);
+  $('set-name').classList.toggle('empty', !words.length);
+  $('set-name').replaceChildren(...(words.length ? words : ['pseudonim']).map(w => fit(w, { max: 0.42, maxVh: 0.2 })));
+  fitAll($('set-name'));
+}
+
+function paint(color) {
+  const { themes } = paletteOf(color);
+  const set = (node, theme) => Object.entries(theme).forEach(([k, v]) => node.style.setProperty(`--${k}`, v));
+  set($('set-hero'), themes.main);
+  document.querySelectorAll('.set-tile').forEach(tile => set(tile, themes[tile.dataset.theme] || {}));
+}
+
+function drawColors() {
+  const current = myColor().toLowerCase();
+  $('set-swatches').replaceChildren(...choices.map((color, i) => {
+    const radio = el('input', { type: 'radio', name: 'set-color', value: color, 'aria-label': `Kolor ${i + 1}` });
+    radio.checked = color === current;
+    radio.style.setProperty('--c', color);
+    radio.addEventListener('change', () => changeColor(color, radio));
+    return radio;
+  }));
+  $('color-btn').classList.toggle('on', !choices.includes(current));
+}
+
+// Nowy kolor rozlewa się kołem od klikniętego miejsca
+async function changeColor(color, from) {
+  if (color.toLowerCase() === myColor().toLowerCase()) return;
+  const hero = $('set-hero');
+  if (!still()) {
+    const box = hero.getBoundingClientRect();
+    const dot = from.getBoundingClientRect();
+    const at = `${dot.left + dot.width / 2 - box.left}px ${dot.top + dot.height / 2 - box.top}px`;
+    const wipe = el('span', { class: 'set-wipe', 'aria-hidden': 'true' });
+    wipe.style.background = color;
+    hero.prepend(wipe);
+    await wipe.animate([{ clipPath: `circle(0 at ${at})` }, { clipPath: `circle(${Math.hypot(box.width, box.height)}px at ${at})` }],
+      { duration: 480, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.catch(() => {});
+    wipe.remove();
+  }
+  saveMyColor(color);  // od razu pokazuje kolor (renderSettings), a przy błędzie zapisu wraca do poprzedniego
+}
+
+function editName(on) {
+  $('rename-form').hidden = !on;
+  $('rename-btn').hidden = on;
+  $('rename-error').hidden = true;
+  if (on) {
+    $('rename-input').value = myName();
+    $('rename-input').focus();
+    $('rename-input').select();
+  } else drawName(myName());
+}
+
+async function submitName(e) {
+  e.preventDefault();
+  const name = $('rename-input').value.trim();
+  const error = $('rename-error');
+  const button = $('rename-save');
+  error.hidden = true;
+  if (!name) {
+    error.textContent = 'Podaj pseudonim.';
+    error.hidden = false;
+    return;
+  }
+  button.disabled = true;
+  try {
+    if (name !== myName()) {
+      await saveName(name);
+      showToast('Pseudonim zmieniony.');
+    }
+    editName(false);
+    $('rename-btn').focus({ preventScroll: true });
+  } catch (err) {
+    error.textContent = 'Nie udało się zapisać. ' + friendlyError(err);
+    error.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// Wołane przy wejściu na ekran i po każdej zmianie nicku albo koloru; poza tym ekranem nic nie robi
+export async function renderSettings() {
+  if (currentScreen() !== 'ustawienia' || !state.currentUser || !myName()) return;
+  paint(myColor());
+  drawColors();
+  if ($('rename-form').hidden) drawName(myName());
+  const user = state.currentUser.id;
+  if (choicesFor !== user) {
+    choicesFor = user;
+    choices = await freeColors(myName());
+    drawColors();
+  }
+  await document.fonts.load('900 40px Anybody', 'Ażół2').catch(() => {});
+  fitAll($('set-name'));
+}
+
+export function initSettings() {
+  $('rename-btn').addEventListener('click', () => editName(true));
+  $('rename-cancel').addEventListener('click', () => { editName(false); $('rename-btn').focus({ preventScroll: true }); });
+  $('rename-form').addEventListener('submit', submitName);
+  $('rename-form').addEventListener('keydown', e => { if (e.key === 'Escape') $('rename-cancel').click(); });
+  $('rename-input').addEventListener('input', e => drawName(e.target.value));
+  // Własny wybierak koloru (systemowy na iPhonie się nie otwierał, na Androidzie dawał gotowe kolory)
+  $('color-btn').addEventListener('click', async () => {
+    const color = await openColorPicker(myColor());
+    if (color) changeColor(color, $('color-btn'));
+  });
+  let width = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === width) return;  // telefon chowa pasek adresu albo otwiera klawiaturę
+    width = window.innerWidth;
+    fitAll($('set-name'));
+  });
+}

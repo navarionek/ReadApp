@@ -1,6 +1,6 @@
-import { handleAllowedEmailAdd, handleMultiplierAdd, handlePrizeSubmit, handleRename, handleViewAs, loadPrizeIntoForm, loadProfile, saveMyColor, setViewAs, updatePrizeSum } from './admin.js';
+import { handleAllowedEmailAdd, handleMultiplierAdd, handlePrizeSubmit, handleViewAs, loadPrizeIntoForm, loadProfile, setViewAs, updatePrizeSum } from './admin.js';
 import { handleGoogleLogin, handleLogout, showLoginRejection, updateUI } from './auth.js';
-import { openColorPicker } from './colorpicker.js';
+import { initSettings } from './settings.js';
 import { playStartIntro, renderStartWall, syncStartWallToggle, toggleStartWall } from './coverwall.js';
 import { loadReads } from './data.js';
 import { syncCoverDither } from './dither.js';
@@ -11,7 +11,7 @@ import { initPageKeys } from './pagekeys.js';
 import { handleFinishPick, handleQueuePick, loadMultipliers, resetForm, setEntryMode, setFormStep, todayInputValue } from './form.js';
 import { handleNotifyToggle, syncPushSubscription } from './push.js';
 import { closeBookModal, loadShelf, openPastEditor } from './shelf.js';
-import { closeSettings, currentScreen, goTo, setTheme, showScreen, toggleSettings, toggleTheme } from './shell.js';
+import { currentScreen, goTo, setTheme, showScreen, toggleSettings, toggleTheme } from './shell.js';
 import { state } from './state.js';
 import { playRace } from './stats.js';
 import { supabaseClient } from './supabase.js';
@@ -37,31 +37,12 @@ window.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('google-login-btn').addEventListener('click', handleGoogleLogin);
   document.getElementById('logout-btn').addEventListener('click', handleLogout);
-  document.getElementById('theme-toggle').addEventListener('click', toggleTheme);  // menu zostaje otwarte, widać przełącznik
-  document.getElementById('rename-btn').addEventListener('click', () => {
-    closeSettings();
-    handleRename();
-  });
-  // Własny wybierak koloru (systemowy na iPhonie się nie otwierał, na Androidzie dawał gotowe kolory)
-  document.getElementById('color-btn').addEventListener('click', async () => {
-    closeSettings();
-    const color = await openColorPicker(document.getElementById('color-swatch').dataset.color);
-    if (color) saveMyColor(color);
-  });
+  document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+  initSettings();
   document.getElementById('bulk-btn').addEventListener('click', openBulkDialog);
   document.getElementById('tv-link-btn').addEventListener('click', openTvLinkDialog);
-  document.getElementById('settings-admin').addEventListener('click', () => {
-    closeSettings();
-    goTo('admin');
-  });
-  document.getElementById('settings-btn').addEventListener('click', e => {
-    e.stopPropagation();
-    toggleSettings();
-  });
-  // Kliknięcie poza menu je zamyka
-  document.addEventListener('click', e => {
-    if (!e.target.closest('.settings-wrap')) closeSettings();
-  });
+  document.getElementById('settings-admin').addEventListener('click', () => goTo('admin'));
+  document.getElementById('settings-btn').addEventListener('click', toggleSettings);
   document.querySelectorAll('.type-card').forEach(btn => btn.addEventListener('click', () => {
     if (btn.dataset.mode === 'past') {
       openPastEditor();  // własny ekran edytora, formularz zostaje na wyborze rodzaju
@@ -85,7 +66,6 @@ window.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     closeBookModal();
-    closeSettings();
   });
   document.getElementById('started-date').value = todayInputValue();
   document.getElementById('started-date').max = todayInputValue();
@@ -104,10 +84,10 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('allowed-email-form').addEventListener('submit', handleAllowedEmailAdd);
   showLoginRejection();
   document.getElementById('race-play').addEventListener('click', playRace);
-  document.getElementById('notify-toggle').addEventListener('click', handleNotifyToggle);  // menu zostaje otwarte, widać przełącznik
-  document.getElementById('cover-bg-toggle').addEventListener('click', toggleStartWall);  // jw.
+  document.getElementById('notify-toggle').addEventListener('click', handleNotifyToggle);
+  document.getElementById('cover-bg-toggle').addEventListener('click', toggleStartWall);
   syncStartWallToggle();
-  document.getElementById('eink-toggle').addEventListener('click', () => toggleEink(() => {  // jw.
+  document.getElementById('eink-toggle').addEventListener('click', () => toggleEink(() => {
     renderStartWall();
     syncCoverDither();
   }));
