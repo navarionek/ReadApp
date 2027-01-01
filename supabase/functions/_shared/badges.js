@@ -10,7 +10,7 @@ export const BADGE_INFO = [
   { id: 'brick', name: 'Cegła', desc: 'Książka mająca co najmniej 500 stron' },
   { id: 'gigabrick', name: 'GIGA cegła', desc: 'Książka mająca co najmniej 800 stron' },
   { id: 'bonus', name: 'Bonusmaxxxing', desc: '3 książki z mnożnikiem powyżej 1x' },
-  { id: 'double', name: 'Podwójny bonus', desc: 'Książka z mnożnikiem 2,25x (dwa mnożniki naraz)' },
+  { id: 'double', name: 'Podwójny bonus', desc: 'Książka z dwoma mnożnikami naraz: „Angielski” i „Naukowa”' },
   { id: 'streak', name: 'Regularność', desc: 'Wpisy w 3 kolejnych miesiącach' },
   { id: 'leader', name: 'Korona', desc: 'Aktualnie 1. miejsce w rankingu' },
   { id: 'dominator', name: 'Dominator', desc: '1. miejsce z przewagą co najmniej 500 punktów' },
@@ -24,6 +24,6 @@ export const BADGE_INFO = [
   { id: 'scientist', name: 'Naukowiec', desc: '5 książek z mnożnikiem „Naukowa”' },
   { id: 'loyal', name: 'Wierny fan', desc: '2 książki tego samego autora' },
   { id: 'classic', name: 'Klasyka', desc: 'Książka wydana przed 1950 rokiem' },
-  { id: 'nonstop', name: 'Bez przerw', desc: 'Wpis w każdym miesiącu od stycznia (co najmniej 4 pełne miesiące)' },
+  { id: 'nonstop', name: 'Bez przerw', desc: 'Wpis w każdym miesiącu roku, od stycznia do grudnia' },
   { id: 'giant', name: 'Gigant', desc: 'Najdłuższa skończona książka w całej grupie w tym roku' },
 ];

@@ -100,7 +100,7 @@ function ringTargets(books, seed) {
     return {
       ...base,
       len: 50 + 280 * Math.min(1, (book.pages || 0) / maxPages),
-      width: 2.2 + (mult > 1 ? 1.6 : 0) + (mult >= 2.25 ? 1 : 0),
+      width: 2.2 + (mult > 1 ? 1.6 : 0) + (mult > 1 && (book.multiplier_labels || []).length > 1 ? 1 : 0),
       arc: 1,
       kind: book.unfinished || book.rating === -1 ? 'dim' : book.rating === 1 ? 'hot' : 'mid',
       empty: false,

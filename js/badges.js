@@ -34,14 +34,14 @@ const DEFINITIONS = [
   { id: 'scientist', icon: 'flask-conical', test: s => s.science >= 5 },
   { id: 'loyal', icon: 'pen-line', test: s => s.sameAuthor >= 2 },
   { id: 'classic', icon: 'scroll-text', test: s => s.classic >= 1 },
-  { id: 'nonstop', icon: 'calendar-range', test: s => s.fromJanuary },
+  { id: 'nonstop', icon: 'calendar-range', test: s => s.months === 12 },
   { id: 'giant', icon: 'mountain', test: s => s.giant },
 ];
 
 const INFO = new Map(BADGE_INFO.map(b => [b.id, b]));
 export const BADGES = DEFINITIONS.map(d => ({ ...INFO.get(d.id), ...d }));
 
-const hasLabel =(book, label) => (book.multiplier_labels || []).some(l => l.toLowerCase() === label);
+const hasLabel = (book, label) => (book.multiplier_labels || []).some(l => l.toLowerCase() === label);
 
 export function badgeStats(reader, rank, ranked = []) {
   const books = reader.books;
@@ -64,10 +64,6 @@ export function badgeStats(reader, rank, ranked = []) {
       .forEach(a => authorCounts.set(a, (authorCounts.get(a) || 0) + 1));
   });
 
-  // Pełne miesiące od stycznia do ostatniego zakończonego: w każdym musi być wpis (min. 4, czyli styczeń–kwiecień)
-  const lastFullMonth = new Date().getMonth() - 1;
-  const fromJanuary = lastFullMonth >= 3 && Array.from({ length: lastFullMonth + 1 }, (_, m) => m).every(m => months.has(m));
-
   // Najdłuższa skończona książka: ściśle dłuższa niż każda u pozostałych (przy remisie nikt nie dostaje)
   const longestFinished = r => r.books.reduce((max, b) => (b.unfinished ? max : Math.max(max, b.pages)), 0);
   const othersLongest = Math.max(0, ...ranked.filter(r => r.key !== reader.key).map(longestFinished));
@@ -78,7 +74,8 @@ export function badgeStats(reader, rank, ranked = []) {
     pages: books.reduce((sum, b) => sum + b.pages, 0),
     longest: books.reduce((max, b) => Math.max(max, b.pages), 0),
     bonus: books.filter(b => Number(b.multiplier) > 1).length,
-    doubleBonus: books.filter(b => Number(b.multiplier) >= 2.25 - 1e-9).length,
+    // Po nazwach, nie po wartości: mnożniki zmieniają się w panelu admina (2026: 1,5, 2027: 1,2)
+    doubleBonus: books.filter(b => hasLabel(b, 'angielski') && hasLabel(b, 'naukowa')).length,
     monthStreak,
     rank,
     lead: rank === 1 && ranked.length > 1 ? reader.points - ranked[1].points : 0,
@@ -93,7 +90,7 @@ export function badgeStats(reader, rank, ranked = []) {
     science: books.filter(b => hasLabel(b, 'naukowa')).length,
     sameAuthor: Math.max(0, ...authorCounts.values()),
     classic: books.filter(b => b.published_year != null && b.published_year < 1950).length,
-    fromJanuary,
+    months: months.size,
     giant,
   };
 }
