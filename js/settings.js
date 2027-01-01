@@ -69,14 +69,18 @@ async function changeColor(color, from) {
   saveMyColor(color);  // od razu pokazuje kolor (renderSettings), a przy błędzie zapisu wraca do poprzedniego
 }
 
-function editName(on) {
+// Ołówek otwiera edycję pseudonimu i koloru. Kolor maluje się od razu, a „Anuluj” wraca do tego sprzed edycji.
+let colorBefore = null;
+
+function edit(on) {
   $('rename-form').hidden = !on;
   $('rename-btn').hidden = on;
   $('rename-error').hidden = true;
   if (on) {
+    colorBefore = $('color-swatch').dataset.color || null;
     $('rename-input').value = myName();
-    $('rename-input').focus();
-    $('rename-input').select();
+    // Na telefonie bez fokusu: klawiatura zasłoniłaby kolory
+    if (window.matchMedia('(hover: hover)').matches) $('rename-input').focus({ preventScroll: true });
   } else drawName(myName());
 }
 
@@ -97,7 +101,7 @@ async function submitName(e) {
       await saveName(name);
       showToast('Pseudonim zmieniony.');
     }
-    editName(false);
+    edit(false);
     $('rename-btn').focus({ preventScroll: true });
   } catch (err) {
     error.textContent = 'Nie udało się zapisać. ' + friendlyError(err);
@@ -126,10 +130,14 @@ export async function renderSettings() {
 }
 
 export function initSettings() {
-  $('rename-btn').addEventListener('click', () => editName(true));
-  $('rename-cancel').addEventListener('click', () => { editName(false); $('rename-btn').focus({ preventScroll: true }); });
+  $('rename-btn').addEventListener('click', () => edit(true));
+  $('rename-cancel').addEventListener('click', () => {
+    edit(false);
+    if (($('color-swatch').dataset.color || null) !== colorBefore) saveMyColor(colorBefore);
+    $('rename-btn').focus({ preventScroll: true });
+  });
   $('rename-form').addEventListener('submit', submitName);
-  $('rename-form').addEventListener('keydown', e => { if (e.key === 'Escape') $('rename-cancel').click(); });
+  $('rename-form').addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('.color-modal')) $('rename-cancel').click(); });
   $('rename-input').addEventListener('input', e => drawName(e.target.value));
   // Własny wybierak koloru (systemowy na iPhonie się nie otwierał, na Androidzie dawał gotowe kolory)
   $('color-btn').addEventListener('click', async () => {

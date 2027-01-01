@@ -37,10 +37,10 @@
 .set-pill-line { border-color: currentColor; background: none; color: inherit; }
 
 .set-rename { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.9rem; }
-.set-rename input { flex: 1 1 14rem; min-width: 0; height: 2.9rem; padding: 0 1rem; border: 2px solid var(--ink); border-radius: 0.75rem; background: #fff; color: #15110e; font: inherit; font-size: 1.125rem; font-weight: 600; }
+.set-rename > input { flex: 1 1 14rem; min-width: 0; height: 2.9rem; padding: 0 1rem; border: 2px solid var(--ink); border-radius: 0.75rem; background: #fff; color: #15110e; font: inherit; font-size: 1.125rem; font-weight: 600; }
 .set-error { flex-basis: 100%; padding: 0.5rem 0.8rem; border-radius: 0.5rem; background: #fde3dc; color: #a11212; }
 
-.set-colors { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; margin-top: 1rem; border: 0; }
+.set-colors { display: flex; flex-wrap: wrap; gap: 0.5rem; flex-basis: 100%; min-width: 0; margin: 0.25rem 0; border: 0; }
 .set-swatches { display: contents; }
 .set-swatches input, .set-other { width: 2.5rem; height: 2.5rem; margin: 0; border: 3px solid var(--paper); border-radius: 50%; cursor: pointer; transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1); }
 .set-swatches input { appearance: none; -webkit-appearance: none; background: var(--c); }
