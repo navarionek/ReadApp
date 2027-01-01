@@ -6442,13 +6442,21 @@ body:has(#app-screens:not([hidden]) > .screen[data-screen="start"]:not([hidden])
   display: block;
 }
 
+.cover-bg {
+  --wall-veil: color-mix(in srgb, color-mix(in srgb, var(--bg-body) 70%, #15110e) 66%, transparent);
+}
+
+.dark-mode .cover-bg {
+  --wall-veil: color-mix(in srgb, var(--bg-body) 78%, transparent);
+}
+
 .cover-bg::after {
   content: "";
   position: absolute;
   inset: 0;
   background:
     linear-gradient(var(--bg-body) 0%, transparent 30%, transparent 70%, var(--bg-body) 100%),
-    color-mix(in srgb, var(--bg-body) 68%, transparent);
+    var(--wall-veil);
 }
 
 /* Bez filter na okładkach: kilkaset przefiltrowanych kafelków to kilkaset osobnych warstw.
