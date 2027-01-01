@@ -1,16 +1,16 @@
-import { goalJokeThisOpen, isKrystian } from './discourage.js';
 import { loadPrize, viewerId } from './admin.js';
 import { loadStoredBadges, renderBadgesCard, syncMyBadges } from './badges.js';
 import { renderStartWall } from './coverwall.js';
 import { avatar, renderRankingViz } from './ranking.js';
 import { applyFinishDefault, daysSince, formatMultiplier, myReadingNow, selectFinishing, updateFormUI } from './form.js';
 import { bookPoints } from '../supabase/functions/_shared/logic.js';
+import { renderGoal } from './goal.js';
 import { ratingControl, renderBookRanking } from './ratings.js';
 import { coverEl, openBookModal, openReadingModal, readingCoverOf } from './shelf.js';
 import { state } from './state.js';
 import { formatDay, renderStats, seriesColors } from './stats.js';
 import { supabaseClient } from './supabase.js';
-import { currentYear, DAY_MS, el, friendlyError, icon, refreshIcons } from './ui.js';
+import { currentYear, el, friendlyError, icon, refreshIcons } from './ui.js';
 
 /* ----------------- Data loading ----------------- */
 
@@ -153,96 +153,6 @@ export async function handleDropReading(item) {
   }
   await loadReads();
   return true;
-}
-
-/* ----------------- Plan na 1. miejsce ----------------- */
-// Liczba po polsku: małe z jednym miejscem po przecinku, większe zaokrąglone
-export function formatRate(n) {
-  return n < 10 ? n.toFixed(1).replace('.', ',') : String(Math.round(n));
-}
-
-// Tempo każdego = punkty od 1 stycznia / dni od 1 stycznia (najmniej 14). Zakładamy, że rywale utrzymają tempo
-// do końca roku, i liczymy, ile dziennie trzeba czytać, żeby skończyć rok przed najlepszym z nich.
-// Para etykieta + wartość w jednym <div> (dozwolone w <dl>), żeby zajmowała jedną komórkę siatki
-export function goalFact(label, value) {
-  return [el('div', { class: 'goal-fact' }, [el('dt', { text: label }), el('dd', { text: value })])];
-}
-
-// Żart: co 6. otwarcie aplikacji Krystian czyta w tej karcie, że nic nie musi czytać
-function applyGoalJoke(readers) {
-  const me = readers.find(r => r.key === viewerId());
-  const name = me?.name ?? document.getElementById('display-name').textContent;
-  if (!goalJokeThisOpen || !isKrystian(name)) return;
-  document.getElementById('goal-number').textContent = '';
-  document.getElementById('goal-unit').textContent = 'Nic nie musisz czytać';
-  document.getElementById('goal-sub').textContent = 'Masz wystarczająco stron.';
-}
-
-export function renderGoal(readers) {
-  renderGoalCore(readers);
-  applyGoalJoke(readers);
-}
-
-function renderGoalCore(readers) {
-  const card = document.getElementById('goal-card');
-  if (!state.currentUser) {
-    card.hidden = true;
-    return;
-  }
-
-  const now = new Date();
-  const year = now.getFullYear();
-  // Na początku stycznia tempo liczymy jak z 2 tygodni: inaczej jedna książka z 1 stycznia, czytana jeszcze
-  // w grudniu, dawałaby rywalowi prognozę rzędu setek tysięcy punktów
-  const daysElapsed = Math.max(14, (now - new Date(year, 0, 1)) / DAY_MS);
-  const daysLeft = Math.max(1, (new Date(year + 1, 0, 1) - now) / DAY_MS);
-
-  const me = readers.find(r => r.key === viewerId());
-  const myPoints = me ? me.points : 0;
-  const myPace = myPoints / daysElapsed;
-  const others = readers.filter(r => r.key !== viewerId());
-
-  const number = document.getElementById('goal-number');
-  const unit = document.getElementById('goal-unit');
-  const sub = document.getElementById('goal-sub');
-  const facts = document.getElementById('goal-facts');
-  card.hidden = false;
-
-  if (!others.length) {
-    number.textContent = '';
-    unit.textContent = 'Na razie nie masz rywali w tym roku.';
-    sub.textContent = '';
-    facts.replaceChildren(...goalFact('Twoje tempo', `${formatRate(myPace)} str./dzień`));
-    return;
-  }
-
-  const pace = r => r.points / daysElapsed;
-  const projected = r => r.points + pace(r) * daysLeft;
-  const rival = others.reduce((best, r) => (projected(r) > projected(best) ? r : best));
-  const rivalFinal = projected(rival);
-  const leaderNow = others.reduce((best, r) => (r.points > best.points ? r : best));
-  const neededPerDay = (rivalFinal - myPoints + 1) / daysLeft;
-
-  if (neededPerDay <= 0) {
-    number.textContent = '';
-    unit.textContent = 'Wygrywasz, nawet jeśli już nic nie przeczytasz';
-    sub.textContent = 'przy obecnym tempie rywali';
-  } else {
-    const perDay = Math.ceil(neededPerDay);
-    number.textContent = String(perDay);
-    unit.textContent = 'stron dziennie';
-    sub.textContent = `czyli ok. ${perDay * 7} tygodniowo do końca roku`;
-  }
-
-  const gapNow = leaderNow.points - myPoints;
-  facts.replaceChildren(
-    ...(gapNow >= 0
-      ? goalFact('Do 1. miejsca', `${gapNow + 1} pkt`)
-      : goalFact('Prowadzisz o', `${-gapNow} pkt`)),
-    ...goalFact('Twoje tempo', `${formatRate(myPace)} str./dzień`),
-    ...goalFact(`Rywal: ${rival.name.split(' ')[0]}`, `${formatRate(pace(rival))} str./dzień`),
-    ...goalFact('Prognoza rywala', `${Math.round(rivalFinal)} pkt`),
-  );
 }
 
 export function renderLeaderboard(readers) {

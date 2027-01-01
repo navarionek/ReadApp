@@ -232,19 +232,11 @@
           <div id="reading-now-list" class="reading-now-list"></div>
         </div>
 
-        <!-- Ile trzeba czytać, żeby wygrać -->
+        <!-- Ile brakuje do 1. miejsca: półka albo wykres, na zmianę co otwarcie (js/goal.js) -->
         <div id="goal-card" class="goal-card t-ink" hidden>
-          <span class="goal-target" aria-hidden="true"><b></b><b></b><b></b></span>
-          <div class="card-header">
-            <i data-lucide="target" class="card-icon"></i>
-            <h2>Plan na 1. miejsce w <span class="current-year"></span></h2>
-          </div>
-          <div id="goal-main" class="goal-main">
-            <span id="goal-number" class="goal-number"></span>
-            <span id="goal-unit" class="goal-unit"></span>
-          </div>
-          <span id="goal-sub" class="goal-sub"></span>
-          <dl id="goal-facts" class="goal-facts"></dl>
+          <h2 id="goal-title"></h2>
+          <p id="goal-sub" class="goal-sub"></p>
+          <div id="goal-body"></div>
         </div>
 
         <!-- Odznaki (liczone z wpisów bieżącego roku) -->

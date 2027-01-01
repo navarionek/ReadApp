@@ -507,65 +507,148 @@ th {
   height: 1rem;
 }
 
-/* Plan na 1. miejsce: duża liczba stron dziennie + krótkie fakty pod spodem */
+/* Ile brakuje do 1. miejsca (js/goal.js). Zmienne --a, --b i --fg daje look.css; na e-ink zostają zapasowe */
 .goal-card {
-  flex-direction: column;
-  gap: 0.5rem;
+  display: block;
 }
 
-.goal-main {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.25rem;
-}
-
-.goal-number {
-  font-size: 3rem;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--primary);
-}
-
-.goal-number:empty {
-  display: none;
-}
-
-.goal-unit {
-  font-size: 1.125rem;
-  font-weight: 700;
+.goal-card em {
+  font-style: normal;
+  color: var(--a, var(--primary));
 }
 
 .goal-sub {
-  font-size: 0.875rem;
+  margin: 0.3rem 0 0;
+  font-size: 0.9375rem;
   color: var(--text-muted);
+  text-wrap: balance;
 }
 
-.goal-sub:empty {
-  display: none;
+.goal-shelf {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  margin-top: 1rem;
+  border-bottom: 5px solid color-mix(in srgb, var(--fg, currentColor) 28%, transparent);
 }
 
-.goal-facts {
+.goal-shelf b {
+  flex: 1;
+  min-width: 0;
+  max-width: 2.25rem;
+  border-radius: 3px 3px 0 0;
+  background: var(--a, currentColor);
+}
+
+.goal-shelf b:nth-child(3n) {
+  background: var(--b, currentColor);
+}
+
+.goal-shelf b:nth-child(4n + 1) {
+  background: color-mix(in srgb, var(--a, currentColor) 65%, var(--bg, #fff));
+}
+
+.goal-shelf .goal-gap.goal-gap {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 1rem;
-  margin-top: 0.5rem;
-  padding-top: 0.875rem;
-  border-top: 1px solid var(--border);
+  flex: 1.5;
+  place-items: center;
+  height: 76px;
+  border: 2px dashed currentColor;
+  border-bottom: 0;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 800;
 }
 
-.goal-facts dt {
-  font-size: 0.75rem;
-  color: var(--text-muted);
+.goal-chart {
+  display: block;
+  width: 100%;
+  max-width: 27rem;  /* na komputerze karta bywa na całą szerokość */
+  margin-top: 0.75rem;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.goal-chart text {
+  fill: currentColor;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.goal-axis {
+  stroke: currentColor;
+  opacity: 0.25;
+}
+
+.goal-line {
+  stroke: currentColor;
+  stroke-width: 2;
+  opacity: 0.75;
+}
+
+.goal-line.goal-me {
+  stroke: var(--a, currentColor);
+  stroke-width: 3.5;
+  opacity: 1;
+}
+
+.goal-next {
+  stroke-dasharray: 2 7;
+}
+
+.goal-me-dot,
+.goal-turn {
+  fill: var(--a, currentColor);
+  stroke: var(--bg, #fff);
+  stroke-width: 2;
+}
+
+.goal-turn {
+  fill: var(--pop, #fff);
+  stroke-width: 3;
+}
+
+.goal-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.4rem;
+  font-size: 0.9375rem;
+}
+
+.goal-key {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.goal-key::before {
+  content: '';
+  flex: none;
+  width: 1.1rem;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.75;
+}
+
+.goal-key.goal-me::before {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--a, currentColor);
+  opacity: 1;
+}
+
+.goal-key span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.goal-facts dd {
-  font-size: 1rem;
-  font-weight: 700;
+.goal-key b {
+  white-space: nowrap;
 }
 
 /* Edycja wpisów */
@@ -4836,15 +4919,6 @@ img.rank-avatar {
   .discourage-card { animation: none; }
 }
 
-/* „Plan na 1. miejsce” ma ten sam nagłówek i wcięcie co pozostałe karty */
-.goal-card {
-  padding: 1.5rem;
-}
-
-.goal-card .card-header {
-  margin-bottom: 0.5rem;
-}
-
 /* ----------------- Statystyki: tempo, rekordy, rozkład długości ----------------- */
 .insight-item {
   display: grid;
@@ -7236,38 +7310,27 @@ body.be-lock {
   width: 3.5rem;
 }
 
-/* Plan na 1. miejsce */
-:root.eink .goal-number {
-  font-family: var(--eink-serif);
-  font-size: 5rem;
-  font-weight: 700;
-  line-height: 1;
-  color: #000;
-}
-
-:root.eink .goal-unit {
-  font-family: var(--eink-serif);
-  font-size: 1.375rem;
-  font-style: italic;
-  color: #000;
-}
-
-:root.eink .goal-sub,
-:root.eink .goal-facts dt {
+/* Droga do 1. miejsca: same kreski i czerń */
+:root.eink .goal-sub {
   font-size: 1rem;
   color: #000;
 }
 
-:root.eink .goal-facts {
-  align-self: stretch;
-  border-top: 2px solid #000;
+:root.eink .goal-shelf b:not(.goal-gap) {
+  background: #000;
 }
 
-:root.eink .goal-facts dd {
-  font-family: var(--eink-serif);
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #000;
+:root.eink .goal-shelf {
+  border-color: #000;
+}
+
+:root.eink .goal-turn {
+  fill: #fff;
+  stroke: #000;
+}
+
+:root.eink :is(.goal-axis, .goal-line, .goal-chart text) {
+  opacity: 1;
 }
 
 /* Odznaki: zdobyte pełne, niezdobyte przerywaną kreską (przezroczystość na e-ink znika) */
@@ -7919,11 +7982,6 @@ body.be-lock {
 }
 
 /* Poprawki po przeglądzie ekranów */
-:root.eink .goal-card .card-header {
-  align-self: stretch;
-  width: 100%;
-}
-
 :root.eink label .hint,
 :root.eink label .hint-inline {
   font-weight: 500;
@@ -8228,12 +8286,11 @@ body.be-lock {
 }
 
 /* Opakowania wielkich liczb z look.css nic tu nie zmieniają */
-:root.eink :is(.stat-info, .goal-main) .fit {
+:root.eink .stat-info .fit {
   display: contents;
 }
 
-/* Nowe logo z liter Anybody i tarczę na planie włącza look.css; czytnik ma napis odręczny */
-:root.eink .goal-target,
+/* Nowe logo z liter Anybody włącza look.css; czytnik ma napis odręczny */
 .wordmark {
   display: none;
 }
