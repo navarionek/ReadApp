@@ -1,4 +1,4 @@
-import { fit, fitAll, h, hash, nameColor } from '../js/cover.js';
+import { fit, fitAll, h, nameColor } from '../js/cover.js';
 import { calm, Fx } from './fx.js';
 import { paletteOf } from '../js/wrapped/palette.js';
 
@@ -6,7 +6,6 @@ import { paletteOf } from '../js/wrapped/palette.js';
 // Książka z imieniem na okładce: po stuknięciu otwiera się, kartki lecą, a kamera wpada w ostatnią stronę,
 // która jest już tłem zaproszenia. Dane (imię, kto zaprasza, sumy ekipy) daje funkcja get_invite w bazie.
 // Kolor wychodzi z imienia, więc każda osoba dostaje inne zaproszenie.
-const BOOK_PAGES = 300;  // przyjęta grubość książki na suwaku
 const SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js';
 
 // ?podglad: admin widzi stronę tak jak nowa osoba (także zalogowany), a przycisk prowadzi do podglądu powitania.
@@ -15,7 +14,7 @@ const preview = new URLSearchParams(window.location.search).has('podglad');
 const SAMPLE = {
   name: 'Ania', year: new Date().getFullYear(), from: 'Kuba', email: 'a•••a@gmail.com', books: 40, pages: 12000, people: 4,
   stake: 200, players: 3, accepted: false,
-  multipliers: [{ label: 'Angielski', value: 1.2 }, { label: 'Obrazkowa', value: 0.5 }],
+  multipliers: [{ label: 'Angielski', value: 1.2 }, { label: 'Naukowa', value: 1.2 }, { label: 'Obrazkowa', value: 0.5 }],
 };
 
 const $ = id => document.getElementById(id);
@@ -87,7 +86,7 @@ function renderPrize(invite) {
   $('prize').hidden = false;
   // Z nową osobą gra players + 1 osób, więc zwycięzcy płaci dokładnie players
   const pool = stake * Math.max(1, players);
-  $('prize-title').replaceChildren(fit('gramy o', { max: 0.2, maxVh: 0.16 }), ' ', fit(`${num(pool)} zł`, { max: 0.4, maxVh: 0.3 }));
+  $('prize-title').replaceChildren(fit('gramy o', { max: 0.2, maxVh: 0.12 }), ' ', fit(`${num(pool)} zł`, { max: 0.4, maxVh: 0.22 }));
   letters($('prize-title'));
   const notes = Array.from({ length: Math.max(1, players) }, (_, i) => {
     const note = h('span', 'note-pln', h('b', '', num(stake)), ' zł');
@@ -158,7 +157,7 @@ function renderCta(box, invite) {
     }
     const join = h('button', 'login', 'Najpierw zaakceptuj nagrodę');
     join.type = 'button';
-    join.addEventListener('click', () => $('prize-accept').scrollIntoView({ block: 'end', behavior: calm ? 'auto' : 'smooth' }));
+    join.addEventListener('click', () => $('prize').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }));
     box.replaceChildren(join);
     return;
   }
@@ -197,8 +196,13 @@ function setTheme(node, theme, side = theme.a) {
   Object.entries({ ...theme, x: side }).forEach(([k, v]) => node.style.setProperty(`--${k}`, v));
 }
 
-function band(theme, title, text, extra = '', side) {
-  const node = h('section', 'band', h('h2', '', fit(title, { max: 0.22, maxVh: 0.34 })), extra, h('p', 'lead', text));
+// lines: linie nagłówka; na telefonie każda osobno (wypełniają ekran), na szerokim ekranie razem, chyba że split
+function band(theme, lines, text, extra = '', side, split = false) {
+  const rows = split || window.matchMedia('(max-width: 640px)').matches ? lines : [lines.join(' ')];
+  const title = h('h2', '', ...rows.flatMap(line => [fit(line, { max: 0.4, maxVh: rows.length > 1 ? 0.2 : 0.34 }), ' ']));
+  const rays = h('span', 'rays');
+  rays.setAttribute('aria-hidden', 'true');
+  const node = h('section', 'band', rays, title, extra, h('p', 'lead', text));
   setTheme(node, theme, side);
   return node;
 }
@@ -263,57 +267,6 @@ function buildRing(words) {
   }));
 }
 
-function renderPlan(invite, palette) {
-  const now = new Date();
-  const start = new Date(invite.year, 0, 1);
-  const end = new Date(invite.year + 1, 0, 1);
-  // W trakcie roku liczymy od dziś, bo tyle dni naprawdę zostało
-  const days = Math.max(1, Math.round((end - Math.max(start, now)) / 86400000));
-  const pace = $('pace');
-  const most = Math.max(1, Math.floor((Number(pace.max) * days) / BOOK_PAGES));
-  const narrow = window.matchMedia('(max-width: 640px)').matches;
-  const perRow = Math.max(8, Math.ceil(most / (narrow ? 4 : 2)));
-
-  const spines = Array.from({ length: most }, (_, i) => {
-    const seed = hash(`${invite.name}${i}`);
-    const [bg, mark] = palette.covers[seed % palette.covers.length];
-    const spine = h('span', 'spine');
-    spine.style.cssText = `--s:${bg};--m:${mark};--h:${62 + ((seed >>> 5) % 38)}%;--w:${8 + ((seed >>> 11) % 7)};--d:${(i % perRow) * 9}ms`;
-    return spine;
-  });
-  const rows = [];
-  for (let i = 0; i < most; i += perRow) {
-    const row = h('div', 'shelf-row', ...spines.slice(i, i + perRow));
-    rows.push(row);
-  }
-  // Niepełna ostatnia półka: puste miejsce zamiast rozciągniętych grzbietów
-  const missing = rows.length * perRow - most;
-  if (missing > 0) {
-    const gap = h('span', 'shelf-gap');
-    gap.style.flexGrow = missing * 11;
-    rows.at(-1).append(gap);
-  }
-  $('shelf').replaceChildren(...rows);
-
-  const title = fit('', { max: 0.24, maxVh: 0.24 });
-  $('plan-title').replaceChildren(title);
-  let shown = false;
-  const update = () => {
-    const perDay = Number(pace.value);
-    const pages = perDay * days;
-    const books = Math.floor(pages / BOOK_PAGES);
-    $('pace-out').textContent = `${perDay} ${pl(perDay, 'strona', 'strony', 'stron')} dziennie`;
-    title.firstChild.textContent = `${books} ${pl(books, 'książka', 'książki', 'książek')}`;
-    fitAll($('plan-title'));
-    pace.style.setProperty('--fill', `${((perDay - pace.min) / (pace.max - pace.min)) * 100}%`);
-    spines.forEach((s, i) => s.classList.toggle('on', shown && i < books));
-    $('plan-note').textContent = `Tyle wyjdzie do sylwestra ${invite.year}, przy ${BOOK_PAGES} stronach na książkę. To ${num(pages)} ${pl(pages, 'punkt', 'punkty', 'punktów')} w rankingu.`;
-  };
-  pace.addEventListener('input', update);
-  update();
-  return () => { shown = true; update(); };
-}
-
 function render(invite) {
   const palette = paletteOf(nameColor(invite.name));
   const t = { ...palette.themes, gold: { bg: GOLD, fg: palette.colors.ink, a: palette.colors.mid, b: palette.colors.deep, c: palette.colors.paper } };
@@ -339,17 +292,17 @@ function render(invite) {
     fit(`w ${invite.year}`, { max: 0.34, maxVh: 0.2 }),
   );
   $('hero-lead').textContent = `${from ? `${from} zaprasza Cię do Czytanka` : 'To zaproszenie do Czytanka'}, prywatnej ligi czytania dla znajomych. Czytasz, co chcesz, a każda strona daje punkty.`;
-  const showShelf = renderPlan(invite, palette);
 
-  const bands = [band(t.ink, 'strona = punkt', 'Kończysz książkę, wpisujesz tytuł i dostajesz tyle punktów, ile miała stron.', '', t.ink.b)];
+  const bands = [band(t.ink, ['strona', '= punkt'], 'Kończysz książkę, wpisujesz tytuł i dostajesz tyle punktów, ile miała stron.', '', t.ink.b)];
   const multipliers = (invite.multipliers || []).filter(m => Number(m.value) !== 1);
-  const best = multipliers.reduce((a, m) => (!a || Number(m.value) > Number(a.value) ? m : a), null);
-  if (best && Number(best.value) > 1) {
-    bands.push(band(t.light, `${best.label} ×${dec(best.value)}`, `Niektóre książki liczą się inaczej. Teraz: ${multipliers.map(m => `${m.label} ×${dec(m.value)}`).join(', ')}.`));
+  // Wielkimi literami wszystkie bonusy (np. angielski i naukowa), w tekście także te, które odejmują
+  const bonuses = multipliers.filter(m => Number(m.value) > 1).sort((a, b) => b.value - a.value).slice(0, 3);
+  if (bonuses.length) {
+    bands.push(band(t.light, bonuses.map(m => `${m.label} ×${dec(m.value)}`), `Za niektóre książki punkty liczą się inaczej: ${multipliers.map(m => `${m.label.toLowerCase()} ×${dec(m.value)}`).join(', ')}.`, '', undefined, true));
   }
-  bands.push(band(t.deep, 'kto prowadzi?', 'Ranking zmienia się z każdą dodaną książką. Widać, co czytają inni i ile brakuje Ci do wyprzedzenia.', race(invite.name), t.deep.c));
+  bands.push(band(t.deep, ['kto', 'prowadzi?'], 'Ranking zmienia się z każdą dodaną książką. Widać, co czytają inni i ile brakuje Ci do wyprzedzenia.', race(invite.name), t.deep.c));
   if (invite.books > 0 && invite.people > 1) {
-    bands.push(band(t.pale, `${num(invite.pages)} stron`, `Tyle ekipa przeczytała w ${invite.year - 1}: ${num(invite.books)} ${pl(invite.books, 'książka', 'książki', 'książek')}, ${invite.people} ${pl(invite.people, 'osoba', 'osoby', 'osób')}. Teraz dochodzisz Ty.`));
+    bands.push(band(t.pale, [num(invite.pages), 'stron'], `Tyle ekipa przeczytała w ${invite.year - 1}: ${num(invite.books)} ${pl(invite.books, 'książka', 'książki', 'książek')}, ${invite.people} ${pl(invite.people, 'osoba', 'osoby', 'osób')}. Teraz dochodzisz Ty.`));
   }
   const words = [invite.name, 'czyta', String(invite.year), 'Czytanko'];
   bands.at(-1).classList.toggle('digits', invite.books > 0 && invite.people > 1);
@@ -363,7 +316,7 @@ function render(invite) {
   letters($('finale-title'));
   renderPrize(invite);
   renderAllCta(invite);
-  return { showShelf, words, colors: [palette.colors.main, palette.colors.deep, palette.colors.light, palette.colors.paper, GOLD] };
+  return { words, colors: [palette.colors.main, palette.colors.deep, palette.colors.light, palette.colors.paper, GOLD] };
 }
 
 /* ----- Książka ----- */
@@ -450,7 +403,7 @@ async function openBook(spin, top) {
 }
 
 async function start(invite) {
-  const { showShelf, words, colors } = render(invite);
+  const { words, colors } = render(invite);
   // Dopasowanie liter dopiero na właściwym foncie
   const ready = Promise.all(['900 40px Anybody', '500 18px "Instrument Sans"'].map(f => document.fonts.load(f, 'Ażół2★')));
   await Promise.race([ready, new Promise(r => setTimeout(r, 3000))]).catch(() => {});
@@ -503,12 +456,11 @@ async function start(invite) {
     $('hero-title').tabIndex = -1;
     $('hero-title').focus({ preventScroll: true });
     main.querySelectorAll('canvas.fx').forEach(canvas => new Fx(canvas, colors.slice(1), invite.name).show(900));
-    // Litery rozciągają się, gdy linia wchodzi na ekran; półka zapełnia się, gdy ją widać
+    // Litery rozciągają się, gdy linia wchodzi na ekran
     const watcher = new IntersectionObserver(entries => entries.forEach(entry => {
       if (!entry.isIntersecting) return;
       const node = entry.target;
       node.classList.add('seen');
-      if (node.id === 'shelf') showShelf();
       if (node.classList.contains('digits')) rollDigits(node.querySelector('.fit > span'));
       if (node.matches('.band, .finale, .prize')) {
         const box = node.getBoundingClientRect();
@@ -516,7 +468,7 @@ async function start(invite) {
       }
       watcher.unobserve(node);
     }), { threshold: 0.25 });
-    main.querySelectorAll('section, #shelf').forEach(node => watcher.observe(node));
+    main.querySelectorAll('section').forEach(node => watcher.observe(node));
     // Ruch w tle tylko tam, gdzie go widać
     const live = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('live', e.isIntersecting)));
     main.querySelectorAll('section, .tape').forEach(node => live.observe(node));
