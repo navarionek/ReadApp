@@ -10,14 +10,14 @@ const IMAGES = ['skin', 'skin-h', 'wood', 'wood-n', 'well', 'quill', 'nib'];
 // Gdzie na renderach jest czubek pióra, powierzchnia krwi i wycinek z mokrą stalówką (ułamki obrazka, od lewej i od góry)
 const QUILL = { tip: [0.2931, 0.97914], units: 1.16, wet: [0.2331, 0.84, 0.16, 0.16] };
 const WELL = { foot: [0.4194, 0.5379], blood: [0.4194, 0.425], mouth: [0.118, 0.098], units: 0.62 };
-// Kawałki nagrania rite.mp3: [początek, długość] w sekundach
-const SOUNDS = { scratch: [0, 2.4], dip: [2.52, 1.9], drip: [4.54, 1.2], heart: [5.86, 1.3], unroll: [7.28, 2.1], snap: [9.5, 2], seal: [11.62, 1.9], fly: [13.64, 2.2], fire: [15.96, 5.4] };
+// Kawałki nagrania rite.mp3: [początek, długość] w sekundach. Po zmianie nagrania podbij numer przy jego adresie.
+const SOUNDS = { scratch: [0, 2.4], dip: [2.52, 2.6], drip: [5.24, 1.2], heart: [6.56, 1.3], unroll: [7.98, 2.1], snap: [10.2, 2], seal: [12.32, 1.9], fly: [14.34, 2.2], fire: [16.66, 5.4] };
 const SNAP_AT = 0.34;  // tyle w nagraniu mija od szelestu do trzasku
 
 const REST = 72;       // tyle pergaminu zostaje na wałku, gdy zwój jest rozwinięty
 const ENOUGH = 90;     // tyle pikseli kreski to już podpis
 const NIB = 2.5;        // kąt ścięcia stalówki: w tę stronę kreska jest najcieńsza
-const INK = 900;       // na tyle pikseli starcza jedno zanurzenie
+const INK = 2600;      // na tyle pikseli starcza jedno zanurzenie
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -44,7 +44,7 @@ const loadAssets = async () => {
   const images = Promise.all(IMAGES.map(loadImage));
   const fonts = Promise.all(['40px "Pirata One"', '20px Almendra', '40px Sacramento'].map(f => document.fonts.load(f, 'Przysięgałż')));
   // Dźwięk może nie dojść: wtedy jest po prostu cicho
-  const sound = fetch(new URL('rite.mp3', ASSETS)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  const sound = fetch(new URL('rite.mp3?2', ASSETS)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
   await fonts;
   return { images: Object.fromEntries((await images).map((image, i) => [IMAGES[i], image])), sound };
 };
@@ -454,7 +454,8 @@ export async function perform(section, { name, rules, color, save, reveal, late 
     last.v = mix(last.v, speed, 0.35);
     const broad = Math.abs(Math.sin(Math.atan2(dy, dx) - NIB));
     const full = clamp(pen.level * 5);
-    const want = (0.62 + 2.15 * broad) * (1.28 - 0.62 * clamp(last.v / 1100)) * mix(0.55, 1, full) * clamp(sheet.w / 360, 0.85, 1.5);
+    const rich = 1 + 0.28 * clamp(pen.level * 1.5 - 0.5);  // świeżo po zanurzeniu krew leje się obficiej
+    const want = (0.62 + 2.15 * broad) * (1.28 - 0.62 * clamp(last.v / 1100)) * mix(0.55, 1, full) * rich * clamp(sheet.w / 360, 0.85, 1.5);
     const r = mix(last.r, want, 0.3);
     const mid = [(last.p[0] + p[0]) / 2, (last.p[1] + p[1]) / 2];
     if (pen.level > 0) {
