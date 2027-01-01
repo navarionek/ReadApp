@@ -13,11 +13,18 @@ const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 
 const longDay = date => date.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' });
 const best = (list, value) => list.reduce((a, b) => (value(b) > value(a) ? b : a));
 
-// Średnio punktów za książkę: moich, a gdy jeszcze żadnej nie mam, wszystkich
+// Średnio punktów za książkę: z moich, a gdy mam ich za mało, z książek wszystkich. Na początku roku i tych jest za mało
+// (jedna cienka dawałaby „2 książki do 1. miejsca” przy różnicy 2 pkt), więc wtedy liczy się typowa. Bez debugowych.
+const SAMPLE = 3;      // od tylu książek średnia coś znaczy
+const TYPICAL = 400;   // mniej więcej tyle dawała książka w 2026
 function averageBook(me, readers) {
-  const books = me?.books.length ? me.books : readers.flatMap(r => r.books);
-  const sum = books.reduce((total, book) => total + bookPoints(book), 0);
-  return Math.max(1, sum / books.length);
+  const real = books => books.filter(b => !b.debug);
+  const mine = real(me?.books ?? []);
+  const all = real(readers.flatMap(r => r.books));
+  const [books, whose] = mine.length >= SAMPLE ? [mine, 'Twoja książka'] : [all, 'książka'];
+  if (books.length < SAMPLE) return { points: TYPICAL, text: `typowa książka daje ok. ${TYPICAL}` };
+  const points = Math.max(1, books.reduce((total, book) => total + bookPoints(book), 0) / books.length);
+  return { points, text: `${whose} daje średnio ${Math.round(points)}` };
 }
 
 /* ---- Półka ---- */
@@ -29,15 +36,14 @@ export function shelfView({ me, others, readers }) {
   const rival = best(others, r => r.points);
   const gap = rival.points - mine;
   if (gap >= 0) {
-    const need = Math.ceil((gap + 1) / average);
-    const whose = books.length ? 'Twoja książka' : 'książka';
+    const need = Math.ceil((gap + 1) / average.points);
     return {
       title: ['', `${need} ${plural(need, 'książka', 'książki', 'książek')}`, ' do 1. miejsca'],
-      sub: gap ? `Brakuje ${gap} pkt, a ${whose} daje średnio ${Math.round(average)}.` : `Masz tyle samo punktów co ${rival.name}.`,
+      sub: gap ? `Brakuje ${gap} pkt, a ${average.text}.` : `Masz tyle samo punktów co ${rival.name}.`,
       body: spines(books, need),
     };
   }
-  const ahead = Math.floor(-gap / average);
+  const ahead = Math.floor(-gap / average.points);
   return {
     title: ['Prowadzisz o ', ahead ? `${ahead} ${plural(ahead, 'książkę', 'książki', 'książek')}` : `${-gap} pkt`, ''],
     sub: `Ty ${mine} pkt, ${rival.name} ${rival.points} pkt.`,
@@ -85,7 +91,7 @@ export function chartView({ me, others, readers, now }) {
   if (leading) title = change ? ['', date, ' stracisz prowadzenie'] : ['W tym tempie ', 'wygrasz ten rok', ''];
   else if (change) title = ['', date, ' obejmiesz prowadzenie'];
   else {
-    const need = Math.ceil((after(rival, daysLeft) - me.points + 1) / averageBook(me, readers));
+    const need = Math.ceil((after(rival, daysLeft) - me.points + 1) / averageBook(me, readers).points);
     title = ['W tym tempie ', 'nie dogonisz lidera', ''];
     sub = `Żeby wygrać, skończ do końca roku jeszcze ok. ${need} ${plural(need, 'książkę', 'książki', 'książek')}.`;
   }
