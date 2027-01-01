@@ -42,14 +42,15 @@
 
 .set-colors { display: flex; flex-wrap: wrap; gap: 0.5rem; flex-basis: 100%; min-width: 0; margin: 0.25rem 0; border: 0; }
 .set-swatches { display: contents; }
-.set-swatches input, .set-other { width: 2.5rem; height: 2.5rem; margin: 0; border: 3px solid var(--paper); border-radius: 50%; cursor: pointer; transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.set-swatches input { width: 2.5rem; height: 2.5rem; margin: 0; border: 3px solid var(--paper); border-radius: 50%; cursor: pointer; transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1); }
 .set-swatches input { appearance: none; -webkit-appearance: none; background: var(--c); }
-.set-swatches input:hover, .set-other:hover { transform: scale(1.12); }
-.set-swatches input:checked, .set-other.on { border-color: var(--ink); box-shadow: inset 0 0 0 4px var(--paper), 0 0 0 2px var(--paper); transform: scale(1.06); }
-/* Własny kolor: tęczowe kółko z plusem, a gdy wybrany, kółko w tym kolorze */
-.set-other { position: relative; display: grid; place-items: center; padding: 0; background: conic-gradient(#e34948, #eda100, #ffe14d, #1baf7a, #2f7fe0, #8b5cf6, #ec4899, #e34948); color: var(--ink); }
-.set-other svg { width: 1.3rem; height: 1.3rem; padding: 0.15rem; border-radius: 50%; background: var(--paper); stroke-width: 3; }
-.set-other .color-swatch { display: none; position: absolute; inset: 4px; width: auto; height: auto; margin: 0; border: 0; border-radius: 50%; }
+.set-swatches input:hover { transform: scale(1.12); }
+.set-swatches input:checked { border-color: var(--ink); box-shadow: inset 0 0 0 4px var(--paper), 0 0 0 2px var(--paper); transform: scale(1.06); }
+/* Własny kolor: tęczowa kropka, a gdy wybrany, kropka w tym kolorze */
+.set-other { min-height: 2.5rem; padding: 0 1rem 0 0.4rem; }
+.set-rainbow { flex: none; overflow: hidden; width: 1.7rem; height: 1.7rem; border: 2px solid var(--paper); border-radius: 50%; background: conic-gradient(#e34948, #eda100, #ffe14d, #1baf7a, #2f7fe0, #8b5cf6, #ec4899, #e34948); }
+.set-other .color-swatch { display: none; width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; }
+.set-other.on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .set-other.on .color-swatch { display: block; }
 
 /* ----- Kafle ----- */
@@ -167,7 +168,6 @@
 :root.eink .set-tile .set-row { display: flex; margin-top: 0.35rem; }
 :root.eink .set-tile strong, :root.eink .set-tile .switch { margin: 0; }
 :root.eink .set-pill { background: #fff; color: #000; }
-:root.eink .set-other { border-color: #000; background: #fff; }
 
 /* Uwagi: kafel, okno i lista w panelu admina */
 .set-feedback { grid-column: 1 / -1; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14); }
