@@ -6,7 +6,7 @@ import { el } from './ui.js';
 const BUTTONS = 'button, summary, .rank-head, a.btn, a.nav-item, a.stat-card, a.wrapped-link, label.checkbox-label';
 const CARDS = '.screen[data-screen="start"] :is(.badge-item, .stats-grid, .goal-card, .card)';
 // Kafle bez własnego :active w arkuszach wciska animacja; reszta przycisków ma to już w CSS
-const PRESS = `.wrapped-link, .reading-now-item, .shelf-now-card, .shelf-stack-book, .book-tile, .cover-option, ${CARDS}`;
+const PRESS = `.wrapped-link, .shelf-now-card, .shelf-stack-book, .book-tile, .cover-option, ${CARDS}`;
 // Pola, koła kolorów, wykresy i Wrapped mają własną obsługę palca
 const SKIP = 'input, textarea, select, canvas, .wr-stage, :disabled, [aria-disabled="true"]';
 const SCROLL_WAIT = 70;  // tyle czekamy na dotyk, który okaże się przewijaniem
@@ -21,20 +21,24 @@ function begin(tap) {
     tap.pressing = tap.press.animate([{ scale: '1' }, { scale: '0.97' }], { duration: 110, easing: 'ease-out', fill: 'forwards' });
   }
   // Książka: fala na okładce, nie na podpisie pod nią
-  const host = tap.target.querySelector(':scope > .book-tile-cover') || tap.target;
-  const box = host.getBoundingClientRect();
-  // Obrócone i zeskalowane elementy mają inne wymiary w układzie niż na ekranie
-  const x = (tap.x - box.left) * (host.offsetWidth / box.width || 1);
-  const y = (tap.y - box.top) * (host.offsetHeight / box.height || 1);
-  const r = Math.hypot(Math.max(x, host.offsetWidth - x), Math.max(y, host.offsetHeight - y));
+  // „Teraz czytasz” z jedną książką: cała karta to jeden przycisk
+  const only = tap.target.matches('.reading-now-item:only-child') && tap.target.closest('.card');
+  const host = only || tap.target.querySelector(':scope > .book-tile-cover') || tap.target;
   const wave = el('b');
-  Object.assign(wave.style, { left: `${x - r}px`, top: `${y - r}px`, width: `${2 * r}px`, height: `${2 * r}px` });
   tap.ripple = el('span', { class: 'tap-ripple', 'aria-hidden': 'true' }, [wave]);
   if (getComputedStyle(host).position === 'static') {
     host.style.position = 'relative';
     tap.unpin = () => { if (!host.querySelector(':scope > .tap-ripple')) host.style.position = ''; };
   }
   host.append(tap.ripple);
+  // Mierzymy pole fali, a nie element: w wierszach bywa szersze od niego (style.css)
+  const { offsetWidth: w, offsetHeight: hgt } = tap.ripple;
+  const box = tap.ripple.getBoundingClientRect();
+  // Obrócone i zeskalowane elementy mają inne wymiary w układzie niż na ekranie
+  const x = (tap.x - box.left) * (w / box.width || 1);
+  const y = (tap.y - box.top) * (hgt / box.height || 1);
+  const r = Math.hypot(Math.max(x, w - x), Math.max(y, hgt - y));
+  Object.assign(wave.style, { left: `${x - r}px`, top: `${y - r}px`, width: `${2 * r}px`, height: `${2 * r}px` });
   if (!calm.matches) wave.animate([{ transform: 'scale(0.1)' }, { transform: 'scale(1)' }], { duration: Math.min(520, 260 + r * 0.6), easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' });
 }
 
