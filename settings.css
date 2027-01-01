@@ -34,6 +34,8 @@
 .set-pill:active { transform: scale(0.97); }
 .set-pill:disabled { opacity: 0.6; cursor: wait; }
 .set-round { flex: none; justify-content: center; width: 2.9rem; padding: 0; }
+.set-round { transition: opacity 0.25s, scale 0.35s cubic-bezier(0.3, 1.6, 0.5, 1), rotate 0.35s; }
+.set-round.gone { transition: opacity 0.25s, scale 0.35s, rotate 0.35s, visibility 0.25s; visibility: hidden; opacity: 0; scale: 0.4; rotate: 90deg; }
 .set-pill-line { border-color: currentColor; background: none; color: inherit; }
 
 .set-rename { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.9rem; }

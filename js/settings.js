@@ -72,9 +72,56 @@ async function changeColor(color, from) {
 // Ołówek otwiera edycję pseudonimu i koloru. Kolor maluje się od razu, a „Anuluj” wraca do tego sprzed edycji.
 let colorBefore = null;
 
+// Karta rozwija się i zwija płynnie. Układ zmienia się raz, a ruch to przycięcie karty i przesunięcie tego,
+// co pod nią: animowanie samej wysokości liczyłoby układ całej strony co klatkę.
+let moving = [];
+
+async function unfold(open) {
+  const form = $('rename-form');
+  const hero = $('set-hero');
+  moving.forEach(a => a.cancel());
+  moving = [];
+  const was = form.hidden;
+  form.hidden = true;
+  const small = hero.offsetHeight;
+  form.hidden = false;
+  const gap = hero.offsetHeight - small;
+  form.inert = !open;
+  if (still() || was === !open) {
+    form.hidden = !open;
+    return;
+  }
+  const timing = { duration: open ? 460 : 400, easing: 'cubic-bezier(0.3, 0.9, 0.25, 1)', fill: 'both', direction: open ? 'normal' : 'reverse' };
+  if (!open) timing.easing = 'cubic-bezier(0.75, 0, 0.7, 0.1)';  // odtwarzane od tyłu
+  const below = [];
+  for (let node = hero.nextElementSibling; node; node = node.nextElementSibling) below.push(node);
+  moving = [
+    hero.animate([{ clipPath: `inset(0 0 ${gap}px 0 round 1.5rem)` }, { clipPath: 'inset(0 0 0 0 round 1.5rem)' }], timing),
+    ...below.map(node => node.animate([{ translate: `0 ${-gap}px` }, { translate: '0 0' }], timing)),
+  ];
+  const main = moving[0];
+  if (open) {
+    // Pola i kolory wskakują jedno po drugim
+    const parts = [$('rename-input'), ...$('set-swatches').children, $('color-btn'), $('rename-save'), $('rename-cancel')];
+    parts.forEach((node, i) => moving.push(node.animate(
+      [{ opacity: 0, translate: '0 0.9rem', scale: '0.8' }, { opacity: 1, translate: '0 0', scale: '1' }],
+      { duration: 380, delay: 60 + i * 22, easing: 'cubic-bezier(0.3, 1.5, 0.5, 1)', fill: 'backwards' },
+    )));
+  } else moving.push(form.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }));
+  try {
+    await main.finished;
+  } catch {
+    return;  // ktoś kliknął w trakcie: dalej prowadzi nowsza animacja
+  }
+  form.hidden = !open;
+  if (!open) moving.forEach(a => a.cancel());
+  else moving.slice(0, 1 + below.length).forEach(a => a.cancel());
+}
+
 function edit(on) {
-  $('rename-form').hidden = !on;
-  $('rename-btn').hidden = on;
+  unfold(on);
+  // Ołówek znika, ale zostawia miejsce, żeby pseudonim nie zmieniał rozmiaru
+  $('rename-btn').classList.toggle('gone', on);
   $('rename-error').hidden = true;
   if (on) {
     colorBefore = $('color-swatch').dataset.color || null;
