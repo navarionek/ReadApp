@@ -181,7 +181,7 @@ export async function openWelcome({ name, color, stake = 0, save, saveGoal, done
     const set = h('button', 'wl-submit', 'Ustaw cel');
     const skip = h('button', 'wl-skip', 'Pomiń');
     set.type = skip.type = 'button';
-    const picker = goalPicker({ start: 12, label: 'Liczba książek', change: n => {
+    const picker = goalPicker({ start: 10, label: 'Liczba książek', change: n => {
       set.disabled = !n;
       pace.textContent = n ? rate(n, year) : 'Wpisz liczbę od 1 do 365.';
     } });
