@@ -313,8 +313,8 @@ function render(invite) {
   $('bands').replaceChildren(tape(words, -2.5), ...bands, tape(words, 2));
   document.querySelector('.hero').after(h('div', 'tapes', tape(words, 3, 'back'), tape(words, -2)));
   $('finale-title').replaceChildren(
-    fit('pierwsza strona', { max: 0.3, maxVh: 0.24 }), ' ',
-    fit('jest Twoja', { max: 0.3, maxVh: 0.24 }),
+    fit('dzieli Cię już', { max: 0.3, maxVh: 0.24 }), ' ',
+    fit('tylko jeden krok', { max: 0.3, maxVh: 0.24 }),
   );
   letters($('hero-title'));
   letters($('finale-title'));
