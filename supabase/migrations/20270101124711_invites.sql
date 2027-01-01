@@ -1,4 +1,4 @@
--- 20270101120000_invites.sql
+-- 20270101124711_invites.sql
 -- Imienne zaproszenia (/zaproszenie/#token). Admin podaje e-mail i imię, baza dopisuje adres do listy
 -- dopuszczonych i losuje token do linku. Usunięcie adresu z listy unieważnia też jego link.
 
