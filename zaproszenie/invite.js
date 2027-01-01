@@ -1,10 +1,10 @@
 import { fit, fitAll, h, nameColor, PERSON_COLORS } from '../js/cover.js';
-import { calm, Fx } from './fx.js';
+import { calm } from './fx.js';
 import { RULES, renderOath } from './oath.js';
 import { paletteOf } from '../js/wrapped/palette.js';
 
 /* ----------------- Zaproszenie do Czytanka (/zaproszenie/#token) ----------------- */
-// Książka z imieniem na okładce: po stuknięciu otwiera się, kartki lecą, a kamera wpada w ostatnią stronę,
+// Książka z imieniem na okładce: po stuknięciu otwiera się, a kamera wpada w ostatnią stronę,
 // która jest już tłem zaproszenia. Dane (imię, kto zaprasza, sumy ekipy) daje funkcja get_invite w bazie.
 // Kolor wychodzi z imienia, więc każda osoba dostaje inne zaproszenie.
 const SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js';
@@ -152,9 +152,9 @@ async function setUpOath(invite) {
     name: invite.name,
     letters,
     save,
-    sealed: seal => {
+    sealed: () => {
       invite.sworn = true;
-      celebrateOath?.(seal);
+      navigator.vibrate?.([50, 40, 20]);
       // Najpierw sama pieczęć, ekran logowania odsłaniamy chwilę później, żeby nie przycinało
       setTimeout(() => renderAllCta(invite), 700);
       setTimeout(() => goTo($('finale')), 2100);
@@ -215,7 +215,8 @@ function renderConsent(invite, celebrate) {
       }
       invite.accepted = true;
       renderConsent(invite, true);
-      celebrateConsent?.();
+      $('prize').classList.add('done');
+      navigator.vibrate?.(30);
     } catch {
       error.textContent = 'Nie udało się zapisać. Sprawdź internet i spróbuj ponownie.';
       error.hidden = false;
@@ -224,8 +225,6 @@ function renderConsent(invite, celebrate) {
   });
   box.replaceChildren(button, h('p', 'hint', 'Bez akceptacji nie przejdziesz dalej.'), error);
 }
-let celebrateConsent = null;  // wybuchy konfetti; podpina je start()
-let celebrateOath = null;
 
 function renderCta(box, invite) {
   if (loggedIn() && !preview) {
@@ -397,7 +396,7 @@ function render(invite) {
   renderPrize(invite);
   setUpOath(invite);
   renderAllCta(invite);
-  return { words, colors: [palette.colors.main, palette.colors.deep, palette.colors.light, palette.colors.paper, GOLD] };
+  return words;
 }
 
 /* ----- Książka ----- */
@@ -442,7 +441,7 @@ function spinBook() {
   return spin;
 }
 
-async function openBook(spin, top) {
+async function openBook(spin) {
   const stage = $('stage');
   const book = $('book');
   spin.stop();
@@ -450,7 +449,6 @@ async function openBook(spin, top) {
   stage.classList.add('opening');
   const w = book.offsetWidth;
   const height = book.offsetHeight;
-  const center = [window.innerWidth / 2, window.innerHeight / 2];
   const keep = { fill: 'forwards' };
   const WHIRL = 800;
   const zoom = Math.max(window.innerWidth / w, window.innerHeight / height) * 1.25;
@@ -462,7 +460,6 @@ async function openBook(spin, top) {
   book.style.transform = pose(0, 6, spin.angle, 1);
   await book.animate([{ transform: pose(0, 6, spin.angle, 1) }, { transform: pose(0, 4, face, 1.12) }], { ...keep, duration: WHIRL, easing: 'cubic-bezier(.5,0,.3,1)' }).finished;
 
-  top.burst(...center, 150, 1250);
   navigator.vibrate?.(30);
   $('ring').animate([{ transform: getComputedStyle($('ring')).transform }, { transform: 'rotateX(-20deg) rotateY(-120deg) scale3d(5,5,5)' }], { ...keep, duration: 600, easing: 'ease-in' })
     .finished.then(() => { $('ring')?.remove(); });
@@ -479,7 +476,6 @@ async function openBook(spin, top) {
   // Między leżącymi kartkami prześwituje szczelina; pod nimi wyklejka robi się więc papierowa
   book.querySelector('.b-inner').animate({ backgroundColor: ['#fff6e4', '#fff6e4'] }, { ...keep, delay: 950, duration: 1 });
   [...book.querySelectorAll('.b-leaf')].reverse().forEach((leaf, i) => turn(leaf, 300 + i * 120, 680, -176 + i));
-  setTimeout(() => top.burst(...center, 90, 1000), 750);
   await new Promise(r => setTimeout(r, 2060));
 }
 
@@ -492,7 +488,7 @@ function fitWithHidden(root) {
 }
 
 async function start(invite) {
-  const { words, colors } = render(invite);
+  const words = render(invite);
   // Dopasowanie liter dopiero na właściwym foncie
   const ready = Promise.all(['900 40px Anybody', '500 18px "Instrument Sans"'].map(f => document.fonts.load(f, 'Ażół2★')));
   await Promise.race([ready, new Promise(r => setTimeout(r, 3000))]).catch(() => {});
@@ -500,9 +496,6 @@ async function start(invite) {
   buildRing(words);
   document.body.classList.remove('loading');
   const spin = spinBook();
-  const top = new Fx($('top-fx'), colors, invite.name);
-  const back = new Fx($('stage-fx'), colors, invite.name);
-  back.show(700);
 
   let width = window.innerWidth;
   window.addEventListener('resize', () => {
@@ -513,40 +506,15 @@ async function start(invite) {
   });
   document.fonts.addEventListener?.('loadingdone', () => fitWithHidden());
 
-  let prizeFx;
-  celebrateConsent = () => {
-    const box = $('prize-accept').getBoundingClientRect();
-    // Tło tego ekranu staje, a konfetti jest mniej: zaraz przewija się do logowania i telefon nie nadążał
-    prizeFx?.show(0);
-    $('prize').classList.add('done');
-    top.burst(window.innerWidth / 2, box.top, 60, 900);
-    navigator.vibrate?.(30);
-  };
-
-  celebrateOath = seal => {
-    const box = seal.getBoundingClientRect();
-    top.burst(box.left + box.width / 2, box.top + box.height / 2, 90, 1000);
-    navigator.vibrate?.([50, 40, 20]);
-  };
-
-  // Iskry za kursorem; na telefonie nie, bo leciałyby przy każdym stuknięciu
-  let trailAt = 0;
-  window.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse' || e.timeStamp - trailAt < 45) return;
-    trailAt = e.timeStamp;
-    top.trail(e.clientX, e.clientY);
-  }, { passive: true });
-
   // Otwiera stuknięcie w dowolne miejsce (książka jest przyciskiem dla klawiatury); drugie stuknięcie w trakcie animacji nic nie robi
   let opened = false;
   const open = async () => {
     if (spin.dragged) { spin.dragged = false; return; }  // to było kręcenie, nie stuknięcie
     if (opened) return;
     opened = true;
-    await openBook(spin, top);
+    await openBook(spin);
     const main = $('invite');
     main.hidden = false;
-    back.show(0);
     $('stage').remove();
     document.body.classList.add('open');
     document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
@@ -555,21 +523,12 @@ async function start(invite) {
     window.scrollTo(0, 0);
     $('hero-title').tabIndex = -1;
     $('hero-title').focus({ preventScroll: true });
-    main.querySelectorAll('canvas.fx').forEach(canvas => {
-      const fx = new Fx(canvas, colors.slice(1), invite.name);
-      fx.show(900);
-      if (canvas.parentElement.id === 'prize') prizeFx = fx;
-    });
     // Litery rozciągają się, gdy linia wchodzi na ekran
     const watcher = new IntersectionObserver(entries => entries.forEach(entry => {
       if (!entry.isIntersecting) return;
       const node = entry.target;
       node.classList.add('seen');
       if (node.classList.contains('digits')) rollDigits(node.querySelector('.fit > span'));
-      if (node.matches('.band, .finale, .prize') && !(node.id === 'finale' && $('prize').classList.contains('done'))) {
-        const box = node.getBoundingClientRect();
-        top.burst(window.innerWidth / 2, Math.min(window.innerHeight * 0.8, box.top + box.height / 2), 45, 750);
-      }
       watcher.unobserve(node);
     }), { threshold: 0.25 });
     main.querySelectorAll('section').forEach(node => watcher.observe(node));

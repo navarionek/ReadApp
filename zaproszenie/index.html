@@ -26,7 +26,6 @@
   <!-- Zamknięta książka z imieniem na okładce -->
   <div id="stage" class="stage">
     <span class="rays" aria-hidden="true"></span>
-    <canvas id="stage-fx" class="fx" aria-hidden="true"></canvas>
     <p id="stage-from" class="stage-from"></p>
     <div class="scene">
     <span class="floor" aria-hidden="true"></span>
@@ -59,7 +58,6 @@
     <section class="hero" data-theme="main">
       <span class="rays" aria-hidden="true"></span>
       <span class="sun" aria-hidden="true"></span>
-      <canvas class="fx" aria-hidden="true"></canvas>
       <h1 id="hero-title"></h1>
       <div class="hero-foot">
         <p id="hero-lead" class="lead"></p>
@@ -72,7 +70,6 @@
     <!-- Stawka: bez akceptacji nie ma logowania (ukryta, gdy na ten rok nie ma nagrody) -->
     <section id="prize" class="prize" data-theme="gold" hidden>
       <span class="rays" aria-hidden="true"></span>
-      <canvas class="fx" aria-hidden="true"></canvas>
       <h2 id="prize-title"></h2>
       <div id="prize-sum" class="notes" aria-hidden="true"></div>
       <p id="prize-text" class="lead"></p>
@@ -88,14 +85,12 @@
     <section id="finale" class="finale" data-theme="main">
       <span class="rays" aria-hidden="true"></span>
       <span class="sun" aria-hidden="true"></span>
-      <canvas class="fx" aria-hidden="true"></canvas>
       <h2 id="finale-title"></h2>
       <div class="cta"></div>
       <svg class="finale-logo" viewBox="2 -98 408 148" role="img" aria-label="Czytanko"><use href="#logo"/></svg>
     </section>
   </main>
 
-  <canvas id="top-fx" class="fx top" aria-hidden="true"></canvas>
 
   <!-- Zły albo wycofany link, brak internetu -->
   <div id="problem" class="problem" role="alert" hidden>

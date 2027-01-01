@@ -205,7 +205,7 @@ h1:focus { outline: none; }
 .b-name, .b-year { position: relative; display: block; }
 .b-year { color: var(--fg); }
 
-/* ----- Wstęga, promienie, fajerwerki ----- */
+/* ----- Wstęga i promienie ----- */
 .ring { position: absolute; left: 50%; top: 17%; width: 0; height: 0; transform-style: preserve-3d; animation: orbit 15s linear infinite; pointer-events: none; }
 .ring > span {
   position: absolute;
@@ -245,8 +245,6 @@ section:not(.live) > .rays { display: none; }
 @keyframes rays { from { transform: scale(2.25) rotate(0deg); } to { transform: scale(2.25) rotate(360deg); } }
 .opening .rays { animation-duration: 6s; }
 
-canvas.fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-canvas.fx.top { position: fixed; z-index: 20; }
 
 /* ----- Strony zaproszenia ----- */
 #invite { overflow-x: clip; }
@@ -316,7 +314,7 @@ section:not(.live) .race span { animation-play-state: paused; }
   padding-bottom: calc(var(--pad) + 4.5rem);  /* miejsce na taśmy, które wchodzą na dół sekcji */
 }
 
-.hero > :not(.sun, .rays, .fx), .finale > :not(.sun, .rays, .fx) { position: relative; }
+.hero > :not(.sun, .rays), .finale > :not(.sun, .rays) { position: relative; }
 
 .hero-foot {
   display: flex;
@@ -387,7 +385,7 @@ body.open .preview-note { display: none; }
 
 /* ----- Nagroda ----- */
 .prize { gap: clamp(1rem, 3svh, 2.5rem); }
-.prize > :not(.rays, .fx) { position: relative; }
+.prize > :not(.rays) { position: relative; }
 .prize > .rays { --ray: color-mix(in srgb, #fff 38%, var(--bg)); left: 50%; top: 40%; }
 .prize .fit { text-shadow: 0.012em 0.012em 0 var(--c), 0.024em 0.024em 0 var(--c), 0.036em 0.036em 0 var(--c), 0.048em 0.048em 0 var(--c); }
 
