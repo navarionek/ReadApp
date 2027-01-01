@@ -224,16 +224,13 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .stat-hero .stat-value { color: inherit; font: inherit; line-height: inherit; letter-spacing: 0; }
 .stat-hero .fit { text-shadow: 0.015em 0.015em 0 var(--b), 0.03em 0.03em 0 var(--b), 0.045em 0.045em 0 var(--b); }
 
-/* Miejsce w rankingu: pieczęć w rogu, przycisk do Rankingu */
-.stat-seal { position: absolute; z-index: 1; top: 0.6rem; right: 0.6rem; display: grid; place-items: center; width: 6.5rem; height: 6.5rem; margin: 0; padding: 0; border-radius: 50%; overflow: hidden; background: none !important; color: var(--ink); transform: rotate(9deg); transition: transform 0.4s var(--spring); }
-.stat-seal::before { content: ''; position: absolute; inset: 0; background: var(--pop); -webkit-clip-path: var(--seal); clip-path: var(--seal); animation: seal-turn 40s linear infinite; }
-@keyframes seal-turn { to { transform: rotate(360deg); } }
-.stat-seal:hover { transform: rotate(-4deg) scale(1.08); }
-.stat-seal:active { transform: rotate(9deg) scale(0.94); }
-.stat-seal .stat-icon { display: none; }
-.stat-seal .stat-info { position: relative; display: grid; justify-items: center; }
-.stat-seal .stat-label { color: inherit; font-size: 0.8125rem; font-weight: 600; line-height: 1.1; letter-spacing: 0; text-transform: none; }
-.stat-seal .stat-value { color: inherit; font: 900 2.25rem/1 'Anybody', 'Arial Black', sans-serif; }
+/* Miejsce w rankingu: obok punktów, tak samo pisane, przycisk do Rankingu */
+.stat-rank { position: absolute; z-index: 1; top: 0; right: 0; display: block; margin: 0; padding: 0.9rem 1.1rem 1.1rem; background: none !important; color: var(--main-fg); transition: transform 0.3s var(--spring); }
+.stat-rank:active { transform: scale(0.94); }
+.stat-rank .stat-icon { display: none; }
+.stat-rank .stat-info { display: grid; justify-items: end; }
+.stat-rank .stat-label { margin-bottom: 0.6rem; color: inherit; font-size: 1rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.stat-rank .stat-value { margin-top: 0.4rem; color: inherit; font: 900 3rem/1.1 'Anybody', 'Arial Black', sans-serif; font-stretch: 85%; letter-spacing: 0; text-shadow: 0.015em 0.015em 0 var(--main-b), 0.03em 0.03em 0 var(--main-b), 0.045em 0.045em 0 var(--main-b); }
 
 /* Wrapped */
 .wrapped-link { padding: 1.1rem 1.25rem; }
@@ -626,14 +623,13 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
   .wrapped-link-rays { width: 90rem; height: 90rem; margin: -45rem; }
   .stat-hero { padding: 1.1rem 11rem 1.3rem 1.5rem; }
   .prize-banner, .prize-banner.t-pop { padding-inline: 1.5rem; }
-  .stat-seal { top: 0.7rem; right: 1rem; width: 9rem; height: 9rem; }
-  .stat-seal .stat-value { font-size: 3rem; }
-  .stat-seal .stat-label { font-size: 1rem; }
+  .stat-rank { padding: 1.1rem 1.5rem 1.3rem; }
+  .stat-rank .stat-value { margin-top: 0; font-size: 3.75rem; }
   .podium .rank-avatar { width: 4.5rem; height: 4.5rem; font-size: 1.75rem; }
   .podium-gold .rank-avatar { width: 6rem; height: 6rem; font-size: 2.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .set-rays, .set-demo *, .stat-seal::before, .wrapped-link .lucide, .goal-target b, .podium::before, .bs-bg::before, .summary-card::before, .badge-award-card::before, .toast { animation: none !important; }
+  .set-rays, .set-demo *, .wrapped-link .lucide, .goal-target b, .podium::before, .bs-bg::before, .summary-card::before, .badge-award-card::before, .toast { animation: none !important; }
   .d-open b:nth-child(3) { opacity: 1; }
 }
