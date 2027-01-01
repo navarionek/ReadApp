@@ -1226,6 +1226,11 @@ a.btn {
   margin-bottom: 1rem;
 }
 
+.invite-form .checkbox-label {
+  grid-column: 1 / -1;
+  order: 1;  /* pod polami i przyciskiem; na telefonie przed przyciskiem */
+}
+
 .invite-sample {
   display: inline-block;
   margin-bottom: 1rem;
@@ -1286,6 +1291,10 @@ a.btn {
 @media (max-width: 600px) {
   .invite-form {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .invite-form .checkbox-label {
+    order: 0;
   }
 }
 

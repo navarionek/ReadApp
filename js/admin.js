@@ -70,11 +70,18 @@ export async function saveMyPop(pop) {
   showToast('Nie udało się zapisać koloru: ' + friendlyError(error));
 }
 
+// Stawka na ten rok, a 0 dla osoby zaproszonej bez gry o pieniądze (pole w panelu admina)
+async function fetchStakeToAccept() {
+  const { data, error } = await supabaseClient.rpc('stake_to_accept');
+  if (error) throw error;
+  return data || 0;
+}
+
 // Pierwsze logowanie: nick i kolor (js/welcome.js). Zapis w jednym zapytaniu, błąd zostaje na ekranie powitania.
 async function welcome(profile) {
   const { openWelcome } = await import('./welcome.js');
   // Kto wszedł bez akceptacji stawki w zaproszeniu, akceptuje ją tutaj
-  const stake = profile.in_money_prize ? 0 : await fetchStake(currentYear());
+  const stake = profile.in_money_prize ? 0 : await fetchStakeToAccept();
   openWelcome({
     name: profile.display_name,
     color: profile.color,
@@ -287,6 +294,7 @@ export function showAllowedEmailMessage(text, isError = false) {
 const shortDate = iso => new Date(iso).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 function inviteStatus(row, account) {
   if (account) return ['joined', 'circle-check', `Ma konto: ${account.display_name}, od ${shortDate(account.joined_at)}`];
+  if (row.invite_token && !row.plays_prize) return ['waiting', 'hourglass', `Nie gra o pieniądze, jeszcze bez konta, zaproszenie z ${shortDate(row.invited_at)}`];
   if (row.prize_accepted_stake) return ['agreed', 'handshake', `Zgoda na ${zl(row.prize_accepted_stake)} (${shortDate(row.prize_accepted_at)}), jeszcze bez konta`];
   if (row.invite_token) return ['waiting', 'hourglass', `Jeszcze nie zaakceptowane, zaproszenie z ${shortDate(row.invited_at)}`];
   return ['waiting', 'minus', 'Bez zaproszenia'];
@@ -295,7 +303,7 @@ function inviteStatus(row, account) {
 export async function loadAllowedEmails() {
   const list = document.getElementById('allowed-email-list');
   const [{ data, error: listError }, { data: accounts, error: accountsError }] = await Promise.all([
-    supabaseClient.from('allowed_emails').select('email, invite_name, invite_token, invited_at, prize_accepted_stake, prize_accepted_at').order('email'),
+    supabaseClient.from('allowed_emails').select('email, invite_name, invite_token, invited_at, plays_prize, prize_accepted_stake, prize_accepted_at').order('email'),
     supabaseClient.rpc('invite_accounts'),
   ]);
   const error = listError || accountsError;
@@ -322,8 +330,8 @@ export async function loadAllowedEmails() {
 }
 
 // Dopisuje adres do listy i zwraca token linku; null = nie wyszło (komunikat już pokazany)
-async function createInvite(email, name) {
-  const { data, error } = await supabaseClient.rpc('create_invite', { p_email: email, p_name: name });
+async function createInvite(email, name, plays) {
+  const { data, error } = await supabaseClient.rpc('create_invite', { p_email: email, p_name: name, p_plays: plays });
   if (error || !data) {
     showAllowedEmailMessage('Nie udało się zrobić zaproszenia: ' + friendlyError(error), true);
     return null;
@@ -336,39 +344,53 @@ export async function handleAllowedEmailAdd(e) {
   const form = e.target;
   const email = document.getElementById('new-allowed-email').value.trim().toLowerCase();
   const name = document.getElementById('new-allowed-name').value.trim();
+  const plays = document.getElementById('new-allowed-plays').checked;
   if (!email || !name) return;
 
   const button = form.querySelector('button');
   button.disabled = true;
-  const token = await createInvite(email, name);
+  const token = await createInvite(email, name, plays);
   button.disabled = false;
   if (!token) return;
   form.reset();
   showAllowedEmailMessage(`Dodano ${email}. Wyślij tej osobie link z zaproszeniem.`);
-  showInviteDialog(name, token);
+  showInviteDialog({ email, name, token, plays });
   await loadAllowedEmails();
 }
 
 // Adresy dodane przed zaproszeniami nie mają imienia ani linku: pytamy o imię i robimy je teraz
-async function openInvite({ email, invite_name: name, invite_token: token }) {
+async function openInvite({ email, invite_name: name, invite_token: token, plays_prize: plays }) {
   if (token) {
-    showInviteDialog(name, token);
+    showInviteDialog({ email, name, token, plays });
     return;
   }
   const entered = await ask({ title: 'Kogo zapraszasz?', text: `Imię na zaproszeniu dla ${email}.`, input: 'Imię', yes: 'Dalej', no: 'Anuluj', sign: 'mail', danger: false });
   if (!entered) return;
-  const fresh = await createInvite(email, entered);
+  const fresh = await createInvite(email, entered, plays);
   if (!fresh) return;
-  showInviteDialog(entered, fresh);
+  showInviteDialog({ email, name: entered, token: fresh, plays });
   await loadAllowedEmails();
 }
 
-function showInviteDialog(name, token) {
+function showInviteDialog({ email, name, token, plays }) {
   const link = new URL(`zaproszenie/#${token}`, window.location.origin + window.location.pathname).href;
   const copy = el('button', { type: 'button', class: 'btn btn-primary' }, [icon('copy'), el('span', { text: 'Kopiuj link' })]);
   const share = el('button', { type: 'button', class: 'btn btn-outline' }, [icon('share-2'), el('span', { text: 'Wyślij' })]);
   const preview = el('a', { class: 'btn btn-outline', href: link.replace('#', '?podglad#'), target: '_blank', rel: 'noopener' }, [icon('eye'), el('span', { text: 'Podgląd' })]);
   const close = el('button', { type: 'button', class: 'btn btn-outline', text: 'Zamknij' });
+  // Link zostaje ten sam; bez zaznaczenia zaproszenie nie wspomina o stawce, a konto powstaje poza pulą
+  const prize = el('input', { type: 'checkbox' });
+  prize.checked = plays;
+  prize.addEventListener('change', async () => {
+    prize.disabled = true;
+    const { data, error } = await supabaseClient.rpc('set_invite_prize', { p_email: email, p_plays: prize.checked });
+    prize.disabled = false;
+    if (error || !data) {
+      prize.checked = !prize.checked;
+      showToast('Nie udało się zapisać: ' + (error ? friendlyError(error) : 'ta osoba ma już konto albo nie ma jej na liście.'));
+    }
+    await loadAllowedEmails();
+  });
 
   const finish = () => {
     document.removeEventListener('keydown', onKey);
@@ -397,6 +419,7 @@ function showInviteDialog(name, token) {
       el('p', { text: 'Wyślij ten link. Otworzy się książka z tym imieniem na okładce, a w środku przycisk do logowania.' }),
       el('code', { class: 'tv-link', text: link }),
       el('p', { class: 'hint', text: 'Zalogować się można tylko kontem Google z podanym adresem.' }),
+      el('label', { class: 'checkbox-label' }, [prize, el('span', { text: 'Gra o nagrodę pieniężną' })]),
       el('div', { class: 'tv-link-actions' }, [copy, share, preview, close]),
     ]),
   ]);
