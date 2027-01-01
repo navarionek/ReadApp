@@ -35,7 +35,7 @@
       else {
         rb.fill(0); g.fill(0);
         for (let i = 0; i < n; i++) {
-          draw(ctx, sec + (shutter * i) / n);
+          draw(ctx, sec + 1e-5 + (shutter * i) / n);  // odrobina w przód, żeby klatka na cięciu nie łapała poprzedniej sceny
           const px = new Uint32Array(ctx.getImageData(0, 0, 1080, 1920).data.buffer);
           for (let j = 0; j < size; j++) { rb[j] += px[j] & 0xff00ff; g[j] += (px[j] >>> 8) & 0xff; }
         }
