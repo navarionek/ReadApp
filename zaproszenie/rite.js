@@ -3,17 +3,18 @@ import { CORE, COS, SIN, makeGrid, makePair, makePrograms, makeTexture } from '.
 
 /* ----------------- Przysięga krwią ----------------- */
 // Biurko przy świecy: zwój z przysięgą, kałamarz z krwią i gęsie pióro. Pióro trzeba zanurzyć, krwi starcza na trochę.
-// Po „Przysięgam” zwój zwija się z trzaskiem, dostaje lakową pieczęć i odlatuje, a wszystko staje w ogniu,
-// z którego wychodzi ekran logowania. Gdy telefon nie ma WebGL2, zostaje zwykła kartka (oath.js).
+// Po „Przysięgam” zwój zwija się z trzaskiem, dostaje pieczęć i leci do centrali, na półkę obok zwojów pozostałych
+// osób. Potem wszystko staje w ogniu, z którego wychodzi ekran logowania. Gdy telefon nie ma WebGL2, zostaje zwykła kartka (oath.js).
 const ASSETS = new URL('./rite/', import.meta.url);
-const IMAGES = ['skin', 'skin-h', 'wood', 'wood-n', 'well', 'quill', 'nib'];
+const IMAGES = ['skin', 'skin-h', 'wood', 'wood-n', 'well', 'quill', 'nib', 'archive'];
 // Gdzie na renderach jest czubek pióra, powierzchnia krwi i wycinek z mokrą stalówką (ułamki obrazka, od lewej i od góry)
 const QUILL = { tip: [0.2931, 0.97914], units: 1.16, wet: [0.2331, 0.84, 0.16, 0.16] };
 const WELL = { foot: [0.4194, 0.5379], blood: [0.4194, 0.425], mouth: [0.118, 0.098], units: 0.62 };
 // Kawałki nagrania rite.mp3: [początek, długość] w sekundach. Po zmianie nagrania podbij numer przy jego adresie.
-const SOUNDS = { scratch: [0, 2.4], dip: [2.52, 2.6], drip: [5.24, 1.2], heart: [6.56, 1.3], unroll: [7.98, 2.1], snap: [10.2, 2], seal: [12.32, 1.9], fly: [14.34, 2.2], fire: [16.66, 5.4] };
+const SOUNDS = { scratch: [0, 2.4], dip: [2.52, 2.6], drip: [5.24, 1.2], heart: [6.56, 1.3], unroll: [7.98, 2.1], snap: [10.2, 2], seal: [12.32, 1.9], fly: [14.34, 2.2], fire: [16.66, 5.4], land: [22.18, 1.6] };
 const SNAP_AT = 0.34;  // tyle w nagraniu mija od szelestu do trzasku
 
+const LAND = 2.04;     // po tylu sekundach lotu zwój wpada na półkę
 const REST = 72;       // tyle pergaminu zostaje na wałku, gdy zwój jest rozwinięty
 const ENOUGH = 90;     // tyle pikseli kreski to już podpis
 const NIB = 2.5;        // kąt ścięcia stalówki: w tę stronę kreska jest najcieńsza
@@ -44,7 +45,7 @@ const loadAssets = async () => {
   const images = Promise.all(IMAGES.map(loadImage));
   const fonts = Promise.all(['40px "Pirata One"', '20px Almendra', '40px Sacramento'].map(f => document.fonts.load(f, 'Przysięgałż')));
   // Dźwięk może nie dojść: wtedy jest po prostu cicho
-  const sound = fetch(new URL('rite.mp3?2', ASSETS)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  const sound = fetch(new URL('rite.mp3?3', ASSETS)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
   await fonts;
   return { images: Object.fromEntries((await images).map((image, i) => [IMAGES[i], image])), sound };
 };
@@ -213,9 +214,9 @@ function softShape(size, blur, paint) {
   return c;
 }
 
-// Mapa wysokości pieczęci: nierówny wałek laku, wgłębione pole i wypukły inicjał
-function waxMap(name) {
-  const layer = (blur, paint) => softShape(256, blur, paint);
+// Mapa wysokości pieczęci: nierówny wałek laku, wgłębione pole i wypukłe logo
+function waxMap() {
+  const layer = (blur, paint) => softShape(512, blur * 2, (x, ink) => { x.scale(2, 2); paint(x, ink); });
   const blob = (x, size) => {
     x.beginPath();
     for (let i = 0; i <= 90; i++) {
@@ -230,26 +231,32 @@ function waxMap(name) {
   x.setTransform(1, 0, 0, 1, 0, 0);
   const add = (image, alpha, mode = 'source-over') => { x.globalAlpha = alpha; x.globalCompositeOperation = mode; x.drawImage(image, 0, 0); };
   x.fillStyle = '#000';
-  x.fillRect(0, 0, 256, 256);
+  x.fillRect(0, 0, 512, 512);
   const white = paint => (ctx, ink) => { ink('#fff'); paint(ctx); };
   const black = paint => (ctx, ink) => { ink('#000'); paint(ctx); };
   add(layer(7, white(ctx => blob(ctx, 108))), 0.8);
-  add(layer(3, black(ctx => { ctx.beginPath(); ctx.arc(0, 0, 77, 0, 7); ctx.fill(); })), 0.42);
-  add(layer(1.6, white(ctx => { ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 66, 0, 7); ctx.stroke(); })), 0.55);
-  add(layer(1.8, white(ctx => {
-    ctx.font = '104px "Pirata One"';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    const letter = [...name.toUpperCase()][0];
-    const m = ctx.measureText(letter);
-    ctx.fillText(letter, 0, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
-  })), 0.85);
+  add(layer(3, black(ctx => { ctx.beginPath(); ctx.arc(0, 0, 86, 0, 7); ctx.fill(); })), 0.42);
+  add(layer(1.2, white(ctx => { ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, 0, 77, 0, 7); ctx.stroke(); })), 0.5);
+  const logo = new Path2D(document.querySelector('#logo').getAttribute('d'));
+  add(layer(1, white(ctx => {
+    // Otwarta książka z ikony aplikacji, a pod nią napis z logo
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      [[2.5, -44], [24, -50], [24, -23], [2.5, -17]].forEach(([px, py]) => ctx.lineTo(px * side, py));
+      ctx.fill();
+    }
+    ctx.scale(0.335, 0.335);
+    ctx.translate(-206, 62);
+    ctx.fill(logo);
+    ctx.lineWidth = 5;
+    ctx.stroke(logo);
+  })), 0.9);
   return c;
 }
 
 /* ----------------- Scena ----------------- */
-// color: kolor laku. save() rzuca błąd, gdy się nie uda. reveal() odsłania następny ekran pod płomieniami.
-export async function perform(section, { name, rules, color, save, reveal, late }) {
+// color: kolor laku, crowd: kolory osób, które już są w Czytanku. save() rzuca błąd, gdy się nie uda. reveal() odsłania następny ekran pod płomieniami.
+export async function perform(section, { name, rules, color, crowd, save, reveal, late }) {
   const { images, sound: file } = await loadAssets();
   if (late()) return;  // ładowało się za długo i jest już zwykła kartka
   const sound = makeSound(file);
@@ -264,7 +271,8 @@ export async function perform(section, { name, rules, color, save, reveal, late 
     skin: makeTexture(gl, images.skin, { repeat: true }), skinH: makeTexture(gl, images['skin-h'], { repeat: true }),
     wood: makeTexture(gl, images.wood, { repeat: true }), woodN: makeTexture(gl, images['wood-n'], { repeat: true }),
     well: makeTexture(gl, images.well, { premultiply: true }), quill: makeTexture(gl, images.quill, { premultiply: true }),
-    nib: makeTexture(gl, images.nib, { premultiply: true }), wax: makeTexture(gl, waxMap(name)),
+    nib: makeTexture(gl, images.nib, { premultiply: true }), wax: makeTexture(gl, waxMap()),
+    archive: makeTexture(gl, images.archive, { repeat: true }),
   };
   const quad = makeGrid(gl, 1, 1);
   const sheetMesh = makeGrid(gl, 20, 420);
@@ -620,7 +628,8 @@ export async function perform(section, { name, rules, color, save, reveal, late 
   let seal = null;
   let heat = null;
   let blaze = 0;
-  let hole = 0;
+  let cam = 0;           // o tyle kamera pojechała w górę, za zwojem
+  let archive = null;    // półki w centrali i miejsca na nich
   const sparks = [];
   async function finish() {
     if (busy || phase || !signed) return;
@@ -676,7 +685,7 @@ export async function perform(section, { name, rules, color, save, reveal, late 
         open = 0.05 * Math.abs(Math.sin(k * 19)) * Math.exp(-k * 11);
         once('hit', SNAP_AT, () => { shake = 1; navigator.vibrate?.(40); });
       }
-      if (clock > 0.95) { phase = 'seal'; clock = 0; seal = { drop: 0 }; }
+      if (clock > 0.95) { phase = 'seal'; clock = 0; seal = { drop: 0 }; archive = planArchive(); }
     } else if (phase === 'seal') {
       seal.drop = clamp(clock / 0.26);
       once('seal', 0.26, () => {
@@ -689,30 +698,74 @@ export async function perform(section, { name, rules, color, save, reveal, late 
       if (clock > 0.3) seal.squash = Math.exp(-(clock - 0.3) * 9) * Math.cos((clock - 0.3) * 30);
       if (clock > 1.05) { phase = 'fly'; clock = 0; sound.play('fly'); }
     } else if (phase === 'fly') {
-      // Najpierw unosi się i waha, potem wystrzeliwuje w górę
+      // Unosi się i waha, potem leci z kamerą w górę, robi obrót i wpada na swoje miejsce na półce
+      const slot = archive.slots[archive.mine];
       const rise = ease(clamp(clock / 0.42));
-      const go = clamp((clock - 0.34) / 0.62);
-      const k = go * go * go;
-      fly.height = 46 * rise + 190 * k;
-      fly.turn = -0.10 * rise + 1.25 * k;
-      fly.scale = 1.06 + 0.10 * rise + 0.25 * k;
-      fly.x = 10 * Math.sin(clock * 9) * rise * (1 - go) + W * 0.42 * k;
-      const gap = H / 2 - rolled()[1] - fly.base;
-      fly.y = fly.base + (26 * rise * (1 - k)) - Math.sin(Math.PI * clamp(go * 2.2)) * Math.min(90, H * 0.12) + (gap + sheet.w * 0.9) * k;
-      if (go > 0 && go < 1) { const [x, y] = rolled(); sparkle(x + fly.x, y + fly.y, 4, 120, -40); }
-      if (clock > 0.86) { phase = 'burn'; clock = 0; startFire(); }
+      const go = clamp((clock - 0.34) / 1.5);
+      const p = go * go * go * (go * (go * 6 - 15) + 10);
+      const near = ease(clamp((go - 0.3) / 0.7));
+      const push = clamp((clock - LAND + 0.2) / 0.2) ** 2;
+      const shown = rolled()[1];
+      cam = archive.up * p;
+      fly.height = 46 * rise + 260 * p;
+      fly.scale = mix(mix(1.06 + 0.10 * rise, slot.scale * 1.32, near), slot.scale, push);
+      fly.x = mix(10 * Math.sin(clock * 9) * rise * (1 - go) + Math.sin(go * Math.PI * 2) * W * 0.09, slot.x - sheet.x, near);
+      fly.y = mix(fly.base + 26 * rise, slot.y - shown + 16 * (1 - push), near) + Math.sin(Math.PI * go) * H * 0.13;
+      fly.turn = -0.10 * rise * (1 - near) + Math.PI * 2 * ease(clamp((go - 0.12) / 0.8));
+      if (go > 0 && go < 0.9) sparkle(sheet.x + fly.x, shown + fly.y, 3, 110, -260 * Math.sin(Math.PI * go));
+      once('land', LAND - 0.03, () => sound.play('land'));
+      once('thud', LAND, () => {
+        shake = 0.9;
+        navigator.vibrate?.(35);
+        sparkle(slot.x, slot.y - 20, 22, 150, 30);
+      });
+      if (clock > LAND) fly.turn = 0.035 * Math.exp(-(clock - LAND) * 7) * Math.sin((clock - LAND) * 32);
+      if (clock > LAND + 1.6) { phase = 'burn'; clock = 0; startFire(); }
     } else if (phase === 'burn') {
-      blaze = clamp(clock / 1.5);
-      if (Math.random() < 0.8 && hole < 0.8) sparkle((Math.random() - 0.5) * W, -H / 2 + Math.random() * H * 0.5, 2, 70, 260);
-      // Gdy wszystko stoi w ogniu, pod spodem podmieniamy ekran, a biurko przepala się na wylot
+      blaze = clamp(clock / 1.3);
+      if (Math.random() < 0.8 && clock < 3) sparkle((Math.random() - 0.5) * W, -H / 2 + Math.random() * H * 0.5, 2, 70, 260);
+      // Gdy wszystko stoi w ogniu, pod spodem podmieniamy ekran; płomienie uciekną w górę i go odsłonią
       once('swap', 1.75, () => {
         canvas.classList.add('over');
         document.body.append(canvas);
         reveal();
       });
-      hole = clamp((clock - 2.0) / 1.5);
-      if (clock > 3.9) end();
+      if (clock > 4) end();
     }
+  }
+
+  // Tyle kolumn i półek, żeby zwoje były jak największe. Nowy trafia w środek, pozostali stoją dookoła.
+  function planArchive() {
+    const people = crowd.slice(0, 19);
+    const total = people.length + 1;
+    let best = null;
+    for (let cols = 1; cols <= 4; cols++) {
+      const rows = Math.max(3, Math.ceil(total / cols));
+      if (rows > 5) continue;
+      const pitch = clamp(H / (rows + 0.3), H / 6.6, 230);
+      const scale = Math.min((W * 0.86) / cols / sheet.w, (pitch * 0.5) / 76, 1);
+      if (!best || scale > best.scale * 1.05) best = { cols, rows, pitch, scale };
+    }
+    const { cols, rows, pitch, scale } = best;
+    const cell = Math.min(W / cols, sheet.w * scale * 1.22);
+    const used = Math.ceil(total / cols);
+    const first = Math.floor((rows - used) / 2);
+    const mine = Math.min(total - 1, Math.floor(used / 2) * cols + Math.floor((cols - 1) / 2));
+    const slots = Array.from({ length: total }, (_, i) => {
+      const row = Math.floor(i / cols);
+      const inRow = row === used - 1 ? total - row * cols : cols;
+      const odd = Math.sin(i * 12.9 + 4) * 0.5;  // stoją trochę krzywo, jak odłożone ręką
+      const size = scale * (i === mine ? 1 : 1 - 0.05 * Math.abs(odd));
+      const shelf = ((rows - 1) / 2 - first - row - 0.38) * pitch;
+      return {
+        x: (i % cols - (inRow - 1) / 2) * cell + (i === mine ? 0 : odd * cell * 0.07),
+        y: shelf + 0.125 * pitch + (38 + 14.7) * size,
+        scale: size, odd,
+        color: i === mine ? color : people[i < mine ? i : i - 1],
+      };
+    });
+    const up = H * 1.45;
+    return { slots, mine, pitch, up, mid: up + ((((rows - 1) / 2) % 1) - 0.38) * pitch };
   }
   function startFire() {
     const k = Math.min(1, 620 / Math.max(W, H));
@@ -892,13 +945,12 @@ export async function perform(section, { name, rules, color, save, reveal, late 
 
   function draw(time) {
     const flick = 1 + 0.055 * Math.sin(time * 11.3) * Math.sin(time * 3.1) + 0.045 * Math.sin(time * 5.7 + 1) + 0.03 * Math.sin(time * 23);
-    const shown = phase !== 'burn';
-    if (shown) flow();
+    if (!phase || phase === 'roll') flow();
+    const base = mix(-0.4, 1.2, ease(clamp((clock - 2) / 1.7)));  // dolny brzeg ognia
     if (heat) {
       gl.disable(gl.BLEND);
-      const away = clamp((clock - 2.15) / 1.5);
       into(heat);
-      run.flame({ uTime: clock, uAspect: W / H, uRise: 0.02 + 1.9 * ease(clamp(clock / 1.5)) ** 1.3, uBase: 1.25 * away * (0.4 + 0.6 * away) });
+      run.flame({ uTime: clock, uAspect: W / H, uRise: 0.02 + 1.9 * ease(clamp(clock / 1.5)) ** 1.3, uBase: base });
       quad();
       heat.swap();
     }
@@ -916,55 +968,85 @@ export async function perform(section, { name, rules, color, save, reveal, late 
     const B = mix(closed, REST + sheet.h, open);
     const centre = rolled();
     const lifted = fly.height;
-    run.desk({
-      ...light, uSize: size, uWood: tex.wood, uWoodN: tex.woodN, uTime: time, uChar: blaze, uHole: hole,
-      uCast: [sheet.x + jolt[0] + fly.x + 13 + lifted * 0.7, (centre[1] + jolt[1] + fly.y - lifted * 0.55) / COS - 11, 0, 20 + lifted * 0.35],
-      uTurn: [fly.turn, fly.scale, shown ? 0.80 * (1 - clamp(lifted / 320)) : 0],
-      uBox: [0, sheet.top - centre[1] / COS - (B - A) / 2, sheet.w / 2 - 7, (B - A) / 2 + 8],
-      uSpots: new Float32Array(spots.concat(Array(10).fill([0, 0, 0, 0])).slice(0, 10).flat()),
-    });
-    quad();
+    if (cam < H * 1.45) {
+      run.desk({
+        ...light, uSize: size, uWood: tex.wood, uWoodN: tex.woodN, uTime: time, uCam: cam,
+        uCast: [sheet.x + jolt[0] + fly.x + 13 + lifted * 0.7, (centre[1] + cam + jolt[1] + fly.y - lifted * 0.55) / COS - 11, 0, 20 + lifted * 0.35],
+        uTurn: [fly.turn, fly.scale, 0.80 * (1 - clamp(lifted / 300))],
+        uBox: [0, sheet.top - centre[1] / COS - (B - A) / 2, sheet.w / 2 - 7, (B - A) / 2 + 8],
+        uSpots: new Float32Array(spots.concat(Array(10).fill([0, 0, 0, 0])).slice(0, 10).flat()),
+      });
+      quad();
+    }
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-    if (shown) {
+    const plain = { uSize: size, uSquash: [1, 1], uWet: 0, uCut: -99999, uGain: flick, uShadow: 0, uRip: 99, uTime: time, uMouth: [0, 0, 0, 0], uTint: [1, 1, 1], uTipBox: [0, 0, 1, 1], uTip: tex.nib, uSoft: 1 };
+
+    const drawSheet = (x, y, scale, turn, dim, glow, shift = [0, 0], end = B, length = sheet.length) => {
       gl.enable(gl.DEPTH_TEST);
       gl.disable(gl.BLEND);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
       run.sheet({
-        ...light, uSize: size, uSheet: [sheet.w, sheet.length], uRoll: [A, B, sheet.top, 0], uInk: [sheet.w, sheet.h],
-        uSkin: tex.skin, uSkinH: tex.skinH, uText: tex.text, uBlood: blood.now.tex, uCell: [1 / blood.w, 1 / blood.h], uDim: 1,
-        uFly: [sheet.x + jolt[0] + fly.x, jolt[1] + fly.y, fly.scale], uPivot: [0, centre[1]], uTurnA: fly.turn,
+        ...light, uBlaze: glow, uSize: size, uSheet: [sheet.w, length], uRoll: [A, end, sheet.top, 0], uInk: [sheet.w, sheet.h],
+        uSkin: tex.skin, uSkinH: tex.skinH, uText: tex.text, uBlood: blood.now.tex, uCell: [1 / blood.w, 1 / blood.h], uDim: dim, uShift: shift,
+        uFly: [x, y - centre[1], scale], uPivot: [0, centre[1]], uTurnA: turn,
       });
       sheetMesh();
       gl.disable(gl.DEPTH_TEST);
       gl.enable(gl.BLEND);
+    };
+    // drop: 0 = pieczęć jeszcze wysoko, 1 = przybita
+    const drawSeal = (x, y, scale, turn, tint, dim, glow, drop = 1, bounce = 0) => {
+      const t = drop * drop;
+      const s = mix(3.1, 1, t) * scale;
+      const spin = (1 - t) * 1.6 - 0.1 + turn;
+      const low = 13 * scale;
+      const middle = [x + Math.sin(turn) * low, y - Math.cos(turn) * low];
+      const box = Math.min(sheet.w * 0.3, 118);
+      const pose = { uSize: size, uPin: [0.5, 0.5], uBox: [box, box], uSquash: [1 + bounce * 0.1, 1 - bounce * 0.1] };
+      run.sprite({ ...plain, ...pose, uMap: tex.seal, uAt: [middle[0] + 5 * scale + (1 - t) * 60, middle[1] - 6 * scale - (1 - t) * 46], uPose: [0, 0, s], uShadow: 0.6 * t, uSoft: 0 });
+      quad();
+      run.wax({ ...light, ...pose, uBlaze: glow, uMap: tex.wax, uAt: [middle[0], middle[1] + (1 - t) * 190], uPose: [spin, 0, s], uTurnW: spin, uTint: tint, uDim: dim });
+      quad();
+    };
+    // Cień na półce i na ścianie za zwojem
+    const drawShelfShadow = (slot, strength) => {
+      const wide = sheet.w * slot.scale;
+      run.sprite({ ...plain, uMap: tex.seal, uAt: [slot.x + 9, slot.y - 30 * slot.scale], uPin: [0.5, 0.5], uBox: [wide * 1.26, 92 * slot.scale], uPose: [0, 0, 1], uShadow: 0.85 * strength, uSoft: 0 });
+      quad();
+    };
+
+    if (cam > H * 0.3) {
+      gl.disable(gl.BLEND);
+      run.archive({ uMap: tex.archive, uSize: size, uMid: [-jolt[0], archive.mid - jolt[1]], uCam: cam, uFloor: archive.up - H / 2, uPitch: archive.pitch, uFlick: flick, uBlaze: blaze, uTime: time });
+      quad();
+      gl.enable(gl.BLEND);
+      const away = archive.up - cam;
+      archive.slots.forEach((slot, i) => {
+        if (i === archive.mine || slot.y + away - 60 > H / 2) return;
+        const y = slot.y + away + jolt[1];
+        drawShelfShadow({ ...slot, x: slot.x + jolt[0], y }, 1);
+        const length = sheet.length * (0.9 + 0.35 * slot.odd);
+        drawSheet(slot.x + jolt[0], y, slot.scale, slot.odd * 0.05, 0.80 + 0.12 * slot.odd, blaze * 0.5, [0.37 + i * 0.29, i * 0.41], A + rollSize(A) + rollSize(length - A), length);
+        // Gdy nowy zwój już leży, po pieczęciach przebiega błysk
+        const shine = phase === 'fly' ? Math.exp(-(((clock - LAND - 0.35 - i * 0.12) / 0.11) ** 2)) : 0;
+        drawSeal(slot.x + jolt[0], y, slot.scale, slot.odd * 0.5, slot.color, 0.85 + 0.9 * shine, blaze * 0.4);
+      });
+      drawShelfShadow({ ...archive.slots[archive.mine], x: archive.slots[archive.mine].x + jolt[0], y: archive.slots[archive.mine].y + jolt[1] }, phase === 'burn' ? 1 : clamp((clock - LAND + 0.1) / 0.1));
     }
 
-    const plain = { uSize: size, uSquash: [1, 1], uWet: 0, uCut: -99999, uGain: flick, uShadow: 0, uRip: 99, uTime: time, uMouth: [0, 0, 0, 0], uTint: [1, 1, 1], uTipBox: [0, 0, 1, 1], uTip: tex.nib, uSoft: 1 };
-    const fade = phase === 'burn' ? 1 - clamp((clock - 0.5) / 0.9) : 1;
-    const scorch = mix(0.02, 1, fade);
-    if (hole <= 0) {
+    const shade = cam ? mix(1, 0.92, cam / archive.up) : 1;
+    if (cam < H) {
       run.sprite({
-        ...plain, uMap: tex.well, uAt: [well.x + jolt[0], well.y + jolt[1]], uPin: [WELL.foot[0], 1 - WELL.foot[1]], uBox: [well.box, well.box], uPose: [0, 0, 1],
-        uRip: ripple, uMouth: [WELL.blood[0], WELL.blood[1], ...WELL.mouth], uTint: [scorch * (1 + blaze), scorch, scorch],
+        ...plain, uMap: tex.well, uAt: [well.x + jolt[0], well.y - cam + jolt[1]], uPin: [WELL.foot[0], 1 - WELL.foot[1]], uBox: [well.box, well.box], uPose: [0, 0, 1],
+        uRip: ripple, uMouth: [WELL.blood[0], WELL.blood[1], ...WELL.mouth],
       });
       quad();
     }
-
-    if (seal && shown) {
-      const drop = seal.drop;
-      const t = drop * drop;
-      const big = sheet.w * 0.27;
-      const squash = 1 + (seal.squash || 0) * 0.10;
-      const s = mix(3.1, 1, t) * fly.scale;
-      const middle = [(sheet.x + fly.x + jolt[0]), centre[1] + fly.y + jolt[1] - 4];
-      const at = [middle[0], middle[1] + (1 - t) * 190];
-      const pose = { uSize: size, uPin: [0.5, 0.5], uBox: [big, big], uSquash: [squash, 2 - squash] };
-      run.sprite({ ...plain, ...pose, uMap: tex.seal, uAt: [middle[0] + 5 + (1 - t) * 60, middle[1] - 6 - (1 - t) * 46], uPose: [0, 0, s], uShadow: 0.6 * t, uSoft: 0 });
-      quad();
-      run.wax({ ...light, ...pose, uMap: tex.wax, uAt: at, uPose: [(1 - t) * 1.6 - 0.16 + fly.turn, 0, s], uTurnW: (1 - t) * 1.6 - 0.16 + fly.turn, uTint: color, uDim: clamp(drop * 4) });
-      quad();
-    }
+    const at = [sheet.x + fly.x + jolt[0], centre[1] + fly.y + jolt[1]];
+    drawSheet(...at, fly.scale, fly.turn, shade, blaze * 0.5);
+    if (seal) drawSeal(...at, fly.scale, fly.turn, color, clamp(seal.drop * 4) * shade, blaze * 0.4, seal.drop, seal.squash || 0);
 
     for (const d of drops) {
       run.drop({ ...plain, uGain: flick, uAt: [d.x, d.y + d.z * SIN + 3], uPin: [0.5, 0.5], uBox: [6, 10], uPose: [0, 0, 1] });
@@ -984,6 +1066,10 @@ export async function perform(section, { name, rules, color, save, reveal, late 
     }
 
     if (heat) {
+      gl.blendFuncSeparate(gl.ONE, gl.SRC_ALPHA, gl.ZERO, gl.SRC_ALPHA);
+      run.cut({ uTime: clock, uAspect: W / H, uBase: base });
+      quad();
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       run.fire({ uState: heat.now.tex, uCell: [1 / heat.w, 1 / heat.h] });
       quad();
     }

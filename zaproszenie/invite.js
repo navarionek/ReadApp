@@ -1,4 +1,4 @@
-import { fit, fitAll, h, nameColor } from '../js/cover.js';
+import { fit, fitAll, h, nameColor, PERSON_COLORS } from '../js/cover.js';
 import { calm, Fx } from './fx.js';
 import { RULES, renderOath } from './oath.js';
 import { paletteOf } from '../js/wrapped/palette.js';
@@ -15,6 +15,7 @@ const preview = new URLSearchParams(window.location.search).has('podglad');
 const SAMPLE = {
   name: 'Ania', year: new Date().getFullYear(), from: 'fifi', email: 'a•••a@gmail.com', books: 36, pages: 12896, people: 3,
   stake: 200, players: 3, accepted: false, sworn: false,
+  colors: ['#3bfa6e', '#ca0651', '#6d50d6'],
   multipliers: [{ label: 'Angielski', value: 1.2 }, { label: 'Naukowa', value: 1.2 }, { label: 'Obrazkowa', value: 0.5 }],
 };
 
@@ -121,12 +122,13 @@ async function setUpOath(invite) {
     section.classList.add('rite');
     const { canPerform, perform } = await import('./rite.js');
     if (!canPerform()) throw new Error('no webgl2');
-    const hex = nameColor(invite.name).replace('#', '');
+    const light = hex => [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
     await Promise.race([
       perform(section, {
         name: invite.name,
         rules: RULES,
-        color: [0, 2, 4].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2),
+        color: light(nameColor(invite.name)),
+        crowd: (invite.colors || PERSON_COLORS.slice(0, invite.players)).map(light),
         save,
         late: () => late,
         reveal: () => {

@@ -13,7 +13,8 @@ precision highp sampler2D;
 `;
 
 const NOISE = `
-float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+// Losowość na liczbach całkowitych: prostsza, na ułamkach, powtarzała wzory w płomieniach
+float hash(vec2 p){ uvec2 q=floatBitsToUint(p+0.)*1664525u+1013904223u; q.x+=q.y*1664525u; q.y+=q.x*1664525u; q^=q>>16u; q.x+=q.y*1664525u; q.y+=q.x*1664525u; q^=q>>16u; return float(q.x>>8u)*5.9604645e-8; }
 float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*noise(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s; }
@@ -34,7 +35,7 @@ vec3 gloss(vec3 P, vec3 N, float sharp){
   float f=.04+.96*pow(1.-max(dot(N,V),0.),5.);
   float s=pow(max(dot(N,H),0.),sharp)*sharp*.018;
   vec3 R=reflect(-V,N); float w=smoothstep(.93,.985,dot(R,normalize(vec3(.62,.35,.60))));
-  return WARM*s*uFlick*(.5+f*6.) + vec3(.62,.72,1.)*w*.30 + vec3(1.,.4,.1)*uBlaze*.25*max(N.y,0.);
+  return WARM*s*uFlick*(.5+f*6.) + vec3(.70,.74,.90)*w*.11 + vec3(1.,.4,.1)*uBlaze*.25*max(N.y,0.);
 }
 vec3 film(vec3 c){ c=max(c,0.); c=(c*(2.3*c+.05))/(c*(2.2*c+.55)+.12); return pow(clamp(c,0.,1.),vec3(1./2.2)); }
 vec3 lin(vec3 c){ return pow(c,vec3(2.2)); }
@@ -49,9 +50,9 @@ in vec2 a; out vec2 v; void main(){ v=a; gl_Position=vec4(a*2.-1.,0.,1.); }`;
 const DESK_FS = `${HEAD}${NOISE}${LIGHT}
 in vec2 v; out vec4 o;
 uniform vec2 uSize; uniform sampler2D uWood,uWoodN; uniform vec4 uBox; uniform vec4 uCast; uniform vec3 uTurn;
-uniform vec4 uSpots[10]; uniform float uChar,uHole,uTime;
+uniform vec4 uSpots[10]; uniform float uCam,uTime;
 void main(){
-  vec2 s=(v-.5)*uSize; vec2 p=vec2(s.x,s.y/${COS.toFixed(5)});
+  vec2 s=(v-.5)*uSize+vec2(0.,uCam); vec2 p=vec2(s.x,s.y/${COS.toFixed(5)});
   vec2 q=p/640.+vec2(.31,.17);
   vec3 t=texture(uWoodN,q).xyz*2.-1.; float det=fbm(p*vec2(.035,.5)); float fine=noise(p*vec2(.25,2.6));
   vec3 N=normalize(vec3(t.x*1.1+(fine-.5)*.10,t.y*1.1+(det-.5)*.22,1.));
@@ -67,20 +68,23 @@ void main(){
     float an=atan(e.y,e.x); float edge=k.z*(1.+.16*sin(an*3.+k.w)+.10*sin(an*7.+k.w*3.)); float h=1.-smoothstep(edge*.72,edge,r);
     float m=smoothstep(edge+.8,edge-.8,r); vec3 n=normalize(vec3(e/edge*(1.-h)*2.2*step(.01,m),1.));
     c=mix(c,alb*.35*through(.9,.3)*lit(P,n,.3)+vec3(.045,.001,.001)*lit(P,n,.4)+gloss(P,n,160.)*shade,m); }
-  // Zwęglanie od brzegów plam, z żarem na granicy
-  if(uChar>0.){
-    float f=fbm(p*.011)+.40*fbm(p*.045)+.12*fine; float b=uChar*2.1-f*1.15-v.y*.55; float ash=smoothstep(-.06,.10,b);
-    c*=1.-.75*smoothstep(-.34,0.,b); c=mix(c,alb*.012+vec3(.004),ash);
-    float cr=abs(fbm(p*.022+f)-.47); float seam=exp(-cr*95.)*(.35+.65*noise(p*.02+uTime*.7))*smoothstep(.02,.20,b)*(1.-smoothstep(.5,1.1,b));
-    float rim=exp(-abs(b)*46.)*(.55+.6*noise(p*.06-uTime)); c+=vec3(1.9,.30,.030)*rim+vec3(1.1,.13,.012)*seam;
-  }
-  vec2 g=s/uSize*2.; c*=1.-.42*smoothstep(.55,1.45,length(g*vec2(.85,.95)));
-  vec3 rgb=film(c)+(hash(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.018;
-  // Na koniec blat przepala się na wylot i widać następny ekran
-  float hf=fbm(s*.010+3.)*.9+.45*fbm(s*.035); float hb=uHole*1.75-hf-.25*abs(g.y+1.)*.5; 
-  float a=1.-smoothstep(0.,.012,hb); float rim=smoothstep(-.16,0.,hb);
-  rgb=mix(rgb,rgb*.15,smoothstep(-.35,-.08,hb)); rgb+=vec3(1.5,.55,.12)*pow(rim,3.)*step(.001,uHole);
-  o=vec4(clamp(rgb,0.,1.)*a,a);
+  vec2 g=v*2.-1.; c*=1.-.42*smoothstep(.55,1.45,length(g*vec2(.85,.95)));
+  c*=smoothstep(.88,.50,s.y/uSize.y);  // nad biurkiem jest już tylko ciemność
+  o=vec4(film(c)+(hash(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.018,1.);
+}`;
+
+/* ----- Archiwum centrali ----- */
+// Gotowy render półek; uMid to środek obrazka, uPitch odstęp półek w pikselach
+export const ARCHIVE = { w: 1400, h: 1820, pitch: 245.95 };
+const ARCHIVE_FS = `${HEAD}${NOISE}
+in vec2 v; out vec4 o; uniform vec2 uSize,uMid; uniform sampler2D uMap; uniform float uCam,uPitch,uFlick,uBlaze,uTime,uFloor;
+void main(){
+  vec2 w=(v-.5)*uSize+vec2(0.,uCam); if(w.y<uFloor-uSize.y*.45) discard; vec2 s=w-uMid;
+  vec3 c=texture(uMap,.5+vec2(s.x,-s.y)*vec2(${ARCHIVE.pitch / ARCHIVE.w},${ARCHIVE.pitch / ARCHIVE.h})/uPitch).rgb;
+  c*=1.+(uFlick-1.)*1.5; c*=.90+.22*noise(s*vec2(.55,.9))*noise(s*.13+4.);
+  c+=c*vec3(2.1,.62,.09)*uBlaze*(1.15-v.y)+vec3(.20,.045,.004)*uBlaze*pow(1.-v.y,2.);
+  vec2 g=v*2.-1.; c*=1.-.45*smoothstep(.6,1.5,length(g*vec2(.9,.95)));
+  c*=smoothstep(uFloor-uSize.y*.42,uFloor,w.y); o=vec4(c+(hash(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.018,1.);
 }`;
 
 /* ----- Zwój ----- */
@@ -107,13 +111,13 @@ void main(){
 }`;
 const SHEET_FS = `${HEAD}${NOISE}${LIGHT}
 in vec3 vP,vN; in vec2 vS; out vec4 o;
-uniform vec2 uSheet; uniform vec4 uRoll; uniform vec2 uInk; uniform sampler2D uSkin,uSkinH,uText,uBlood; uniform vec2 uCell; uniform float uDim;
+uniform vec2 uSheet; uniform vec4 uRoll; uniform vec2 uInk; uniform sampler2D uSkin,uSkinH,uText,uBlood; uniform vec2 uCell,uShift; uniform float uDim;
 void main(){
-  float side=min(vS.x,uSheet.x-vS.x), ends=min(vS.y,uSheet.y-vS.y); float k=vS.x<uSheet.x*.5?0.:40.;
+  float side=min(vS.x,uSheet.x-vS.x), ends=min(vS.y,uSheet.y-vS.y); float k=(vS.x<uSheet.x*.5?0.:40.)+uShift.x*70.;
   float rag=2.2+4.5*fbm(vec2(vS.y*.045+k,k))*1.3+5.*pow(noise(vec2(vS.y*.021+k,9.)),6.)*3.; float e=min(side-rag,ends-2.);
   if(e<0.) discard;
   bool front=dot(vN,vec3(0.,-${SIN.toFixed(5)},${COS.toFixed(5)}))>0.; vec3 N=front?vN:-vN;
-  vec2 uv=vS/vec2(470.,671.)/max(1.,uSheet.x/470.); if(!front) uv=uv*1.1+.37;
+  vec2 uv=vS/vec2(470.,671.)/max(1.,uSheet.x/470.)+uShift; if(!front) uv=uv*1.1+.37;
   vec2 tx=1./vec2(896.,1280.); float h0=texture(uSkinH,uv).r, hx=texture(uSkinH,uv+vec2(tx.x*1.5,0.)).r-h0, hy=texture(uSkinH,uv+vec2(0.,tx.y*1.5)).r-h0;
   vec3 X=normalize(vec3(1.,0.,0.)-N*N.x), Y=cross(N,X); N=normalize(N-X*hx*2.1+Y*hy*2.1);
   vec3 alb=lin(texture(uSkin,uv).rgb); if(!front) alb*=vec3(.74,.66,.56);
@@ -186,10 +190,10 @@ void main(){ vec2 e=(v-.5)*2.; e.x*=1.+.55*max(e.y,0.); float d=length(e); if(d>
 /* ----- Lak ----- */
 const WAX_FS = `${HEAD}${NOISE}${LIGHT}
 in vec2 v,p; in float far; out vec4 o; uniform sampler2D uMap; uniform vec3 uTint; uniform float uTurnW,uDim;
-void main(){ vec2 t=vec2(v.x,1.-v.y); vec4 m=texture(uMap,t); float a=smoothstep(.10,.16,m.r); if(a<=0.) discard; float k=1./256.;
+void main(){ vec2 t=vec2(v.x,1.-v.y); vec4 m=texture(uMap,t); float a=smoothstep(.10,.16,m.r); if(a<=0.) discard; float k=1./512.;
   float hx=texture(uMap,t+vec2(k,0.)).r-texture(uMap,t-vec2(k,0.)).r, hy=texture(uMap,t+vec2(0.,k)).r-texture(uMap,t-vec2(0.,k)).r;
-  vec2 g=vec2(-hx,hy)*6.5; float c=cos(uTurnW),s=sin(uTurnW); g=vec2(c*g.x-s*g.y,s*g.x+c*g.y); g+=(vec2(noise(v*26.),noise(v*26.+9.))-.5)*.14; vec3 N=normalize(vec3(g,1.));
-  vec3 P=vec3(p,30.); float deep=smoothstep(.25,.75,m.r); vec3 col=uTint*lit(P,N,.10)*(.10+.38*deep)+gloss(P,N,60.)*.55; o=vec4(film(col*uDim),1.)*a; }`;
+  vec2 g=vec2(-hx,hy)*11.; float c=cos(uTurnW),s=sin(uTurnW); g=vec2(c*g.x-s*g.y,s*g.x+c*g.y); g+=(vec2(noise(v*26.),noise(v*26.+9.))-.5)*.14; vec3 N=normalize(vec3(g,1.));
+  vec3 P=vec3(p,30.); float deep=smoothstep(.25,.75,m.r); vec3 tint=uTint/(1.+1.1*dot(uTint,vec3(.21,.72,.07))); vec3 col=tint*lit(P,N,.10)*(.10+.38*deep)+gloss(P,N,60.)*.55; o=vec4(film(col*uDim),1.)*a; }`;
 
 /* ----- Ogień ----- */
 // Trzy warstwy języków unoszonych i skręcanych szumem. Liczone w mniejszym buforze, bo płomień i tak jest miękki.
@@ -199,20 +203,25 @@ in vec2 v; out vec4 o; uniform float uTime,uAspect,uRise,uBase;
 void main(){
   vec2 q=vec2(v.x*uAspect,v.y); float T=0.,smoke=0.;
   for(int i=0;i<3;i++){ float k=float(i); float s=2.7+k*2.3; 
-    vec2 p=vec2(q.x*s*1.35,q.y*s*.56-uTime*(1.15+.55*k))+k*17.3;
-    vec2 w=vec2(fbm(p*1.15+vec2(0.,uTime*.35)),fbm(p*1.15+vec2(5.2,-uTime*.25)))-.47; 
-    float n=fbm(p+w*vec2(2.1,1.5)); float rib=pow(1.-min(abs(n-.47)*5.2,1.),1.6);
-    float top=uRise*(.62+.75*noise(vec2(q.x*s*1.1+k*9.,uTime*.9))); float e=1.-max(v.y-uBase*.9,0.)/max(top,.001);
-    float body=smoothstep(.02,.95,e*.62+(n-.47)*2.5+.10)*smoothstep(0.,.10,e);
+    vec2 p=vec2(q.x*s*1.35,q.y*s*.46-uTime*(1.15+.55*k))+k*17.3;
+    vec2 w=vec2(fbm(p*1.15+vec2(0.,uTime*.75)),fbm(p*1.15+vec2(5.2,-uTime*.6)))-.47; 
+    float n=fbm(p+w*vec2(1.7,1.25)); float rib=pow(1.-min(abs(n-.53)*4.2,1.),1.5);
+    float top=uRise*(.62+.75*noise(vec2(q.x*s*1.1+k*9.,uTime*.9))); float e=1.-max(v.y-max(uBase,0.)*.9,0.)/max(top,.001);
+    float body=smoothstep(.02,.95,e*.50+(n-.52)*3.1+.11)*smoothstep(0.,.10,e);
     T+=body*(.34+.78*rib)*(.82-.16*k); smoke+=body; }
-  float cut=smoothstep(uBase-.02,uBase+.20+.18*noise(vec2(q.x*7.,uTime*2.)),v.y+.02*step(uBase,.001)+step(uBase,.001));
+  float cut=smoothstep(uBase-.02,uBase+.20+.18*noise(vec2(q.x*7.,uTime*2.)),v.y);
   T*=cut; o=vec4(T,smoke*.33*cut,0.,1.);
 }`;
 const FIRE_FS = `${HEAD}
 in vec2 v; out vec4 o; uniform sampler2D uState; uniform vec2 uCell;
 void main(){ vec2 s=texture(uState,v).rg; float glow=0.; for(int i=0;i<8;i++){ float a=float(i)*.785; glow+=texture(uState,v+vec2(cos(a),sin(a))*uCell*(i%2==0?9.:20.)).r; } glow*=.125;
-  float T=pow(s.r*.90,1.45); vec3 c=vec3(1.9*T,.62*pow(T,1.9)+.14*pow(T,4.),.30*pow(T,5.))+vec3(.34,.055,.006)*glow*glow;
+  float T=pow(s.r*.92,1.6); vec3 c=vec3(1.9*T,.62*pow(T,1.9)+.14*pow(T,4.),.30*pow(T,5.))+vec3(.34,.055,.006)*glow*glow;
   o=vec4(pow(1.-exp(-c*1.7),vec3(.92)),clamp(smoothstep(.06,.55,s.r)*.9+.25*s.g,0.,.97)); }`;
+// Za odrywającym się ogniem widać już następny ekran: wycina wszystko pod dolnym brzegiem płomieni
+const CUT_FS = `${HEAD}${NOISE}
+in vec2 v; out vec4 o; uniform float uTime,uAspect,uBase;
+void main(){ float y=v.y-uBase-.10-.10*noise(vec2(v.x*uAspect*7.,uTime*2.))-.05*noise(vec2(v.x*uAspect*23.,v.y*9.-uTime*5.)); float keep=smoothstep(-.035,.035,y);
+  o=vec4(vec3(1.,.36,.05)*exp(-abs(y)*26.)*.8*smoothstep(-.3,-.1,uBase),keep); }`;
 const SPARK_VS = `${HEAD}
 in vec4 k; uniform vec2 uSize; uniform float uDpr; out float h; void main(){ h=k.w; gl_Position=vec4(k.xy/uSize*2.,0.,1.); gl_PointSize=k.z*uDpr; }`;
 const SPARK_FS = `${HEAD}
@@ -306,6 +315,8 @@ export function makePrograms(gl) {
     wax: program(gl, SPRITE_VS, WAX_FS, ['a']),
     flame: program(gl, QUAD_VS, FLAME_FS, ['a']),
     fire: program(gl, QUAD_VS, FIRE_FS, ['a']),
+    cut: program(gl, QUAD_VS, CUT_FS, ['a']),
+    archive: program(gl, QUAD_VS, ARCHIVE_FS, ['a']),
     spark: program(gl, SPARK_VS, SPARK_FS, ['k']),
   };
 }
