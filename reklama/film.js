@@ -571,7 +571,7 @@ function sceneEnd(ctx, b) {
 
 /* ----- Montaż ----- */
 // Najszybsze machnięcia potrzebują więcej próbek rozmycia, bo inaczej widać osobne duchy zamiast smugi
-export const blurFactor = sec => { const b = sec / BEAT; const x = (b + SWIPE) % 1; return (b < 4 || b > BEATS - SWIPE - 0.05) && x < 0.4 ? 4 : 1; };
+export const blurFactor = sec => { const b = sec / BEAT; const x = (b + SWIPE) % 1; return (b < 4 || b > BEATS - SWIPE - 0.05) && (x < 0.4 || x > 0.95) ? 4 : 1; };
 
 let sheet = null;  // kadr sceny z kalamburem, który przewraca się jak kartka
 export function draw(ctx, sec) {
