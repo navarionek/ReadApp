@@ -242,6 +242,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .wrapped-link-text > *, .wrapped-link-text strong { margin: 0; padding: 0; background: none; }
 .wrapped-link-text strong { font: 900 clamp(1.75rem, 8vw, 2.5rem)/1.05 'Anybody', 'Arial Black', sans-serif; font-stretch: 105%; text-transform: uppercase; }
 .wrapped-link .lucide { background: var(--pop); color: var(--ink); animation: play-beat 2.4s ease-in-out infinite; }
+.wrapped-link[aria-busy] .lucide { animation-duration: 0.5s; }  /* wczytuje się */
 @keyframes play-beat { 0%, 70%, 100% { transform: none; } 80% { transform: scale(1.14); } 90% { transform: scale(0.97); } }
 
 /* Nagroda */

@@ -565,19 +565,9 @@
 }
 
 .wr-cover-who {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--u) * 4);
   margin-top: calc(var(--u) * 5);
   color: var(--b);
   font-weight: 600;
-}
-
-.wr-cover-who .wr-cta {
-  flex: none;
-  background: var(--a);
-  color: var(--fg);
 }
 
 /* ----- 2. Ekipa ----- */

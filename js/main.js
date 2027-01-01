@@ -24,6 +24,7 @@ import { openBulkDialog } from './bulk.js';
 import { openTvLinkDialog, startTv } from './tv.js';
 import { currentYear } from './ui.js';
 import { initViewAs } from './viewas.js';
+import { initWrappedLink } from './wrapped.js';
 
 /* ----------------- Init ----------------- */
 window.addEventListener('DOMContentLoaded', () => {
@@ -108,6 +109,7 @@ window.addEventListener('DOMContentLoaded', () => {
   syncCoverDither();
   initPageKeys();
   initViewAs();
+  initWrappedLink();
   document.getElementById('view-as-exit').addEventListener('click', () => setViewAs(null));
 
   document.querySelectorAll('.current-year').forEach(span => { span.textContent = currentYear(); });

@@ -279,12 +279,13 @@ export async function openPlayer(d, { onClose, startAt = 0 } = {}) {
     if (e.type !== 'pointerup') return;
     if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { go(index + (dx < 0 ? 1 : -1)); return; }
     if (!quick) return;
-    if (page?.slide.gate) return;  // okładkę otwiera przycisk
     const r = stage.getBoundingClientRect();
-    go(index + ((x - r.left) / r.width < 0.3 ? -1 : 1));
+    go(index + (index > 0 && (x - r.left) / r.width < 0.3 ? -1 : 1));  // z okładki zawsze dalej
   };
   stage.addEventListener('pointerup', release);
   stage.addEventListener('pointercancel', release);
+  // Przeglądarka mogła nie puścić muzyki przy otwarciu: wtedy rusza z pierwszym stuknięciem albo klawiszem
+  ['pointerup', 'keydown'].forEach(type => root.addEventListener(type, () => music.unlock(), true));
   stage.addEventListener('contextmenu', e => e.preventDefault());
 
   const onKey = e => {
@@ -358,6 +359,7 @@ export async function openPlayer(d, { onClose, startAt = 0 } = {}) {
   window.addEventListener('keydown', onKey, true);
   window.addEventListener('popstate', onPop);
   document.addEventListener('visibilitychange', onVisible);
+  music.start();
   syncSound();
   measure();
   const mine = open;

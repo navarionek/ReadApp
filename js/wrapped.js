@@ -1,11 +1,12 @@
 import { viewerId } from './admin.js';
 import { state } from './state.js';
-import { el, friendlyError } from './ui.js';
+import { el, friendlyError, showToast } from './ui.js';
 
 /* ----------------- Czytanko Wrapped: wejście (karta na Starcie i ekran z okładkami) ----------------- */
-// Każda zalogowana osoba widzi swój Wrapped, admin może obejrzeć wszystkie.
-// Samo „Stories” (js/wrapped/, wrapped.css, fonty) wczytuje się dopiero po wejściu na ten ekran.
-export const wrappedAllowed = () => Boolean(state.currentUser);
+// Karta od razu otwiera Wrapped tej osoby. Ekran z okładkami ma tylko admin, bo tylko on ma z czego wybierać
+// (w podglądzie jako ktoś inny działa jak u tej osoby).
+// Samo „Stories” (js/wrapped/, wrapped.css, fonty) wczytuje się dopiero po stuknięciu.
+export const wrappedPicker = () => state.isAdmin && !state.viewAs;
 
 // Wrapped dotyczy trwającego roku tylko w grudniu; od stycznia pokazuje ten, który się skończył
 export function wrappedYear(now = new Date()) {
@@ -14,7 +15,7 @@ export function wrappedYear(now = new Date()) {
 
 export function syncWrappedEntry() {
   const link = document.getElementById('wrapped-link');
-  link.hidden = !wrappedAllowed();
+  link.hidden = !state.currentUser;
   document.querySelectorAll('.wrapped-year').forEach(node => { node.textContent = wrappedYear(); });
 }
 
@@ -35,23 +36,52 @@ function loadKit() {
   return kit;
 }
 
+const noBooks = year => `Nie masz w ${year} żadnej książki na koncie, więc nie ma czego podsumowywać.`;
+
+let opening = false;
+export async function openMyWrapped() {
+  if (opening || !state.currentUser) return;
+  opening = true;
+  const link = document.getElementById('wrapped-link');
+  link.setAttribute('aria-busy', 'true');
+  try {
+    const app = await loadKit();
+    const data = await app.fetchYear(wrappedYear());
+    const key = viewerId();
+    if (app.peopleOf(data).some(p => p.key === key)) app.openPlayer(app.buildWrapped(data, key));
+    else showToast(noBooks(data.year));
+  } catch (err) {
+    console.error('Wrapped:', err);
+    showToast('Nie udało się wczytać Wrapped. ' + friendlyError(err));
+  } finally {
+    opening = false;
+    link.removeAttribute('aria-busy');
+  }
+}
+
+export function initWrappedLink() {
+  document.getElementById('wrapped-link').addEventListener('click', e => {
+    if (wrappedPicker()) return;  // zwykły link do ekranu z okładkami
+    e.preventDefault();
+    openMyWrapped();
+  });
+}
+
 let seq = 0;
 export async function renderWrapped() {
   const root = document.getElementById('wrapped-content');
-  if (!root || !wrappedAllowed()) return;
+  if (!root || !wrappedPicker()) return;
   const mine = ++seq;
-  document.getElementById('wrapped-hint').textContent = state.isAdmin
-    ? 'Wybierz okładkę. Jako admin widzisz wszystkie, reszta ekipy tylko swoją.'
-    : 'Stuknij okładkę, żeby otworzyć swój rok. Najlepiej z dźwiękiem.';
+  document.getElementById('wrapped-hint').textContent = 'Wybierz okładkę. Ten ekran ma tylko admin, pozostałym od razu otwiera się ich Wrapped.';
   if (!root.querySelector('.wr-shelf')) root.replaceChildren(el('div', { class: 'status-box loading', text: 'Składam okładki…' }));
   try {
     const app = await loadKit();
     const data = await app.fetchYear(wrappedYear());
     if (mine !== seq) return;
-    const people = app.peopleOf(data).filter(p => state.isAdmin || p.key === viewerId());
+    const people = app.peopleOf(data);
     if (!people.length) {
       document.getElementById('wrapped-hint').textContent = '';
-      root.replaceChildren(el('div', { class: 'status-box', text: `Nie masz w ${data.year} żadnej książki na koncie, więc nie ma czego podsumowywać. Dodaj choć jedną i wróć tutaj.` }));
+      root.replaceChildren(el('div', { class: 'status-box', text: `Nikt nie ma w ${data.year} żadnej książki, więc nie ma czego podsumowywać.` }));
       return;
     }
     const { h, fit, fitLines, face, paletteOf, style } = app.tools;

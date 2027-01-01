@@ -22,18 +22,15 @@ const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 /* ===== 1. Okładka ===== */
 function coverPage(d) {
   return {
-    id: 'cover', theme: 'main', title: `Czytanko Wrapped ${d.year}`, dur: Infinity, gate: true,
-    render(ctx) {
-      const start = h('button', 'wr-cta pop', 'Otwórz');
-      start.type = 'button';
-      start.addEventListener('click', () => { music.start(); ctx.next(); });
+    id: 'cover', theme: 'main', title: `Czytanko Wrapped ${d.year}`, dur: 5000,
+    render() {
       return [
         fit('CZYTANKO', { max: 30, at: 100 }),
         fit('WRAPPED', { max: 30, at: 220 }),
         h('div', 'wr-cover-scene', svg('0 0 200 200', openBook(), 'pop')),
         h('div', 'wr-cover-foot',
           fit(String(d.year), { max: 34, at: 420 }),
-          h('div', 'wr-cover-who', delay(h('span', 'rise', `Rok w książkach: ${d.name}`), 700), delay(start, 900))),
+          h('div', 'wr-cover-who', delay(h('span', 'rise', `Rok w książkach: ${d.name}`), 700))),
       ];
     },
   };

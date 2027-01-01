@@ -1,5 +1,5 @@
 /* ----------------- Wrapped: muzyka (jeden zapętlony utwór) i dźwięki (Web Audio) ----------------- */
-// Utwór rusza dopiero po stuknięciu „Otwórz” (przeglądarki wymagają gestu). Potem gra w kółko fragment LOOP;
+// Utwór rusza razem z otwarciem Wrapped, a gdy przeglądarka czeka na gest, z pierwszym stuknięciem. Gra w kółko fragment LOOP;
 // autor i licencja: audio/README.md i podpis na ostatniej stronie.
 const STORAGE_KEY = 'wrappedSound';
 const TRACK = 'audio/wrapped.mp3';
@@ -92,6 +92,10 @@ export async function start() {
   } catch (err) {
     console.error('Wrapped, muzyka:', err);
   }
+}
+
+export function unlock() {
+  if (playing && ctx?.state !== 'running') start();
 }
 
 // Pauza (przytrzymany palec, schowana apka): muzyka zostaje w tle, jak zza ściany

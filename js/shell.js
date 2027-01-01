@@ -9,7 +9,7 @@ import { closeBookModal, loadShelf, replayShelfOrbit } from './shelf.js';
 import { renderSettings } from './settings.js';
 import { state } from './state.js';
 import { drawTimeline, playRace } from './stats.js';
-import { renderWrapped, wrappedAllowed } from './wrapped.js';
+import { renderWrapped, wrappedPicker } from './wrapped.js';
 import { icon, refreshIcons } from './ui.js';
 
 export const AUTH_ONLY_SECTIONS = ['user-panel', 'app-nav', 'app-screens'];
@@ -28,7 +28,7 @@ let beforeSettings = 'start';
 
 export function showScreen(name) {
   if (name === 'admin' && !state.isAdmin) name = 'start';
-  if (name === 'wrapped' && !wrappedAllowed()) name = 'start';
+  if (name === 'wrapped' && !wrappedPicker()) name = 'start';
   if (name === 'statystyki') name = 'start';  // Statystyki ukryte na czas robienia Wrapped (powtarzałyby się)
   // Postępy są teraz w Rankingu (wiersz osoby rozwija jej książki); stare linki prowadzą tam
   const toProgress = name === 'postepy';
