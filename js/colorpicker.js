@@ -38,7 +38,7 @@ export function openColorPicker(initial, { title = 'Mój kolor', sample = 'Twój
     const swatch = el('span', { class: 'cp-swatch' });
     const hexText = el('strong', { class: 'cp-hex' });
     const bar = el('span', { class: 'cp-sample-bar' });
-    const ok = el('button', { type: 'button', class: 'btn btn-primary' }, [icon('check'), el('span', { text: 'Zapisz' })]);
+    const ok = el('button', { type: 'button', class: 'btn btn-primary' }, [icon('check'), el('span', { text: 'Wybierz' })]);
     const cancel = el('button', { type: 'button', class: 'btn btn-outline', text: 'Anuluj' });
 
     const copyBtn = copy && el('button', { type: 'button', class: 'cp-copy' }, [el('span', { class: 'cp-copy-dot', style: `background:${copy}` }), el('span', { text: 'Skopiuj główny' })]);

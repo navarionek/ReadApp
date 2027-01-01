@@ -4,7 +4,7 @@ import { fit, fitAll, nameColor } from './cover.js';
 import { paintLook } from './look.js';
 import { currentScreen } from './shell.js';
 import { state } from './state.js';
-import { el, friendlyError, showToast } from './ui.js';
+import { el, friendlyError } from './ui.js';
 import { freeColors } from './welcome.js';
 import { paletteOf, popOf } from './wrapped/palette.js';
 
@@ -84,9 +84,7 @@ async function changeColor(color, from) {
   saveMyColor(color);  // od razu pokazuje kolor (renderSettings), a przy błędzie zapisu wraca do poprzedniego
 }
 
-// Ołówek otwiera edycję pseudonimu i koloru. Kolor maluje się od razu, a „Anuluj” wraca do tego sprzed edycji.
-let colorBefore = null;
-let popBefore = null;
+// Ołówek otwiera i zamyka edycję. Nie ma „Zapisz”: kolor zapisuje się po stuknięciu, pseudonim po chwili bez pisania.
 
 // Karta rozwija się i zwija płynnie. Układ zmienia się raz, a ruch to przycięcie karty i przesunięcie tego,
 // co pod nią: animowanie samej wysokości liczyłoby układ całej strony co klatkę.
@@ -120,7 +118,7 @@ async function unfold(open) {
   const main = moving[0];
   if (open) {
     // Pola i kolory wskakują jedno po drugim
-    const parts = [$('rename-input'), ...$('set-swatches').children, $('color-btn'), $('pop-auto'), ...$('pop-swatches').children, $('pop-btn'), $('rename-save'), $('rename-cancel')];
+    const parts = [$('rename-input'), ...$('set-swatches').children, $('color-btn'), $('pop-auto'), ...$('pop-swatches').children, $('pop-btn')];
     parts.forEach((node, i) => moving.push(node.animate(
       [{ opacity: 0, translate: '0 0.9rem', scale: '0.8' }, { opacity: 1, translate: '0 0', scale: '1' }],
       { duration: 380, delay: 60 + i * 22, easing: 'cubic-bezier(0.3, 1.5, 0.5, 1)', fill: 'backwards' },
@@ -138,43 +136,63 @@ async function unfold(open) {
 
 function edit(on) {
   unfold(on);
-  // Ołówek znika, ale zostawia miejsce, żeby pseudonim nie zmieniał rozmiaru
-  $('rename-btn').classList.toggle('gone', on);
+  const button = $('rename-btn');
+  button.setAttribute('aria-expanded', String(on));
+  button.title = on ? 'Zwiń' : 'Edytuj pseudonim i kolor';
+  button.setAttribute('aria-label', button.title);
   $('rename-error').hidden = true;
+  $('rename-status').textContent = '';
   if (on) {
-    colorBefore = $('color-swatch').dataset.color || null;
-    popBefore = state.myPop;
     $('rename-input').value = myName();
     // Na telefonie bez fokusu: klawiatura zasłoniłaby kolory
     if (window.matchMedia('(hover: hover)').matches) $('rename-input').focus({ preventScroll: true });
-  } else drawName(myName());
+  } else drawName(myName());  // pusty albo niezapisany pseudonim wraca do poprzedniego
 }
 
-async function submitName(e) {
-  e.preventDefault();
+const NAME_WAIT = 1200;  // tyle bez pisania, żeby nie zapisywać w pół słowa
+let nameTimer = null;
+let nameSaving = null;
+
+// Zapisuje to, co jest w polu. Kolejne zapisy czekają na siebie, żeby starszy nie nadpisał nowszego.
+function submitName() {
+  clearTimeout(nameTimer);
+  nameSaving = (nameSaving || Promise.resolve()).then(storeName);
+  return nameSaving;
+}
+
+async function storeName() {
   const name = $('rename-input').value.trim();
   const error = $('rename-error');
-  const button = $('rename-save');
-  error.hidden = true;
+  if ($('rename-form').hidden || name === myName()) return;
   if (!name) {
     error.textContent = 'Podaj pseudonim.';
     error.hidden = false;
     return;
   }
-  button.disabled = true;
+  error.hidden = true;
+  $('rename-status').textContent = 'zapisuję…';
   try {
-    if (name !== myName()) {
-      await saveName(name);
-      showToast('Pseudonim zmieniony.');
-    }
-    edit(false);
-    $('rename-btn').focus({ preventScroll: true });
+    await saveName(name);
+    $('rename-status').textContent = 'zapisany';
   } catch (err) {
-    error.textContent = 'Nie udało się zapisać. ' + friendlyError(err);
+    $('rename-status').textContent = '';
+    error.textContent = 'Nie udało się zapisać pseudonimu. ' + friendlyError(err);
     error.hidden = false;
-  } finally {
-    button.disabled = false;
   }
+}
+
+async function toggleEdit() {
+  const open = $('rename-btn').getAttribute('aria-expanded') === 'true';
+  if (open) {
+    await submitName();
+    // Nieudany zapis zostaje na ekranie z błędem; drugie stuknięcie zwija mimo to
+    if (!$('rename-error').hidden && $('rename-input').value.trim() && !$('rename-btn').dataset.failed) {
+      $('rename-btn').dataset.failed = '1';
+      return;
+    }
+  }
+  delete $('rename-btn').dataset.failed;
+  edit(!open);
 }
 
 // Wołane przy wejściu na ekran i po każdej zmianie nicku albo koloru; poza tym ekranem tylko przemalowuje apkę
@@ -198,16 +216,22 @@ export async function renderSettings() {
 }
 
 export function initSettings() {
-  $('rename-btn').addEventListener('click', () => edit(true));
-  $('rename-cancel').addEventListener('click', () => {
-    edit(false);
-    if (($('color-swatch').dataset.color || null) !== colorBefore) saveMyColor(colorBefore);
-    if (state.myPop !== popBefore) saveMyPop(popBefore);
-    $('rename-btn').focus({ preventScroll: true });
+  const input = $('rename-input');
+  $('rename-btn').addEventListener('click', toggleEdit);
+  // Enter (na telefonie „Gotowe”) chowa klawiaturę, a wyjście z pola zapisuje
+  $('rename-form').addEventListener('submit', e => {
+    e.preventDefault();
+    input.blur();
   });
-  $('rename-form').addEventListener('submit', submitName);
-  $('rename-form').addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('.color-modal')) $('rename-cancel').click(); });
-  $('rename-input').addEventListener('input', e => drawName(e.target.value));
+  $('rename-form').addEventListener('keydown', e => { if (e.key === 'Escape' && !document.querySelector('.color-modal')) toggleEdit(); });
+  input.addEventListener('input', () => {
+    drawName(input.value);
+    $('rename-status').textContent = '';
+    clearTimeout(nameTimer);
+    nameTimer = setTimeout(submitName, NAME_WAIT);
+  });
+  input.addEventListener('blur', submitName);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !$('rename-form').hidden) submitName(); });
   // Własny wybierak koloru (systemowy na iPhonie się nie otwierał, na Androidzie dawał gotowe kolory)
   $('color-btn').addEventListener('click', async () => {
     const color = await openColorPicker(myColor());

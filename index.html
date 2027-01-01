@@ -509,10 +509,12 @@
           <h2 class="set-quiet">Ustawienia</h2>
           <div class="set-me">
             <div id="set-name" class="set-name" aria-hidden="true"></div>
-            <button type="button" id="rename-btn" class="set-pill set-round" aria-label="Edytuj pseudonim i kolor" title="Edytuj pseudonim i kolor"><i data-lucide="pencil"></i></button>
+            <button type="button" id="rename-btn" class="set-pill set-round" aria-expanded="false" aria-controls="rename-form" aria-label="Edytuj pseudonim i kolor" title="Edytuj pseudonim i kolor"><i data-lucide="pencil" class="set-open"></i><i data-lucide="chevron-up" class="set-close"></i></button>
           </div>
           <form id="rename-form" class="set-rename" hidden>
-            <input type="text" id="rename-input" maxlength="50" autocomplete="nickname" aria-label="Pseudonim" required />
+            <label for="rename-input">Pseudonim <span id="rename-status" class="set-saved" role="status"></span></label>
+            <input type="text" id="rename-input" maxlength="50" autocomplete="nickname" enterkeyhint="done" />
+            <p id="rename-error" class="set-error" role="alert" hidden></p>
             <fieldset class="set-colors">
               <legend>Główny kolor</legend>
               <div id="set-swatches" class="set-swatches"></div>
@@ -524,9 +526,6 @@
               <div id="pop-swatches" class="set-swatches"></div>
               <button type="button" id="pop-btn" class="set-pill set-pill-line set-other"><span class="set-rainbow" aria-hidden="true"><span id="pop-swatch" class="color-swatch"></span></span><span>Własny</span></button>
             </fieldset>
-            <button type="submit" id="rename-save" class="set-pill">Zapisz</button>
-            <button type="button" id="rename-cancel" class="set-pill set-pill-line">Anuluj</button>
-            <p id="rename-error" class="set-error" role="alert" hidden></p>
           </form>
         </div>
 
