@@ -1,5 +1,6 @@
 import { fit, fitAll, h, nameColor } from '../js/cover.js';
 import { calm, Fx } from './fx.js';
+import { renderOath } from './oath.js';
 import { paletteOf } from '../js/wrapped/palette.js';
 
 /* ----------------- Zaproszenie do Czytanka (/zaproszenie/#token) ----------------- */
@@ -13,7 +14,7 @@ const SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2
 const preview = new URLSearchParams(window.location.search).has('podglad');
 const SAMPLE = {
   name: 'Ania', year: new Date().getFullYear(), from: 'fifi', email: 'a•••a@gmail.com', books: 36, pages: 12896, people: 3,
-  stake: 200, players: 3, accepted: false,
+  stake: 200, players: 3, accepted: false, sworn: false,
   multipliers: [{ label: 'Angielski', value: 1.2 }, { label: 'Naukowa', value: 1.2 }, { label: 'Obrazkowa', value: 0.5 }],
 };
 
@@ -76,16 +77,49 @@ async function login(button, message) {
 
 const GOOGLE_G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600A14.500 14.500 0 0 1 9.800 24c0-1.600.3-3.200.8-4.600l-8-6.200A24 24 0 0 0 0 24c0 3.900.9 7.500 2.600 10.800l7.900-6.200z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-7.900 6.200C6.500 42.600 14.600 48 24 48z"/></svg>';
 
-/* ----- Nagroda: akceptacja stawki ----- */
+/* ----- Bramki przed logowaniem: zgoda na stawkę, potem przysięga ----- */
 const needsConsent = invite => invite.stake > 0 && !invite.accepted;
+const isGuest = () => preview || !loggedIn();
 function renderAllCta(invite) {
-  $('finale').hidden = needsConsent(invite) && (preview || !loggedIn());
+  const guest = isGuest();
+  // Podpisana przysięga zostaje na ekranie; kto wraca z podpisem za sobą, już jej nie widzi
+  if (!invite.sworn) $('oath').hidden = !guest || needsConsent(invite);
+  $('finale').hidden = guest && (needsConsent(invite) || !invite.sworn);
   document.querySelectorAll('.cta').forEach(box => renderCta(box, invite));
 }
 function scrollHint() {
   const arrow = h('span', 'down-arrow', '↓');
   arrow.setAttribute('aria-hidden', 'true');
   return h('p', 'down', 'Przewiń w dół ', arrow);
+}
+
+// Przejście do ekranu, który właśnie się odsłonił
+function goTo(section) {
+  section.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+  section.querySelector('.login')?.focus({ preventScroll: true });
+}
+
+function setUpOath(invite) {
+  renderOath($('oath'), {
+    name: invite.name,
+    letters,
+    save: async () => {
+      if (preview) return;
+      const supabase = await client();
+      const { data, error } = await supabase.rpc('sign_invite_oath', { p_token: window.location.hash.slice(1).trim().toLowerCase() });
+      if (error) throw error;
+      if (data) return;
+      window.location.reload();  // link wycofany w międzyczasie: strona sama to powie
+      await new Promise(() => {});
+    },
+    sealed: seal => {
+      invite.sworn = true;
+      celebrateOath?.(seal);
+      // Najpierw sama pieczęć, ekran logowania odsłaniamy chwilę później, żeby nie przycinało
+      setTimeout(() => renderAllCta(invite), 700);
+      setTimeout(() => goTo($('finale')), 2100);
+    },
+  });
 }
 
 function renderPrize(invite) {
@@ -114,13 +148,10 @@ function renderConsent(invite, celebrate) {
     stamp.setAttribute('role', 'status');
     box.replaceChildren(stamp, scrollHint());
     if (celebrate) {
-      // Najpierw sama pieczątka, a ekran logowania odsłaniamy klatkę później: razem przycinało
+      // Najpierw sama pieczątka, a następny ekran odsłaniamy klatkę później: razem przycinało
       requestAnimationFrame(() => setTimeout(() => renderAllCta(invite)));
-      // Chwila na pieczątkę, potem przejście do logowania
-      setTimeout(() => {
-        $('finale').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
-        $('finale').querySelector('.login')?.focus({ preventScroll: true });
-      }, 1300);
+      // Chwila na pieczątkę, potem przejście do przysięgi (albo od razu do logowania, gdy jest już podpisana)
+      setTimeout(() => goTo($(invite.sworn || !isGuest() ? 'finale' : 'oath')), 1300);
     }
     return;
   }
@@ -150,9 +181,10 @@ function renderConsent(invite, celebrate) {
       button.disabled = false;
     }
   });
-  box.replaceChildren(button, h('p', 'hint', 'Bez akceptacji nie przejdziesz do logowania.'), error);
+  box.replaceChildren(button, h('p', 'hint', 'Bez akceptacji nie przejdziesz dalej.'), error);
 }
-let celebrateConsent = null;  // wybuch konfetti; podpina go start()
+let celebrateConsent = null;  // wybuchy konfetti; podpina je start()
+let celebrateOath = null;
 
 function renderCta(box, invite) {
   if (loggedIn() && !preview) {
@@ -161,8 +193,8 @@ function renderCta(box, invite) {
     box.replaceChildren(enter);
     return;
   }
-  // Bez zgody na stawkę jest tylko zachęta do przewijania; ekran z logowaniem odsłania dopiero akceptacja
-  if (needsConsent(invite)) {
+  // Bez zgody na stawkę i przysięgi jest tylko zachęta do przewijania; ekran z logowaniem odsłania dopiero podpis
+  if (needsConsent(invite) || !invite.sworn) {
     box.replaceChildren(scrollHint());
     return;
   }
@@ -279,6 +311,8 @@ function render(invite) {
   setTheme(root, t.main, t.main.b);
   root.style.setProperty('--desk', palette.colors.light);
   root.style.setProperty('--deep', palette.colors.deep);
+  root.style.setProperty('--me', t.main.bg);  // kolor osoby także w sekcjach o innym tle (przysięga)
+  root.style.setProperty('--me-fg', t.main.fg);
   document.querySelector('meta[name="theme-color"]').content = palette.colors.light;
   document.querySelectorAll('[data-theme]').forEach(node => setTheme(node, t[node.dataset.theme], node.dataset.theme === 'main' ? t.main.b : undefined));
 
@@ -320,6 +354,7 @@ function render(invite) {
   letters($('hero-title'));
   letters($('finale-title'));
   renderPrize(invite);
+  setUpOath(invite);
   renderAllCta(invite);
   return { words, colors: [palette.colors.main, palette.colors.deep, palette.colors.light, palette.colors.paper, GOLD] };
 }
@@ -407,13 +442,12 @@ async function openBook(spin, top) {
   await new Promise(r => setTimeout(r, 2060));
 }
 
-// Ukryte litery nie mają szerokości, więc ekran logowania pokazujemy na czas pomiaru
-function fitWithFinale(root) {
-  const finale = $('finale');
-  const { hidden } = finale;
-  finale.hidden = false;
+// Ukryte litery nie mają szerokości, więc czekające ekrany pokazujemy na czas pomiaru
+function fitWithHidden(root) {
+  const waiting = [$('oath'), $('finale')].filter(section => section.hidden);
+  waiting.forEach(section => { section.hidden = false; });
   fitAll(root);
-  finale.hidden = hidden;
+  waiting.forEach(section => { section.hidden = true; });
 }
 
 async function start(invite) {
@@ -433,10 +467,10 @@ async function start(invite) {
   window.addEventListener('resize', () => {
     if (window.innerWidth === width) return;  // telefon chowa pasek adresu: litery zostają
     width = window.innerWidth;
-    fitWithFinale();
+    fitWithHidden();
     if ($('ring')) buildRing(words);
   });
-  document.fonts.addEventListener?.('loadingdone', () => fitWithFinale());
+  document.fonts.addEventListener?.('loadingdone', () => fitWithHidden());
 
   let prizeFx;
   celebrateConsent = () => {
@@ -446,6 +480,12 @@ async function start(invite) {
     $('prize').classList.add('done');
     top.burst(window.innerWidth / 2, box.top, 60, 900);
     navigator.vibrate?.(30);
+  };
+
+  celebrateOath = seal => {
+    const box = seal.getBoundingClientRect();
+    top.burst(box.left + box.width / 2, box.top + box.height / 2, 90, 1000);
+    navigator.vibrate?.([50, 40, 20]);
   };
 
   // Iskry za kursorem; na telefonie nie, bo leciałyby przy każdym stuknięciu
@@ -469,8 +509,8 @@ async function start(invite) {
     $('stage').remove();
     document.body.classList.add('open');
     document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-    // Ekran logowania czeka ukryty na zgodę: litery mierzymy już teraz, żeby nie robić tego w trakcie przejścia
-    fitWithFinale(main);
+    // Przysięga i logowanie czekają ukryte: litery mierzymy już teraz, żeby nie robić tego w trakcie przejścia
+    fitWithHidden(main);
     window.scrollTo(0, 0);
     $('hero-title').tabIndex = -1;
     $('hero-title').focus({ preventScroll: true });
@@ -523,7 +563,9 @@ async function load() {
   } catch {
     return problem('Nie udało się otworzyć', 'Sprawdź internet i spróbuj jeszcze raz.', true);
   }
-  return invite ? start(invite) : gone();
+  if (!invite) return gone();
+  if (preview) invite.sworn = false;  // w podglądzie przysięgę zawsze da się obejrzeć
+  return start(invite);
 }
 
 // GitHub Pages pozwala przeglądarce trzymać pliki 10 minut, więc zaraz po wdrożeniu stary HTML może trafić
@@ -535,7 +577,7 @@ async function recover(err) {
     problem('Nie udało się otworzyć', 'Coś poszło nie tak. Spróbuj jeszcze raz.', true);
     return;
   }
-  const files = ['style.css', 'invite.js', 'fx.js', '../js/cover.js', '../js/wrapped/palette.js'];
+  const files = ['style.css', 'invite.js', 'oath.js', 'fx.js', '../js/cover.js', '../js/wrapped/palette.js'];
   await Promise.all(files.map(f => fetch(new URL(f, import.meta.url), { cache: 'reload' }))).catch(() => {});
   // Nowy parametr w adresie omija też zapamiętany HTML
   const url = new URL(window.location.href);
