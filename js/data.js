@@ -161,7 +161,7 @@ export function formatRate(n) {
   return n < 10 ? n.toFixed(1).replace('.', ',') : String(Math.round(n));
 }
 
-// Tempo każdego = punkty od 1 stycznia / dni od 1 stycznia. Zakładamy, że rywale utrzymają tempo
+// Tempo każdego = punkty od 1 stycznia / dni od 1 stycznia (najmniej 14). Zakładamy, że rywale utrzymają tempo
 // do końca roku, i liczymy, ile dziennie trzeba czytać, żeby skończyć rok przed najlepszym z nich.
 // Para etykieta + wartość w jednym <div> (dozwolone w <dl>), żeby zajmowała jedną komórkę siatki
 export function goalFact(label, value) {
@@ -192,7 +192,9 @@ function renderGoalCore(readers) {
 
   const now = new Date();
   const year = now.getFullYear();
-  const daysElapsed = Math.max(1, (now - new Date(year, 0, 1)) / DAY_MS);
+  // Na początku stycznia tempo liczymy jak z 2 tygodni: inaczej jedna książka z 1 stycznia, czytana jeszcze
+  // w grudniu, dawałaby rywalowi prognozę rzędu setek tysięcy punktów
+  const daysElapsed = Math.max(14, (now - new Date(year, 0, 1)) / DAY_MS);
   const daysLeft = Math.max(1, (new Date(year + 1, 0, 1) - now) / DAY_MS);
 
   const me = readers.find(r => r.key === viewerId());
