@@ -143,16 +143,16 @@ header .user-panel { grid-column: 2; }
 .nav-indicator { border-radius: 1.5rem; background: var(--ind-c); }
 .app-nav.ready .nav-indicator { transition: background-color 0.35s ease; }
 @keyframes nav-pop { 0% { transform: scale(0.6) rotate(-18deg); } 60% { transform: scale(1.2) rotate(8deg); } }
-.nav-item { min-width: 0; padding: 1rem 0.5rem; border-radius: 1.5rem; color: rgb(255 246 228 / 0.78); font: 800 0.95rem/1 'Anybody', sans-serif; font-stretch: 85%; }
+.nav-item { min-width: 0; padding: 1rem 0.5rem; border-radius: 1.5rem; color: rgb(255 246 228 / 0.85); font: 500 1rem/1.1 'Instrument Sans', sans-serif; }
 .nav-item:hover { color: var(--paper); }
-.nav-item.active span { font-weight: 800; }
+.nav-item.active span { font-weight: 600; }
 .nav-item.active svg { color: inherit; }
 .nav-item:focus-visible { outline: 3px solid var(--pop); outline-offset: -5px; }
 
 @media (max-width: 700px) {
   /* Krótki cień (dłuższy ucinał się na pasie systemu) i własna warstwa: przewijanie nie rusza paska */
   .app-nav { box-shadow: 0 2px 10px -2px rgb(21 17 14 / 0.4); will-change: transform; }
-  .nav-item { gap: 0.3rem; padding: 0.9rem 0.2rem; font-size: 0.75rem; }
+  .nav-item { gap: 0.3rem; padding: 0.85rem 0.2rem; font-size: 0.8125rem; }
   .nav-item svg { width: 1.3rem; height: 1.3rem; }
 }
 
