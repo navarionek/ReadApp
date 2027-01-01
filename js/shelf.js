@@ -974,6 +974,24 @@ function flyCover(small, large, cover, way, reveal, smallEl) {
     });
 }
 
+// Okno otwiera się na środku ekranu, ale potem jego góra stoi w miejscu: gdy doczytają się komentarze albo rozwinie
+// się opis, okno rośnie tylko w dół. Bez tego uciekało w górę w trakcie lotu okładki i okładka przeskakiwała.
+function pinSheet(modal) {
+  modal.style.removeProperty('--pin');
+  const room = parseFloat(getComputedStyle(modal).paddingTop);
+  const top = modal.querySelector('.book-modal-content').offsetTop - room;
+  modal.style.setProperty('--pin', `${Math.max(0, top)}px`);
+}
+
+// Obrót telefonu: okno znowu na środek
+let sheetWidth = window.innerWidth;
+window.addEventListener('resize', () => {
+  if (window.innerWidth === sheetWidth) return;
+  sheetWidth = window.innerWidth;
+  const modal = document.getElementById('book-modal');
+  if (!modal.hidden) pinSheet(modal);
+});
+
 function showSheet(children, source) {
   const modal = document.getElementById('book-modal');
   const wasOpen = !modal.hidden;
@@ -987,6 +1005,7 @@ function showSheet(children, source) {
   if (flying && target) setShown(target, false);
   showBookModal();
   refreshIcons();
+  if (!wasOpen) pinSheet(modal);
   if (!flying || !target) return;
   sheetSource = source;
   flyCover(from, target.getBoundingClientRect(), target, 'in', target, source);

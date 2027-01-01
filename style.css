@@ -3396,6 +3396,13 @@ select.plain-input {
   animation: bs-out 0.24s ease forwards;
 }
 
+/* Góra okna stoi tam, gdzie się otworzyło (js/shelf.js: pinSheet) */
+.book-modal[style*="--pin"] .book-modal-content {
+  align-self: flex-start;
+  margin-top: var(--pin);
+  max-height: calc(100dvh - 2rem - var(--pin));
+}
+
 /* Przesuwanie w dół palcem (js/swipedown.js): okno prowadzi skrypt, więc animacje wejścia i wyjścia milkną */
 .book-modal.swiping:not(.closing),
 .book-modal.swiping:not(.closing) .book-modal-content,
