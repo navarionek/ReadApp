@@ -7,7 +7,7 @@ import { paletteOf } from './wrapped/palette.js';
 /* ----------------- Powitanie po pierwszym logowaniu ----------------- */
 // Nowa osoba wymyśla sobie nick i kolor: cały ekran przyjmuje ten kolor, a nick rośnie wielkimi literami.
 // save({ name, color }) zapisuje i rzuca błąd, gdy się nie uda; bez save to sam podgląd.
-// Po zapisie ten sam ekran pokazuje jeszcze funkcje Czytanka, a done() rusza po jego zamknięciu.
+// Po zapisie ten sam ekran pokazuje jeszcze funkcje Czytanka, a done(kolor) rusza po jego zamknięciu.
 const CHOICES = [...PERSON_COLORS, '#0e8fa3', '#8a5a34', '#4a5568'];
 
 // Nazwy jak w apce (krok „Dodaj”, Półka); demo = klasa animacji (welcome.css) i jej części
@@ -44,8 +44,9 @@ function featureTiles(color) {
   }));
 }
 
-function loadStyles() {
-  return new Promise(resolve => {
+let styles = null;
+export function loadStyles() {
+  styles ??= new Promise(resolve => {
     const link = h('link');
     link.rel = 'stylesheet';
     link.href = 'welcome.css';
@@ -53,6 +54,7 @@ function loadStyles() {
     link.onerror = resolve;
     document.head.append(link);
   });
+  return styles;
 }
 
 // Kolory podobne do czyjegoś mieszałyby się na wykresach, więc ich nie proponujemy
@@ -150,7 +152,7 @@ export async function openWelcome({ name, color, stake = 0, save, done }) {
     document.body.classList.remove('wl-lock');
     overlay.classList.add('leaving');
     setTimeout(() => overlay.remove(), 450);
-    done?.();
+    done?.(current);
   };
   const showFeatures = () => {
     const heading = h('h2', '', fit('co tu zrobisz?', { max: 0.24, maxVh: 0.2 }));

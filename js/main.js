@@ -9,6 +9,7 @@ import { flickerLogoSoon } from './logo.js';
 import { initNavIndicator } from './navbar.js';
 import { initPageKeys } from './pagekeys.js';
 import { handleFinishPick, handleQueuePick, loadMultipliers, resetForm, setEntryMode, setFormStep, todayInputValue } from './form.js';
+import { openInstall } from './install.js';
 import { handleNotifyToggle, syncPushSubscription } from './push.js';
 import { closeBookModal, loadShelf, openPastEditor } from './shelf.js';
 import { currentScreen, goTo, setTheme, showScreen, toggleSettings, toggleTheme } from './shell.js';
@@ -32,7 +33,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const sampleName = new URLSearchParams(window.location.search).get('powitanie');
   if (sampleName) {
     history.replaceState(null, '', window.location.pathname);
-    import('./welcome.js').then(m => m.openWelcome({ name: sampleName.slice(0, 30) }));
+    import('./welcome.js').then(m => m.openWelcome({ name: sampleName.slice(0, 30), done: color => openInstall({ color, preview: true }) }));
   }
 
   document.getElementById('google-login-btn').addEventListener('click', handleGoogleLogin);
