@@ -190,7 +190,7 @@
             <div class="stat-icon"><i data-lucide="book-open"></i></div>
             <div class="stat-info">
               <span class="stat-label">Twoje punkty</span>
-              <span class="fit" data-max="0.5" data-max-vh="0.3"><span id="stat-total-points" class="stat-value">0</span></span>
+              <span class="fit" data-max="0.34" data-max-vh="0.14"><span id="stat-total-points" class="stat-value">0</span></span>
             </div>
           </div>
           <a href="#ranking" class="stat-card stat-link stat-seal">
@@ -200,6 +200,18 @@
               <span id="stat-rank" class="stat-value">–</span>
             </div>
           </a>
+          <!-- Nagroda roku (ustawia admin): dolny pasek karty z punktami -->
+          <div id="prize-banner" class="prize-banner t-gold" hidden>
+            <div class="stat-icon"><i data-lucide="gift"></i></div>
+            <div class="prize-info">
+              <span class="stat-label">Nagroda <span class="current-year"></span></span>
+              <span id="prize-text" class="prize-text"></span>
+            </div>
+            <span id="prize-players" class="prize-players" role="img">
+              <i data-lucide="users" aria-hidden="true"></i>
+              <span id="prize-players-count"></span>
+            </span>
+          </div>
         </div>
 
         <!-- Wrapped: podsumowanie roku (js/wrapped.js) -->
@@ -211,20 +223,6 @@
           </span>
           <i data-lucide="play" aria-hidden="true"></i>
         </a>
-
-        <!-- Nagroda roku (ustawia admin) -->
-        <div id="prize-banner" class="prize-banner t-gold" hidden>
-          <span class="set-demo d-prize" aria-hidden="true"><i data-lucide="gift"></i><b></b><b></b><b></b></span>
-          <div class="stat-icon"><i data-lucide="gift"></i></div>
-          <div class="prize-info">
-            <span class="stat-label">Nagroda <span class="current-year"></span></span>
-            <span id="prize-text" class="prize-text"></span>
-          </div>
-          <span id="prize-players" class="prize-players" role="img">
-            <i data-lucide="users" aria-hidden="true"></i>
-            <span id="prize-players-count"></span>
-          </span>
-        </div>
 
         <!-- Teraz czytasz: zaczęte książki z przyciskiem „Skończone” -->
         <div id="reading-now-card" class="card t-light" hidden>
