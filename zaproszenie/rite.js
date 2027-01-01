@@ -55,14 +55,17 @@ function makeSound(file) {
   let buffer = null;
   let pen = null;
   let master = null;
+  let waiting = null;
   // Przeglądarki pozwalają grać dopiero po dotknięciu (iPhone: po puszczeniu palca)
-  const wake = () => {
-    if (ctx) { if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}); return; }
+  const wake = () => { if (ctx && !['running', 'closed'].includes(ctx.state)) ctx.resume().catch(() => {}); };
+  // Nagranie rozpakowujemy od razu, żeby pierwsze zanurzenie już było słychać
+  const prepare = () => {
     const Context = window.AudioContext || window.webkitAudioContext;
     if (!Context) return;
     ctx = new Context();
     master = ctx.createGain();
     master.connect(ctx.destination);
+    ctx.addEventListener('statechange', catchUp);
     file.then(data => data && ctx.decodeAudioData(data)).then(decoded => {
       buffer = decoded;
       if (!buffer) return;
@@ -78,10 +81,11 @@ function makeSound(file) {
       source.connect(tone).connect(gain).connect(master);
       source.start(0, at + 0.03);
       pen = { source, tone, gain };
+      catchUp();
     }).catch(() => {});
   };
-  const play = (name, { volume = 1, rate = 1, delay = 0 } = {}) => {
-    if (!buffer || ctx.state !== 'running') return;
+  const play = (name, { volume = 1, rate = 1 } = {}, skip = 0) => {
+    if (!buffer || ctx.state !== 'running') { waiting = { name, options: { volume, rate }, since: performance.now() }; return; }
     const [at, length] = SOUNDS[name];
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
@@ -89,8 +93,17 @@ function makeSound(file) {
     source.playbackRate.value = rate;
     gain.gain.value = volume;
     source.connect(gain).connect(master);
-    source.start(ctx.currentTime + delay, at, length);
+    source.start(0, at + skip, length - skip);
   };
+  // Dźwięk, który chwilę czekał na zgodę przeglądarki, wchodzi od miejsca, w którym powinien już być
+  function catchUp() {
+    if (!waiting || !buffer || ctx.state !== 'running') return;
+    const { name, options, since } = waiting;
+    waiting = null;
+    const late = (performance.now() - since) / 1000;
+    if (late < 0.7) play(name, options, late);
+  }
+  prepare();
   const scratch = (speed, dry) => {
     if (!pen) return;
     const now = ctx.currentTime;
@@ -707,7 +720,7 @@ export async function perform(section, { name, rules, color, save, reveal, late 
     sound.play('fire');
     sound.stop(6500);
   }
-  const touched = () => { if (visible || phase) sound.wake(); };
+  const touched = () => sound.wake();
   document.addEventListener('touchend', touched, { passive: true });
   document.addEventListener('click', touched);
   let over = false;
