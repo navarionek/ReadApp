@@ -353,6 +353,13 @@
               <span class="check-text">Niedokończona <span class="hint-inline">(liczą się przeczytane strony)</span></span>
             </label>
           </div>
+          <!-- Tylko admin: wpis testowy, pomijany przy odznakach (js/badges.js) -->
+          <div id="debug-group" class="form-group" hidden>
+            <label class="checkbox-label unfinished-label">
+              <input type="checkbox" id="debug">
+              <span class="check-text">Debugowa <span class="hint-inline">(nie liczy się do odznak)</span></span>
+            </label>
+          </div>
           <button type="submit" id="submit-btn" class="btn btn-primary btn-block btn-lg">
             <i data-lucide="send"></i>
             <span id="submit-label">Dodaj wpis</span>

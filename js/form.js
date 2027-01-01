@@ -87,6 +87,7 @@ export function selectFinishing(item) {
   state.finishing = item ? { id: item.id, title: item.title, startedAt: item.started_at, pageCount: item.page_count ?? null } : null;
   document.getElementById('title').value = item ? item.title : '';
   document.getElementById('author').value = item?.author || '';
+  document.getElementById('debug').checked = !!item?.debug;
   suggestPages();
 }
 
@@ -135,6 +136,7 @@ export function updateFormUI() {
   document.getElementById('pages-group').hidden = slim;
   document.getElementById('multiplier-group').hidden = slim;
   document.getElementById('unfinished-group').hidden = slim;
+  document.getElementById('debug-group').hidden = !state.isAdmin || queueing;
   document.getElementById('pages').required = !slim;
   renderLastYear();
 }
@@ -466,6 +468,7 @@ document.getElementById('read-form').addEventListener('submit', async e => {
   const lastYearPages = spansNewYear() ? Number(document.getElementById('last-year-pages').value) : 0;
   const startingNow = state.entryMode === 'started' && !state.finishing;
   const queueing = state.entryMode === 'queue';
+  const debug = state.isAdmin && document.getElementById('debug').checked;
 
   if (!title) {
     showError('Podaj tytuł książki.');
@@ -509,7 +512,7 @@ document.getElementById('read-form').addEventListener('submit', async e => {
 
     if (startingNow && state.startingFromQueue) {
       // Z listy „Do przeczytania” do „Teraz czytam” w jednej transakcji (autor i okładka jadą razem)
-      const { error } = await supabaseClient.rpc('start_from_queue', { p_id: state.startingFromQueue.id, p_started_at: startedAt });
+      const { error } = await supabaseClient.rpc('start_from_queue', { p_id: state.startingFromQueue.id, p_started_at: startedAt, p_debug: debug });
       if (error) throw error;
       resetForm();
       await loadReads();
@@ -519,7 +522,7 @@ document.getElementById('read-form').addEventListener('submit', async e => {
     }
 
     if (startingNow) {
-      const { error } = await supabaseClient.from('reading_now').insert({ title, started_at: startedAt, author: author || null });
+      const { error } = await supabaseClient.from('reading_now').insert({ title, started_at: startedAt, author: author || null, debug });
       if (error) throw error;
       resetForm();
       await loadReads();
@@ -537,7 +540,7 @@ document.getElementById('read-form').addEventListener('submit', async e => {
       // Do końca zeszłego roku książka była niedokończona, chyba że wszystkie strony są z tamtego roku
       const lastYearId = lastYearPages > 0
         ? await addLastYearRead(myReadingNow().find(item => item.id === readingId), {
-          author: author || null, pages: lastYearPages, multiplier, multiplier_labels: labels, unfinished: unfinished || !allLastYear,
+          author: author || null, pages: lastYearPages, multiplier, multiplier_labels: labels, unfinished: unfinished || !allLastYear, debug,
         })
         : null;
       // Wpis, okładka i usunięcie z „Teraz czytam” w jednej transakcji w bazie
@@ -550,6 +553,7 @@ document.getElementById('read-form').addEventListener('submit', async e => {
           p_unfinished: unfinished,
           p_labels: labels,
           p_author: author,
+          p_debug: debug,
         });
       if (error) {
         if (lastYearId) await removeRead(lastYearId);
@@ -557,7 +561,7 @@ document.getElementById('read-form').addEventListener('submit', async e => {
       }
     } else {
       // user_id i created_at ustawia baza (defaulty)
-      const values = { title, author: author || null, pages, multiplier, multiplier_labels: readMultiplierLabels(), unfinished };
+      const values = { title, author: author || null, pages, multiplier, multiplier_labels: readMultiplierLabels(), unfinished, debug };
       const { data, error } = await supabaseClient.from('reads').insert(values).select('id');
       if (error) throw error;
       if (!data?.length) throw new Error('Nie udało się zapisać wpisu (brak uprawnień).');

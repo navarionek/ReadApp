@@ -71,13 +71,13 @@ export async function loadReads() {
   const [readsResult, nowResult, queueResult] = await Promise.all([
     supabaseClient
       .from('reads')
-      .select('id, user_id, title, pages, multiplier, unfinished, rating, created_at, started_at, author, published_year, cover_url, info_url, description, info_checked_at, multiplier_labels, profiles(display_name, in_money_prize, avatar_url, color)')
+      .select('id, user_id, title, pages, multiplier, unfinished, rating, created_at, started_at, author, published_year, cover_url, info_url, description, info_checked_at, multiplier_labels, debug, profiles(display_name, in_money_prize, avatar_url, color)')
       .gte('created_at', new Date(year, 0, 1).toISOString())
       .order('created_at', { ascending: true })
       .order('id', { ascending: true }),
     supabaseClient
       .from('reading_now')
-      .select('id, user_id, title, started_at, cover_url, author, published_year, page_count, info_url, description, info_checked_at, profiles(display_name)')
+      .select('id, user_id, title, started_at, cover_url, author, published_year, page_count, info_url, description, info_checked_at, debug, profiles(display_name)')
       .order('started_at', { ascending: true }),
     supabaseClient
       .from('reading_queue')
@@ -206,6 +206,7 @@ export function personBooks(reader) {
       el('span', { text: `${formatDay(when)}${when.getFullYear() !== year ? ` ${when.getFullYear()}` : ''} · ${book.pages} str.` }),
       ...(mult !== 1 ? [el('span', { class: 'rb-mult', text: `×${formatMultiplier(mult).replace('.', ',')}` })] : []),
       ...(book.unfinished ? [el('span', { text: 'niedokończona' })] : []),
+      ...(book.debug && state.isAdmin ? [el('span', { text: 'debugowa' })] : []),
     ];
     const side = [
       ...[ratingControl(book, false)].filter(Boolean),
