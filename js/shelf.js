@@ -962,7 +962,7 @@ function showBookModal() {
 // „Wstecz” w telefonie: okno zamyka się z animacją (gdy zamykamy sami, okno jest już w trakcie)
 window.addEventListener('popstate', () => {
   const modal = document.getElementById('book-modal');
-  if (history.state?.bookModal) return;  // wróciliśmy do okna z edycji, która była nad nim
+  if (history.state?.bookModal || history.state?.bookEditor) return;  // wróciliśmy do okna z edycji nad nim albo do samej edycji
   if (!modal.hidden && !modal.classList.contains('closing')) {
     openReadingId = null;
     animateClose(true);
