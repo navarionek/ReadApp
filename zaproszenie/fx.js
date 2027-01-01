@@ -18,7 +18,7 @@ export class Fx {
   }
 
   resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);  // konfetti nie musi być ostre, a pikseli jest prawie o połowę mniej
     this.w = this.canvas.clientWidth;
     this.h = this.canvas.clientHeight;
     this.canvas.width = this.w * dpr;
@@ -38,6 +38,24 @@ export class Fx {
     if (this.frame || !this.visible || document.hidden || (!this.items.length && !this.every)) return;
     this.last = performance.now();
     this.frame = requestAnimationFrame(t => this.tick(t));
+  }
+
+  // Litera narysowana raz i potem kopiowana: pisanie fontem w innym rozmiarze co cząstkę było najdroższe
+  letter(char, color) {
+    const key = char + color;
+    this.stamps ??= new Map();
+    if (!this.stamps.has(key)) {
+      const stamp = document.createElement('canvas');
+      stamp.width = stamp.height = 96;
+      const ctx = stamp.getContext('2d');
+      ctx.font = '900 64px Anybody, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = color;
+      ctx.fillText(char.toUpperCase(), 48, 48);
+      this.stamps.set(key, stamp);
+    }
+    return this.stamps.get(key);
   }
 
   add(item) {
@@ -141,10 +159,8 @@ export class Fx {
       }
       ctx.fill();
     } else if (p.kind === 'letter') {
-      ctx.font = `900 ${s * 1.3}px Anybody, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(p.char.toUpperCase(), 0, 0);
+      const side = s * 1.95;  // pismo 64 px na kafelku 96 px
+      ctx.drawImage(this.letter(p.char, p.color), -side / 2, -side / 2, side, side);
     } else if (p.kind === 'paper') {
       ctx.fillStyle = '#fff6e4';
       ctx.fillRect(-s / 2, -s * 0.7, s, s * 1.4);

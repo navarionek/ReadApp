@@ -113,8 +113,8 @@ function renderConsent(invite, celebrate) {
     stamp.setAttribute('role', 'status');
     box.replaceChildren(stamp, scrollHint());
     if (celebrate) {
-      renderAllCta(invite);
-      fitAll($('finale'));  // ukrytych liter nie dało się wcześniej zmierzyć
+      // Najpierw sama pieczątka, a ekran logowania odsłaniamy klatkę później: razem przycinało
+      requestAnimationFrame(() => setTimeout(() => renderAllCta(invite)));
       // Chwila na pieczątkę, potem przejście do logowania
       setTimeout(() => {
         $('finale').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
@@ -406,6 +406,15 @@ async function openBook(spin, top) {
   await new Promise(r => setTimeout(r, 2060));
 }
 
+// Ukryte litery nie mają szerokości, więc ekran logowania pokazujemy na czas pomiaru
+function fitWithFinale(root) {
+  const finale = $('finale');
+  const { hidden } = finale;
+  finale.hidden = false;
+  fitAll(root);
+  finale.hidden = hidden;
+}
+
 async function start(invite) {
   const { words, colors } = render(invite);
   // Dopasowanie liter dopiero na właściwym foncie
@@ -423,14 +432,18 @@ async function start(invite) {
   window.addEventListener('resize', () => {
     if (window.innerWidth === width) return;  // telefon chowa pasek adresu: litery zostają
     width = window.innerWidth;
-    fitAll();
+    fitWithFinale();
     if ($('ring')) buildRing(words);
   });
-  document.fonts.addEventListener?.('loadingdone', () => fitAll());
+  document.fonts.addEventListener?.('loadingdone', () => fitWithFinale());
 
+  let prizeFx;
   celebrateConsent = () => {
     const box = $('prize-accept').getBoundingClientRect();
-    top.burst(window.innerWidth / 2, box.top, 170, 1150);
+    // Tło tego ekranu staje, a konfetti jest mniej: zaraz przewija się do logowania i telefon nie nadążał
+    prizeFx?.show(0);
+    $('prize').classList.add('done');
+    top.burst(window.innerWidth / 2, box.top, 60, 900);
     navigator.vibrate?.(30);
   };
 
@@ -455,18 +468,23 @@ async function start(invite) {
     $('stage').remove();
     document.body.classList.add('open');
     document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-    fitAll(main);
+    // Ekran logowania czeka ukryty na zgodę: litery mierzymy już teraz, żeby nie robić tego w trakcie przejścia
+    fitWithFinale(main);
     window.scrollTo(0, 0);
     $('hero-title').tabIndex = -1;
     $('hero-title').focus({ preventScroll: true });
-    main.querySelectorAll('canvas.fx').forEach(canvas => new Fx(canvas, colors.slice(1), invite.name).show(900));
+    main.querySelectorAll('canvas.fx').forEach(canvas => {
+      const fx = new Fx(canvas, colors.slice(1), invite.name);
+      fx.show(900);
+      if (canvas.parentElement.id === 'prize') prizeFx = fx;
+    });
     // Litery rozciągają się, gdy linia wchodzi na ekran
     const watcher = new IntersectionObserver(entries => entries.forEach(entry => {
       if (!entry.isIntersecting) return;
       const node = entry.target;
       node.classList.add('seen');
       if (node.classList.contains('digits')) rollDigits(node.querySelector('.fit > span'));
-      if (node.matches('.band, .finale, .prize')) {
+      if (node.matches('.band, .finale, .prize') && !(node.id === 'finale' && $('prize').classList.contains('done'))) {
         const box = node.getBoundingClientRect();
         top.burst(window.innerWidth / 2, Math.min(window.innerHeight * 0.8, box.top + box.height / 2), 45, 750);
       }

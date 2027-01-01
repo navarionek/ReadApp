@@ -72,7 +72,9 @@ const SYSTEMS = {
   },
 };
 
-const isAndroid = () => /Android/.test(navigator.userAgent);
+// „Wersja na komputer” w Chrome na Androidzie udaje Linuksa; zdradza ją ekran dotykowy
+const isAndroid = () => /Android/.test(navigator.userAgent)
+  || (/X11; Linux/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 && window.matchMedia('(pointer: coarse)').matches);
 function rightBrowser(system) {
   const ua = navigator.userAgent;
   return system === 'ios'
@@ -93,7 +95,7 @@ export async function openInstall({ color, preview = false, done } = {}) {
   if (document.getElementById('install')) return;
 
   const mine = isIos() ? 'ios' : isAndroid() ? 'android' : null;  // null = komputer
-  let system = mine || 'android';
+  let system = mine || (/Macintosh/.test(navigator.userAgent) ? 'ios' : 'android');  // na Macu zgadujemy iPhone'a
 
   const heading = h('h2', '', fit('dodaj ikonkę', { max: 0.24, maxVh: 0.14 }));
   heading.id = 'install-title';

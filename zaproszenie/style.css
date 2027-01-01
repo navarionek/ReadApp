@@ -348,11 +348,11 @@ section:not(.seen) .sun { transform: translateY(60%); }
   cursor: pointer;
   transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-/* Błysk przez przycisk i rozchodzący się pierścień */
-.cta .login { position: relative; overflow: hidden; animation: ping 2.4s ease-out infinite; }
-.cta .login::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 40%, rgb(255 255 255 / 0.45) 50%, transparent 60%) 0 0 / 300% 100%; animation: gleam 3.2s ease-in-out infinite; pointer-events: none; }
-@keyframes ping { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ink) 55%, transparent); } 70%, to { box-shadow: 0 0 0 1.3rem transparent; } }
-@keyframes gleam { from { background-position: 100% 0; } 60%, to { background-position: 0 0; } }
+/* Błysk przez przycisk i lekki puls. Ruszają się tylko transform: cień i tło malowałyby się od nowa co klatkę */
+.cta .login { position: relative; overflow: hidden; animation: pulse 2.4s ease-in-out infinite; }
+.cta .login::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%); transform: translateX(-100%); animation: gleam 3.2s ease-in-out infinite; pointer-events: none; }
+@keyframes pulse { 0%, 60%, 100% { transform: none; } 30% { transform: scale(1.035); } }
+@keyframes gleam { from { transform: translateX(-100%); } 60%, to { transform: translateX(100%); } }
 .login:not(:has(.g-mark)) { padding-left: 1.75rem; }
 .login:hover { transform: scale(1.04); }
 .login:active { transform: scale(0.98); }
@@ -384,6 +384,9 @@ body.open .preview-note { display: none; }
 .prize > :not(.rays, .fx) { position: relative; }
 .prize > .rays { --ray: color-mix(in srgb, #fff 38%, var(--bg)); left: 50%; top: 40%; }
 .prize .fit { text-shadow: 0.012em 0.012em 0 var(--c), 0.024em 0.024em 0 var(--c), 0.036em 0.036em 0 var(--c), 0.048em 0.048em 0 var(--c); }
+
+/* Po zgodzie tło staje, zaraz przewija się do logowania */
+.prize.done > .rays, .prize.done .fit i { animation-play-state: paused; }
 
 /* Banknoty od pozostałych osób, rozłożone jak karty */
 .notes { display: flex; flex-wrap: wrap; padding-left: 1rem; }
