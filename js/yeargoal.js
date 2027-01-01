@@ -8,7 +8,7 @@ import { currentYear, DAY_MS, el, friendlyError, icon, refreshIcons, showToast }
 // Każdy rok ma osobny cel (tabela year_goals). Liczą się skończone książki z tego roku, bez niedokończonych.
 const MAX = 365;        // tyle samo pilnuje baza
 const SEGMENTS = 52;    // do tylu książek pasek ma osobny kawałek na każdą, powyżej jest ciągły
-const PRESETS = [12, 24, 36, 52];
+const PRESETS = [10, 20, 30, 50];
 
 const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const ofBooks = n => `${n} ${n === 1 ? 'książki' : 'książek'}`;  // dopełniacz: „z 24 książek”, „brakuje 1 książki”
@@ -105,7 +105,7 @@ export async function loadYearGoal() {
 function openYearGoalDialog(read) {
   const before = state.yearGoal;
   const input = el('input', { type: 'number', class: 'plain-input year-goal-input', min: '1', max: String(MAX), inputmode: 'numeric', required: '', 'aria-labelledby': 'year-goal-title', 'aria-describedby': 'year-goal-rate' });
-  input.value = String(before || 12);
+  input.value = String(before || PRESETS[0]);
   const step = (by, iconName, label) => {
     const button = el('button', { type: 'button', class: 'btn btn-outline btn-icon year-goal-step', 'aria-label': label }, [icon(iconName)]);
     button.addEventListener('click', () => set(Math.round(Number(input.value) || 0) + by));
