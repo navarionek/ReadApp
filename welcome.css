@@ -40,7 +40,7 @@
 
 .wl-form { display: grid; align-content: center; min-width: 0; padding: 2rem clamp(1.5rem, 4vw, 4rem); background: var(--paper); }
 .wl-form h2 { margin-bottom: 1.75rem; font: 800 clamp(1.9rem, 3.6vw, 3rem)/1.02 'Anybody', sans-serif; outline: none; text-wrap: balance; }
-.wl-form label, .wl-form legend { margin-bottom: 0.4rem; font-weight: 600; }
+.wl-form legend { margin-bottom: 0.4rem; font-weight: 600; }
 .wl-form fieldset { min-width: 0; margin: 1.5rem 0; border: 0; }
 
 .welcome input.wl-input { width: 100%; height: 3.5rem; padding: 0 1rem; border: 2px solid var(--ink); border-radius: 0.6rem; background: #fff; color: var(--ink); font: 600 1.25rem 'Instrument Sans', sans-serif; }

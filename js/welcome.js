@@ -41,9 +41,8 @@ export async function openWelcome({ name, color, save }) {
   big.setAttribute('aria-hidden', 'true');
 
   const input = h('input', 'wl-input');
-  Object.assign(input, { id: 'wl-nick', type: 'text', maxLength: 30, required: true, autocomplete: 'nickname', placeholder: 'Wymyśl coś' });
-  const label = h('label', '', 'Twój nick');
-  label.htmlFor = 'wl-nick';
+  Object.assign(input, { id: 'wl-nick', type: 'text', maxLength: 30, required: true, autocomplete: 'nickname' });
+  input.setAttribute('aria-labelledby', 'wl-title');
 
   const swatches = h('div', 'wl-swatches');
   const own = h('button', 'wl-own', 'Inny');
@@ -62,15 +61,15 @@ export async function openWelcome({ name, color, save }) {
   error.hidden = true;
   error.setAttribute('role', 'alert');
   const submit = h('button', 'wl-submit', 'Zaczynam');
-  const title = h('h2', '', 'Kim będziesz w Czytanku?');
+  const title = h('h2', '', 'Podaj swój pseudonim');
   title.id = 'wl-title';
   title.tabIndex = -1;
   const legend = h('legend', '', 'Twój kolor');
   const form = h('form', 'wl-form',
-    title, label, input,
+    title, input,
     h('fieldset', '', legend, swatches),
     error, submit,
-    h('p', 'wl-note', save ? 'Nick i kolor zmienisz potem w ustawieniach.' : 'To podgląd. Nic się nie zapisze.'));
+    h('p', 'wl-note', save ? 'Pseudonim i kolor zmienisz potem w ustawieniach.' : 'To podgląd. Nic się nie zapisze.'));
   const overlay = h('div', 'welcome', big, form);
   overlay.id = 'welcome';
   overlay.setAttribute('role', 'dialog');
@@ -80,7 +79,7 @@ export async function openWelcome({ name, color, save }) {
   const drawName = () => {
     const words = input.value.trim().split(/\s+/).filter(Boolean).slice(0, 3);
     big.classList.toggle('empty', !words.length);
-    big.replaceChildren(...(words.length ? words : ['nick']).map(w => fit(w, { max: 0.5, maxVh: 0.13 })));
+    big.replaceChildren(...(words.length ? words : ['pseudonim']).map(w => fit(w, { max: 0.5, maxVh: 0.13 })));
     fitAll(big);
   };
   function draw() {
@@ -105,7 +104,7 @@ export async function openWelcome({ name, color, save }) {
     const nick = input.value.trim();
     error.hidden = true;
     if (!nick) {
-      error.textContent = 'Wpisz nick.';
+      error.textContent = 'Podaj pseudonim.';
       error.hidden = false;
       input.focus();
       return;

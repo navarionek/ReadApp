@@ -275,7 +275,7 @@ async function start(invite) {
   });
   document.fonts.addEventListener?.('loadingdone', () => fitAll());
 
-  // Otwiera i przycisk, i sama książka; drugie stuknięcie w trakcie animacji nic nie robi
+  // Otwiera stuknięcie w dowolne miejsce (książka jest przyciskiem dla klawiatury); drugie stuknięcie w trakcie animacji nic nie robi
   let opened = false;
   const open = async () => {
     if (opened) return;
@@ -299,8 +299,7 @@ async function start(invite) {
     }), { threshold: 0.25 });
     main.querySelectorAll('section, #shelf').forEach(node => watcher.observe(node));
   };
-  $('book').addEventListener('click', open);
-  $('stage-open').addEventListener('click', open);
+  $('stage').addEventListener('click', open);
 }
 
 function problem(title, text, retry = false) {

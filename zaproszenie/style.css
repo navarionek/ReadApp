@@ -65,6 +65,7 @@ h1:focus { outline: none; }
   color: var(--ink);
   perspective: 1600px;
   overflow: hidden;
+  cursor: pointer;
   transition: opacity 0.5s;
 }
 
@@ -76,21 +77,7 @@ h1:focus { outline: none; }
   text-align: center;
 }
 
-.stage-open {
-  position: relative;
-  z-index: 2;  /* nad książką, która w 3D wystaje poza swoje miejsce */
-  align-self: start;
-  min-height: 3.25rem;
-  padding: 0 2.2rem;
-  border: 0;
-  border-radius: 3rem;
-  background: var(--ink);
-  color: var(--paper);
-  font: 600 1.125rem 'Instrument Sans', system-ui, sans-serif;
-  cursor: pointer;
-}
-.stage-open:focus-visible { outline-color: var(--ink); }
-.opening .stage-open { pointer-events: none; }
+.stage-open { align-self: start; margin-top: 0.75rem; padding: 0 1.5rem; font-size: 1rem; text-align: center; }
 
 .stage-from, .stage-open { transition: opacity 0.3s; }
 .opening .stage-from, .opening .stage-open { opacity: 0; }
