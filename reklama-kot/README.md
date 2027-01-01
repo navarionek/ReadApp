@@ -1,6 +1,6 @@
-# Reklama na Instagram (Reels / Stories, 1080 × 1920, 26 s, pętla)
+# Reklama na Instagram, wersja z kotem (Reels / Stories, 1080 × 1920, 26 s, pętla)
 
-Podgląd na żywo: `/reklama/` (kliknij „Odtwórz”), pojedyncza klatka: `/reklama/?t=12.5`.
+Podgląd na żywo: `/reklama-kot/` (kliknij „Odtwórz”), pojedyncza klatka: `/reklama-kot/?t=12.5`.
 
 - `film.js`: scenariusz i wszystkie sceny, cały film to funkcja `seek(t)`
 - `kit.js` litery i konfetti, `kot.js` kot i kciuk, `swiat.js` książki w 3D, `curl.js` przewracana kartka

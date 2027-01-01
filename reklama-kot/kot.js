@@ -57,7 +57,7 @@ export class Cat {
 
 // Łapa: tip = czubek, rośnie od dołu kadru
 export function paw(parent, fur = INK, beans = '#e87ba4') {
-  const g = group(parent, `<rect x="-88" y="-88" width="176" height="1300" rx="88" fill="${fur}"/><g fill="${beans}"><ellipse cx="0" cy="26" rx="44" ry="36"/><circle cx="-48" cy="-26" r="18"/><circle cx="-17" cy="-48" r="19"/><circle cx="19" cy="-48" r="19"/><circle cx="50" cy="-26" r="18"/></g>`);
+  const g = group(parent, `<rect x="-88" y="-88" width="176" height="1300" rx="88" fill="${fur}" stroke="#4a4038" stroke-width="10"/><g fill="${beans}"><ellipse cx="0" cy="26" rx="44" ry="36"/><circle cx="-48" cy="-26" r="18"/><circle cx="-17" cy="-48" r="19"/><circle cx="19" cy="-48" r="19"/><circle cx="50" cy="-26" r="18"/></g>`);
   return (x, y, r, on = true) => { vis(g, on); g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${r.toFixed(2)})`); };
 }
 

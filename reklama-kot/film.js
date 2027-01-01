@@ -71,7 +71,7 @@ function catTile() {
       x: 470, y: 1390 + hit * 26, s: 1.06, r: Math.sin(now * 3) * 2 + reach * 4, look: [0.75, 0.25 - reach * 0.5],
       lid: Math.max(0.04, blink), slit: 34 + 30 * seg(now, 0.2, 0.5), ears: reach, mouth: reach * 0.7,
     });
-    t.paw(lerp(150, 590, reach), lerp(2150, 1510, reach), lerp(-10, 24, reach));
+    t.paw(lerp(560, 742, reach), lerp(2150, 1530, reach), lerp(0, 16, reach));
   };
   return t;
 }

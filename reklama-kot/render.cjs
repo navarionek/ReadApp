@@ -30,7 +30,7 @@ async function open(server) {
   page.on('pageerror', e => { console.error('BŁĄD', e.message); process.exit(1); });
   page.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) console.error(m.text()); });
   if (process.env.THREE) await page.route(/cdn\.jsdelivr\.net.*three\.module\.min\.js/, r => r.fulfill({ path: process.env.THREE, contentType: 'text/javascript' }));
-  await page.goto(`http://localhost:${server.address().port}/reklama/?t=0`);
+  await page.goto(`http://localhost:${server.address().port}/${path.basename(__dirname)}/?t=0`);
   await page.waitForSelector('html[data-ready]', { timeout: 60000 });
   const cdp = await page.context().newCDPSession(page);
   const shot = async (t, opt = {}) => {
