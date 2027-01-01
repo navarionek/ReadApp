@@ -1,5 +1,5 @@
 /* ----------------- Powitanie po pierwszym logowaniu (js/welcome.js) ----------------- */
-/* Wczytywane tylko wtedy, gdy się pokazuje. Ta sama okładka co na zaproszeniu (zaproszenie/style.css). */
+/* Wczytywane tylko wtedy, gdy się pokazuje. Litery jak na zaproszeniu (zaproszenie/style.css). */
 @font-face { font-family: 'Anybody'; src: url('fonts/anybody-latin-ext.woff2') format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: block; unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
 @font-face { font-family: 'Anybody'; src: url('fonts/anybody-latin.woff2') format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: block; unicode-range: U+0000-00FF, U+02BB-02DC, U+2000-206F, U+2122, U+2212; }
 @font-face { font-family: 'Instrument Sans'; src: url('fonts/instrument-sans-latin-ext.woff2') format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
@@ -14,9 +14,9 @@
   inset: 0;
   z-index: 1000;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.25fr 1fr;
   overflow-y: auto;
-  background: var(--desk);
+  background: var(--bg);
   color: var(--ink);
   font: 500 1.0625rem/1.5 'Instrument Sans', system-ui, sans-serif;
   transition: background-color 0.35s, transform 0.45s cubic-bezier(0.6, 0, 0.8, 0.2);
@@ -35,32 +35,15 @@
 }
 .welcome .fit > span { display: inline-block; }
 
-.wl-book {
-  position: relative;
-  place-self: center;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  width: min(30vw, 46vh, 24rem);
-  aspect-ratio: 2 / 3;
-  padding: 0 2.2rem 1.8rem 3rem;
-  overflow: hidden;
-  border-radius: 0.2rem 0.6rem 0.6rem 0.2rem;
-  background: linear-gradient(90deg, rgb(0 0 0 / 0.2), transparent 5%, rgb(0 0 0 / 0.16) 6.5%, transparent 9%) var(--bg);
-  color: var(--fg);
-  box-shadow: 0.35rem 0.35rem 0 #f6ead2, 0.6rem 0.6rem 0 var(--fg), 0 2rem 3rem rgb(0 0 0 / 0.25);
-  transform: rotate(-4deg);
-  transition: background-color 0.35s;
-}
-.wl-sun { position: absolute; left: 24%; top: 47%; width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--a); transition: background-color 0.35s; }
-.wl-name, .wl-year { position: relative; display: block; }
+.wl-big { align-self: center; min-width: 0; padding: 2rem clamp(1.5rem, 5vw, 5rem); color: var(--fg); transition: color 0.35s; }
+.wl-big.empty { opacity: 0.35; }
 
-.wl-form { align-self: center; display: grid; max-width: 30rem; padding: 2rem; }
+.wl-form { display: grid; align-content: center; min-width: 0; padding: 2rem clamp(1.5rem, 4vw, 4rem); background: var(--paper); }
 .wl-form h2 { margin-bottom: 1.75rem; font: 800 clamp(1.9rem, 3.6vw, 3rem)/1.02 'Anybody', sans-serif; outline: none; text-wrap: balance; }
 .wl-form label, .wl-form legend { margin-bottom: 0.4rem; font-weight: 600; }
 .wl-form fieldset { min-width: 0; margin: 1.5rem 0; border: 0; }
 
-.welcome input.wl-input { width: 100%; height: 3.5rem; padding: 0 1rem; border: 2px solid var(--ink); border-radius: 0.6rem; background: var(--paper); color: var(--ink); font: 600 1.25rem 'Instrument Sans', sans-serif; }
+.welcome input.wl-input { width: 100%; height: 3.5rem; padding: 0 1rem; border: 2px solid var(--ink); border-radius: 0.6rem; background: #fff; color: var(--ink); font: 600 1.25rem 'Instrument Sans', sans-serif; }
 .welcome :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .welcome h2:focus-visible { outline: none; }
 
@@ -75,12 +58,12 @@
 .wl-submit { justify-self: start; min-height: 3.75rem; padding: 0 2.2rem; border: 0; border-radius: 4rem; background: var(--ink); color: var(--paper); font: 600 1.125rem 'Instrument Sans', sans-serif; cursor: pointer; }
 .wl-submit:disabled { opacity: 0.6; cursor: wait; }
 .wl-note { margin-top: 0.9rem; font-size: 1rem; }
-.wl-error { margin-bottom: 1rem; padding: 0.6rem 0.9rem; border-radius: 0.5rem; background: var(--paper); color: #a11212; }
+.wl-error { margin-bottom: 1rem; padding: 0.6rem 0.9rem; border-radius: 0.5rem; background: #fde3dc; color: #a11212; }
 
 @media (max-width: 700px) {
-  .welcome { grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content max-content; align-content: safe center; gap: 0.75rem; padding: 1.75rem 0 0.5rem; }
-  .wl-book { width: min(42vw, 20vh); padding: 0 1rem 0.9rem 1.4rem; }
-  .wl-form { align-self: start; width: 100%; padding: 1rem 1.5rem; }
+  .welcome { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(max-content, 1fr) max-content; }
+  .wl-big { padding: 1.5rem; }
+  .wl-form { padding: 1.75rem 1.5rem max(1.25rem, env(safe-area-inset-bottom)); border-radius: 1.5rem 1.5rem 0 0; }
   .wl-form h2 { margin-bottom: 1.1rem; }
   .wl-form fieldset { margin: 1.1rem 0; }
   .wl-submit { width: 100%; }

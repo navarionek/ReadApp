@@ -275,7 +275,11 @@ async function start(invite) {
   });
   document.fonts.addEventListener?.('loadingdone', () => fitAll());
 
-  $('book').addEventListener('click', async () => {
+  // Otwiera i przycisk, i sama książka; drugie stuknięcie w trakcie animacji nic nie robi
+  let opened = false;
+  const open = async () => {
+    if (opened) return;
+    opened = true;
     await openBook();
     const main = $('invite');
     main.hidden = false;
@@ -294,7 +298,9 @@ async function start(invite) {
       watcher.unobserve(entry.target);
     }), { threshold: 0.25 });
     main.querySelectorAll('section, #shelf').forEach(node => watcher.observe(node));
-  }, { once: true });
+  };
+  $('book').addEventListener('click', open);
+  $('stage-open').addEventListener('click', open);
 }
 
 function problem(title, text, retry = false) {

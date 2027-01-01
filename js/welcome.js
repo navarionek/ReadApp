@@ -1,11 +1,11 @@
 import { openColorPicker } from './colorpicker.js';
 import { fit, fitAll, h, nameColor, PERSON_COLORS } from './cover.js';
 import { supabaseClient } from './supabase.js';
-import { currentYear, friendlyError } from './ui.js';
+import { friendlyError } from './ui.js';
 import { paletteOf } from './wrapped/palette.js';
 
 /* ----------------- Powitanie po pierwszym logowaniu ----------------- */
-// Ta sama książka co na zaproszeniu, tylko teraz podpisuje ją właściciel: nick i kolor widać od razu na okładce.
+// Nowa osoba wymyśla sobie nick i kolor: cały ekran przyjmuje ten kolor, a nick rośnie wielkimi literami.
 // save({ name, color }) zapisuje i rzuca błąd, gdy się nie uda; bez save to sam podgląd.
 const CHOICES = [...PERSON_COLORS, '#0e8fa3', '#8a5a34', '#4a5568'];
 
@@ -37,13 +37,12 @@ export async function openWelcome({ name, color, save }) {
   const first = nameColor(name);
   let current = color || (choices.includes(first) ? first : choices[0]);
 
-  const coverName = h('span', 'wl-name');
-  const book = h('div', 'wl-book', h('span', 'wl-sun'), coverName, h('span', 'wl-year', fit(String(currentYear()), { max: 0.5, maxVh: 1 })));
-  book.setAttribute('aria-hidden', 'true');
+  const big = h('div', 'wl-big');
+  big.setAttribute('aria-hidden', 'true');
 
   const input = h('input', 'wl-input');
-  Object.assign(input, { id: 'wl-nick', type: 'text', maxLength: 30, required: true, autocomplete: 'nickname', value: name.slice(0, 30) });
-  const label = h('label', '', 'Nick w rankingu');
+  Object.assign(input, { id: 'wl-nick', type: 'text', maxLength: 30, required: true, autocomplete: 'nickname', placeholder: 'Wymyśl coś' });
+  const label = h('label', '', 'Twój nick');
   label.htmlFor = 'wl-nick';
 
   const swatches = h('div', 'wl-swatches');
@@ -63,7 +62,7 @@ export async function openWelcome({ name, color, save }) {
   error.hidden = true;
   error.setAttribute('role', 'alert');
   const submit = h('button', 'wl-submit', 'Zaczynam');
-  const title = h('h2', '', 'Podpisz swoją książkę');
+  const title = h('h2', '', 'Kim będziesz w Czytanku?');
   title.id = 'wl-title';
   title.tabIndex = -1;
   const legend = h('legend', '', 'Twój kolor');
@@ -72,7 +71,7 @@ export async function openWelcome({ name, color, save }) {
     h('fieldset', '', legend, swatches),
     error, submit,
     h('p', 'wl-note', save ? 'Nick i kolor zmienisz potem w ustawieniach.' : 'To podgląd. Nic się nie zapisze.'));
-  const overlay = h('div', 'welcome', book, form);
+  const overlay = h('div', 'welcome', big, form);
   overlay.id = 'welcome';
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
@@ -80,12 +79,13 @@ export async function openWelcome({ name, color, save }) {
 
   const drawName = () => {
     const words = input.value.trim().split(/\s+/).filter(Boolean).slice(0, 3);
-    coverName.replaceChildren(...words.map(w => fit(w, { max: 0.5, maxVh: 1 })));
-    fitAll(book);
+    big.classList.toggle('empty', !words.length);
+    big.replaceChildren(...(words.length ? words : ['nick']).map(w => fit(w, { max: 0.5, maxVh: 0.13 })));
+    fitAll(big);
   };
   function draw() {
-    const { themes, colors } = paletteOf(current);
-    const vars = { '--bg': themes.main.bg, '--fg': themes.main.fg, '--a': themes.main.a, '--desk': colors.light };
+    const { themes } = paletteOf(current);
+    const vars = { '--bg': themes.main.bg, '--fg': themes.main.fg };
     Object.entries(vars).forEach(([k, v]) => overlay.style.setProperty(k, v));
     radios.forEach(r => { r.checked = r.value === current; });
     const custom = !choices.includes(current);
@@ -99,7 +99,7 @@ export async function openWelcome({ name, color, save }) {
     if (picked) { current = picked; draw(); }
     own.focus();
   });
-  const onResize = () => fitAll(book);
+  const onResize = () => fitAll(big);
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const nick = input.value.trim();
@@ -132,5 +132,5 @@ export async function openWelcome({ name, color, save }) {
   title.focus({ preventScroll: true });
   window.addEventListener('resize', onResize);
   await document.fonts.load('900 40px Anybody', 'Ażół2').catch(() => {});
-  fitAll(book);
+  fitAll(big);
 }
