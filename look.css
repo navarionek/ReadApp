@@ -494,6 +494,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .modal-content:not(.book-modal-content) p { margin-bottom: 1.1rem; }
 
 /* Książka: okładka na promieniach */
+.book-modal { background: rgb(21 17 14 / calc(0.72 * var(--seen, 1))); }
 .book-modal-content { border-radius: 1.75rem; }
 .bs-bg { height: 12.5rem; -webkit-mask-image: none; mask-image: none; background: var(--light-bg); }
 .bs-bg::before { inset: auto; left: 50%; top: 9rem; width: 40rem; height: 40rem; margin: -20rem; border-radius: 50%; filter: none; opacity: 1; background: repeating-conic-gradient(color-mix(in srgb, var(--light-a) 30%, var(--light-bg)) 0 9deg, transparent 0 18deg); animation: seal-turn 90s linear infinite; }

@@ -16,6 +16,7 @@ import { openInstall } from './install.js';
 import { handleNotifyToggle, syncPushSubscription } from './push.js';
 import { initRipple } from './ripple.js';
 import { closeBookModal, loadShelf, openPastEditor } from './shelf.js';
+import { swipeDown } from './swipedown.js';
 import { currentScreen, goTo, setTheme, showScreen, toggleSettings, toggleTheme } from './shell.js';
 import { state } from './state.js';
 import { playRace } from './stats.js';
@@ -74,7 +75,9 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('finish-pick').addEventListener('change', handleFinishPick);
   document.getElementById('queue-pick').addEventListener('change', handleQueuePick);
   document.getElementById('book-modal-close').addEventListener('click', closeBookModal);
-  document.getElementById('book-modal').addEventListener('click', e => {
+  const bookModal = document.getElementById('book-modal');
+  swipeDown(bookModal, bookModal.querySelector('.book-modal-content'), swipe => closeBookModal({ swipe }));
+  bookModal.addEventListener('click', e => {
     if (e.target.id === 'book-modal') closeBookModal();  // kliknięcie w tło
   });
   document.addEventListener('keydown', e => {

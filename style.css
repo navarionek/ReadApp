@@ -3395,6 +3395,18 @@ select.plain-input {
   animation: bs-out 0.24s ease forwards;
 }
 
+/* Przesuwanie w dół palcem (js/swipedown.js): okno prowadzi skrypt, więc animacje wejścia i wyjścia milkną */
+.book-modal.swiping:not(.closing),
+.book-modal.swiping:not(.closing) .book-modal-content,
+.book-modal.swiped,
+.book-modal.swiped .book-modal-content {
+  animation: none;
+}
+
+.book-modal.swiping .book-modal-content {
+  will-change: transform;
+}
+
 @keyframes bs-fade {
   from { opacity: 0; }
 }

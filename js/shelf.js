@@ -906,16 +906,20 @@ function showSheet(children, source) {
   requestAnimationFrame(() => { if (sheetSource === source) setShown(source, false); });
 }
 
-// Wyjście: okładka wraca na półkę (jeśli jej miejsce jest widoczne), okno gaśnie
-function animateClose(animate) {
+// Wyjście: okładka wraca na półkę (jeśli jej miejsce jest widoczne), okno gaśnie.
+// swipe: okno przesunięte palcem (js/swipedown.js) nie gaśnie, tylko zjeżdża dalej w dół z tą samą prędkością
+function animateClose(animate, swipe = null) {
   const modal = document.getElementById('book-modal');
+  const sheet = modal.querySelector('.book-modal-content');
   const source = sheetSource;
   sheetSource = null;
   const target = modal.querySelector('.bs-cover .book-cover');
   const back = animate && !calmMotion() && source?.isConnected && target ? source.getBoundingClientRect() : null;
   const finish = () => {
     modal.hidden = true;
-    modal.classList.remove('closing');
+    modal.classList.remove('closing', 'swiping', 'swiped');
+    modal.removeAttribute('style');
+    sheet.removeAttribute('style');
     if (source) {
       setShown(source, true);
       requestAnimationFrame(() => { source.style.transition = ''; });
@@ -925,12 +929,22 @@ function animateClose(animate) {
     finish();
     return Promise.resolve();
   }
+  let duration = 240;
+  const coverRect = target?.getBoundingClientRect();
+  if (swipe) {
+    const rest = window.innerHeight - sheet.getBoundingClientRect().top + 20;
+    duration = Math.round(Math.min(380, Math.max(200, rest / Math.max(swipe.speed, 1.6))));
+    modal.classList.add('swiped');
+    sheet.style.transition = `transform ${duration}ms cubic-bezier(0.3, 0.6, 0.5, 1)`;
+    sheet.style.transform = `translateY(${swipe.y + rest}px)`;
+    modal.style.transition = `background-color ${duration}ms ease`;
+    modal.style.setProperty('--seen', '0');
+  }
   modal.classList.add('closing');
-  const waits = [new Promise(resolve => setTimeout(resolve, 240))];
+  const waits = [new Promise(resolve => setTimeout(resolve, duration))];
   if (back?.width && back.bottom > 0 && back.top < window.innerHeight) {
-    const from = target.getBoundingClientRect();
     setShown(target, false);
-    waits.push(flyCover(back, from, target, 'out', source, source));
+    waits.push(flyCover(back, coverRect, target, 'out', source, source));
   }
   return Promise.all(waits).then(finish);
 }
@@ -938,7 +952,7 @@ function animateClose(animate) {
 // Okno ma własny wpis w historii, więc „Wstecz” zamyka tylko okno i zostaje na tej samej stronie.
 // Zwraca obietnicę, która kończy się po zamknięciu (cofnięcie historii jest asynchroniczne),
 // żeby kolejna nawigacja nie została przez nie cofnięta.
-export function closeBookModal({ animate = true } = {}) {
+export function closeBookModal({ animate = true, swipe = null } = {}) {
   const modal = document.getElementById('book-modal');
   if (modal.hidden) return sheetClosing || Promise.resolve();
   openReadingId = null;
@@ -948,7 +962,7 @@ export function closeBookModal({ animate = true } = {}) {
         history.back();
       })
     : Promise.resolve();
-  sheetClosing = Promise.all([animateClose(animate), leaving]).then(() => { sheetClosing = null; });
+  sheetClosing = Promise.all([animateClose(animate, swipe), leaving]).then(() => { sheetClosing = null; });
   return sheetClosing;
 }
 
