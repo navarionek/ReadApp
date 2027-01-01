@@ -419,7 +419,6 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .rb-meta { font-size: 0.8125rem; }
 .rb-score { font: 800 1.0625rem/1 'Anybody', sans-serif; font-stretch: 85%; }
 .rb-mult { color: inherit; }
-.rb-now { background: var(--pop); color: var(--pop-ink); letter-spacing: 0; text-transform: none; font-size: 0.75rem; }
 .rank-badges .badge-mini { width: 2.35rem; height: 2.35rem; border-radius: 0; background: var(--fg); color: var(--bg); -webkit-clip-path: var(--flower); clip-path: var(--flower); }
 .rank-badges .badge-mini:nth-child(even) { -webkit-clip-path: var(--cookie); clip-path: var(--cookie); background: var(--pop); color: var(--pop-ink); }
 .rank-badges .badge-mini svg { width: 1.1rem; height: 1.1rem; }

@@ -186,8 +186,8 @@ export function actionButton(iconName, label, onClick) {
   return btn;
 }
 
-// Książki jednej osoby, rozwijane z jej wiersza w rankingu: najpierw czytane teraz, potem
-// przeczytane od najnowszej. Wiersz: mała okładka, tytuł, pod nim szary opis, wynik po prawej.
+// Książki jednej osoby, rozwijane z jej wiersza w rankingu: same przeczytane (czytane teraz są na Półce),
+// od najnowszej. Wiersz: mała okładka, tytuł, pod nim szary opis, wynik po prawej.
 // Stuknięcie otwiera okno książki (jak na Półce): tam ocena i edycja.
 function personBookRow(cover, title, meta, side, onOpen) {
   const row = el('button', { type: 'button', class: 'rb-book' }, [
@@ -222,18 +222,5 @@ export function finishedBooks(reader, year) {
 }
 
 export function personBooks(reader) {
-  const current = state.readingNow.filter(item => item.user_id === reader.key).map(item => {
-    const info = readingCoverOf(item);
-    return personBookRow(
-      coverEl({ title: item.title, cover_url: info?.cover_url }),
-      item.title,
-      [el('span', { text: readingNowLabel(item) })],
-      [el('span', { class: 'rb-now', text: 'czyta' })],
-      cover => openReadingModal(item, cover),
-    );
-  });
-  return [
-    ...(current.length ? [el('ul', { class: 'rb-list' }, current)] : []),
-    finishedBooks(reader, currentYear()),
-  ];
+  return [finishedBooks(reader, currentYear())];
 }

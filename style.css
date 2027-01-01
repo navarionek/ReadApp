@@ -4495,17 +4495,6 @@ header {
   color: var(--text-muted);
 }
 
-.rb-now {
-  padding: 0.125rem 0.5rem;
-  border-radius: 999px;
-  background: var(--primary);
-  color: #fff;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .podium-place { animation: none; }
   .rank-fill { transition: none; }
@@ -7910,11 +7899,6 @@ body.be-lock {
 :root.eink .rb-mult {
   color: #000;
   text-decoration: underline;
-}
-
-:root.eink .rb-now {
-  background: #000;
-  color: #fff;
 }
 
 :root.eink .rank-badges .badge-mini {
