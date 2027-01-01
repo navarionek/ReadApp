@@ -7,10 +7,10 @@ import { bookRankItems } from './ratings.js';
 import { currentScreen } from './shell.js';
 import { supabaseClient } from './supabase.js';
 import { currentYear, el, friendlyError, refreshIcons } from './ui.js';
-import { wrappedCard, wrappedOnStart } from './wrapped.js';
+import { wrappedCard } from './wrapped.js';
 
 /* ----------------- Archiwum: zamknięte lata ----------------- */
-// Wejście z ekranu Ranking. Dla każdego skończonego roku: Wrapped (gdy zniknie już ze Startu, patrz wrapped.js),
+// Wejście z ekranu Ranking. Dla każdego skończonego roku: Wrapped,
 // ranking z podium i książki oglądającej osoby według ocen.
 let firstYear = null;  // rok najstarszego wpisu w Czytanku; null = jeszcze nie wiadomo
 let shownYear = null;  // wybrany rok; null = ostatni skończony
@@ -107,7 +107,7 @@ export async function renderArchive() {
 
     root.replaceChildren(
       ...(list.length > 1 ? [yearPicker(list, year)] : []),
-      ...(rows.length && !wrappedOnStart(year) ? [wrappedCard(year)] : []),
+      ...(rows.length ? [wrappedCard(year)] : []),
       el('div', { class: 'card card-bare' }, [
         el('div', { class: 'card-header' }, [
           el('i', { 'data-lucide': 'award', class: 'card-icon' }),

@@ -14,16 +14,15 @@ export function wrappedYear(now = new Date()) {
   return now.getMonth() === 11 ? now.getFullYear() : now.getFullYear() - 1;
 }
 
-// Karta na Starcie jest od 1 grudnia do 14 stycznia. Od 15 stycznia ten Wrapped jest w archiwum (js/archive.js)
+// Karta na Starcie jest od 1 grudnia do 14 stycznia. W archiwum (js/archive.js) Wrapped skończonego roku jest zawsze
 const LAST_DAY = 14;
-export function wrappedOnStart(year, now = new Date()) {
-  const season = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= LAST_DAY);
-  return season && year === wrappedYear(now);
+function wrappedOnStart(now = new Date()) {
+  return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= LAST_DAY);
 }
 
 export function syncWrappedEntry() {
   const link = document.getElementById('wrapped-link');
-  link.hidden = !state.currentUser || !wrappedOnStart(wrappedYear());
+  link.hidden = !state.currentUser || !wrappedOnStart();
   link.querySelector('.wrapped-year').textContent = wrappedYear();
 }
 
