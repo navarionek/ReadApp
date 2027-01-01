@@ -14,6 +14,7 @@ import { initPageKeys } from './pagekeys.js';
 import { handleFinishPick, handleQueuePick, loadMultipliers, resetForm, setEntryMode, setFormStep, todayInputValue } from './form.js';
 import { openInstall } from './install.js';
 import { handleNotifyToggle, syncPushSubscription } from './push.js';
+import { initRipple } from './ripple.js';
 import { closeBookModal, loadShelf, openPastEditor } from './shelf.js';
 import { currentScreen, goTo, setTheme, showScreen, toggleSettings, toggleTheme } from './shell.js';
 import { state } from './state.js';
@@ -85,6 +86,7 @@ window.addEventListener('DOMContentLoaded', () => {
   document.querySelector('.nav-item[data-screen="dodaj"]').addEventListener('click', () => {
     if (state.finishing) resetForm();
   });
+  initRipple();
   initNavIndicator();
   flickerLogoSoon();
   initLook();

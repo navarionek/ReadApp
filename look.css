@@ -265,23 +265,23 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .reading-now-meta { margin-top: 0.25rem; font-size: 0.9375rem; }
 .reading-now-chevron { color: inherit; }
 
-/* Plan na 1. miejsce: tarcza, w którą celujesz */
-.goal-card { position: relative; isolation: isolate; overflow: hidden; gap: 0.25rem; padding: clamp(1.1rem, 4vw, 1.75rem); }
-.goal-card .card-header { max-width: 72%; margin-bottom: 0.75rem; }
-.goal-target { position: absolute; z-index: -1; top: -3.25rem; right: -3.25rem; width: 11rem; height: 11rem; }
+/* Plan na 1. miejsce: niska karta, w rogu tarcza, w którą celujesz */
+.goal-card { position: relative; isolation: isolate; overflow: hidden; gap: 0.2rem; padding: 0.9rem 1.1rem 1.1rem; }
+.goal-card .card-header { max-width: calc(100% - 5rem); margin-bottom: 0.35rem; }
+.goal-card .card-header h2 { font-size: 1.125rem; }
+.goal-target { position: absolute; z-index: -1; top: -2.5rem; right: -2.5rem; width: 7.5rem; height: 7.5rem; }
 .goal-target b { position: absolute; inset: 0; border-radius: 50%; background: var(--a); animation: target-beat 3s ease-in-out infinite; }
-.goal-target b:nth-child(2) { inset: 1.7rem; background: var(--bg); animation-delay: 0.12s; }
-.goal-target b:nth-child(3) { inset: 3.4rem; background: var(--gold); animation-delay: 0.24s; }
+.goal-target b:nth-child(2) { inset: 1.15rem; background: var(--bg); animation-delay: 0.12s; }
+.goal-target b:nth-child(3) { inset: 2.3rem; background: var(--gold); animation-delay: 0.24s; }
 @keyframes target-beat { 0%, 60%, 100% { transform: none; } 75% { transform: scale(1.1); } }
-.goal-main { display: block; margin: 0; }
-.goal-main .fit:has(.goal-number:empty) { display: none; }
-.goal-number { color: var(--a); font: inherit; }
-.goal-unit { display: block; margin-top: 0.3rem; font: 900 1.5rem/1.1 'Anybody', sans-serif; font-stretch: 85%; }
-.goal-sub { font-size: 1rem; }
-.goal-facts { width: 100%; gap: 0.5rem; margin-top: 1rem; padding: 0; border: 0; }
-.goal-fact { min-width: 0; padding: 0.7rem 0.85rem; border-radius: 0.9rem; background: color-mix(in srgb, var(--fg) 11%, var(--bg)); }
-.goal-facts dt { font-size: 0.875rem; }
-.goal-facts dd { font: 800 1.1875rem/1.2 'Anybody', sans-serif; font-stretch: 85%; }
+.goal-main { align-items: baseline; gap: 0 0.6rem; margin: 0; }
+.goal-number { color: var(--a); font: 900 3.25rem/1 'Anybody', 'Arial Black', sans-serif; font-stretch: 115%; }
+.goal-unit { font: 900 1.25rem/1.15 'Anybody', sans-serif; font-stretch: 85%; text-wrap: balance; }
+.goal-sub { font-size: 0.9375rem; }
+.goal-facts { width: 100%; gap: 0.4rem; margin-top: 0.5rem; padding: 0; border: 0; }
+.goal-fact { min-width: 0; padding: 0.4rem 0.7rem 0.5rem; border-radius: 0.75rem; background: color-mix(in srgb, var(--fg) 11%, var(--bg)); }
+.goal-facts dt { font-size: 0.8125rem; line-height: 1.3; }
+.goal-facts dd { font: 800 1.0625rem/1.15 'Anybody', sans-serif; font-stretch: 80%; }
 
 /* Odznaki: naklejki w trzech kształtach; niezdobyte to puste miejsca w albumie */
 .badges-count { font: 900 1.5rem/1 'Anybody', sans-serif; color: var(--accent); }
@@ -612,6 +612,8 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
   .screen[data-screen="start"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; align-items: stretch; }
   .screen[data-screen="start"] > * { margin: 0; }
   .stats-grid, .badges-card, .discourage-card { grid-column: 1 / -1; }
+  .goal-card { padding: 1.1rem 1.5rem 1.3rem; }
+  .goal-facts { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
   #wrapped-link, #reading-now-card[hidden] + #goal-card, #reading-now-card:has(+ [hidden]) { grid-column: 1 / -1; }
   .badges-grid { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); }
   .type-step { grid-template-columns: repeat(4, minmax(0, 1fr)); }

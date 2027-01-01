@@ -27,6 +27,7 @@ const ASSETS = [
   './js/comments.js',
   './js/aura.js',
   './js/navbar.js',
+  './js/ripple.js',
   './js/logo.js',
   './js/look.js',
   './js/wallpause.js',

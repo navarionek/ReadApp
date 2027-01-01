@@ -8331,3 +8331,32 @@ body:has(#app-screens:not([hidden]) > .screen[data-screen="polka"]:not([hidden])
 :root.eink .shelf-backdrop {
   display: none !important;
 }
+
+/* ----- Fala po stuknięciu (js/ripple.js) ----- */
+.tap-ripple {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  pointer-events: none;
+}
+
+.tap-ripple > b {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.2;
+}
+
+/* Siatka z punktami nie ma własnych rogów; okładki są kolorowe, więc fala jest jasna */
+.stats-grid > .tap-ripple { border-radius: 1.5rem; color: #fff; }
+.book-tile-cover > .tap-ripple { border-radius: 0.25rem; color: #fff; }
+.book-tile-cover > .tap-ripple > b { opacity: 0.35; }
+.badge-item > .tap-ripple { inset: -0.4rem; border-radius: 1rem; }
