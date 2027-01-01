@@ -6,7 +6,7 @@ import { showAddSummary, snapshotRanking } from './summary.js';
 import { lookupBook } from './shelf.js';
 import { state } from './state.js';
 import { supabaseClient } from './supabase.js';
-import { DAY_MS, el, friendlyError, hideError, icon, refreshIcons, showError, showToast } from './ui.js';
+import { currentYear, DAY_MS, el, friendlyError, hideError, icon, refreshIcons, showError, showToast } from './ui.js';
 
 /* ----------------- Mnożniki (z tabeli, zarządza admin) ----------------- */
 
@@ -134,6 +134,52 @@ export function updateFormUI() {
   document.getElementById('multiplier-group').hidden = slim;
   document.getElementById('unfinished-group').hidden = slim;
   document.getElementById('pages').required = !slim;
+  renderLastYear();
+}
+
+/* ----------------- Książka z przełomu roku ----------------- */
+// Zaczęta w zeszłym roku i kończona teraz: strony sprzed 1 stycznia liczą się do tamtego roku
+function spansNewYear() {
+  return state.entryMode === 'finished' && !!state.finishing
+    && new Date(state.finishing.startedAt) < new Date(currentYear(), 0, 1);
+}
+
+function renderLastYear() {
+  const shown = spansNewYear();
+  const year = currentYear();
+  document.getElementById('last-year-group').hidden = !shown;
+  document.querySelector('.last-year').textContent = year - 1;
+  const pages = parseInt(document.getElementById('pages').value, 10);
+  const before = Number(document.getElementById('last-year-pages').value);
+  const split = document.getElementById('last-year-split');
+  split.hidden = !(pages > 0);
+  split.textContent = before > pages
+    ? 'To więcej niż cała liczba stron.'
+    : `${year - 1}: ${before} str. · ${year}: ${pages - before} str.`;
+}
+['pages', 'last-year-pages'].forEach(id => document.getElementById(id).addEventListener('input', renderLastYear));
+
+// Zeszłoroczna część książki: osobny wpis z 31 grudnia. Baza sama daje nowemu wpisowi dzisiejszą datę,
+// więc poprawiamy ją od razu, a gdy się nie uda, cofamy wpis.
+async function addLastYearRead(item, values) {
+  const { data, error } = await supabaseClient.from('reads').insert({ ...values, title: item.title, started_at: item.started_at }).select('id');
+  if (error) throw error;
+  const id = data[0].id;
+  const { cover_url, published_year, info_url, description, info_checked_at } = item;
+  const { data: changed, error: dateError } = await supabaseClient.from('reads').update({
+    created_at: new Date(new Date(currentYear(), 0, 1) - 1).toISOString(),
+    ...(info_checked_at ? { cover_url, published_year, info_url, description, info_checked_at } : {}),
+  }).eq('id', id).select('id');
+  if (dateError || !changed?.length) {
+    await removeRead(id);
+    throw dateError || new Error('Nie udało się zapisać stron z zeszłego roku.');
+  }
+  return id;
+}
+
+async function removeRead(id) {
+  const { error } = await supabaseClient.from('reads').delete().eq('id', id);
+  if (error) console.error('Error removing last year part:', error);
 }
 
 /* ----------------- Podpowiedź liczby stron ----------------- */
@@ -158,6 +204,7 @@ function showPagesHint(pages) {
     const input = document.getElementById('pages');
     input.value = String(pages);
     hint.hidden = true;
+    renderLastYear();
     input.focus({ preventScroll: true });
   });
   hint.replaceChildren(use);
@@ -410,11 +457,16 @@ document.getElementById('read-form').addEventListener('submit', async e => {
   const author = document.getElementById('author').value.trim().slice(0, 200);
   const pages = parseInt(document.getElementById('pages').value, 10);
   const multiplier = readMultiplier();
+  const lastYearPages = spansNewYear() ? Number(document.getElementById('last-year-pages').value) : 0;
   const startingNow = state.entryMode === 'started' && !state.finishing;
   const queueing = state.entryMode === 'queue';
 
   if (!title) {
     showError('Podaj tytuł książki.');
+    return;
+  }
+  if (lastYearPages > pages) {
+    showError(`W ${currentYear() - 1} roku nie mogło być więcej stron niż w całej książce.`);
     return;
   }
 
@@ -472,16 +524,31 @@ document.getElementById('read-form').addEventListener('submit', async e => {
 
     const rankingBefore = snapshotRanking();
     if (state.finishing) {
+      const readingId = state.finishing.id;
+      const unfinished = document.getElementById('unfinished').checked;
+      const labels = readMultiplierLabels();
+      const allLastYear = lastYearPages === pages;
+      // Do końca zeszłego roku książka była niedokończona, chyba że wszystkie strony są z tamtego roku
+      const lastYearId = lastYearPages > 0
+        ? await addLastYearRead(myReadingNow().find(item => item.id === readingId), {
+          author: author || null, pages: lastYearPages, multiplier, multiplier_labels: labels, unfinished: unfinished || !allLastYear,
+        })
+        : null;
       // Wpis, okładka i usunięcie z „Teraz czytam” w jednej transakcji w bazie
-      const { error } = await supabaseClient.rpc('finish_reading', {
-        p_reading_id: state.finishing.id,
-        p_pages: pages,
-        p_multiplier: multiplier,
-        p_unfinished: document.getElementById('unfinished').checked,
-        p_labels: readMultiplierLabels(),
-        p_author: author,
-      });
-      if (error) throw error;
+      const { error } = allLastYear
+        ? await supabaseClient.from('reading_now').delete().eq('id', readingId)
+        : await supabaseClient.rpc('finish_reading', {
+          p_reading_id: readingId,
+          p_pages: pages - lastYearPages,
+          p_multiplier: multiplier,
+          p_unfinished: unfinished,
+          p_labels: labels,
+          p_author: author,
+        });
+      if (error) {
+        if (lastYearId) await removeRead(lastYearId);
+        throw error;
+      }
     } else {
       // user_id i created_at ustawia baza (defaulty)
       const values = { title, author: author || null, pages, multiplier, multiplier_labels: readMultiplierLabels(), unfinished: document.getElementById('unfinished').checked };
@@ -493,8 +560,12 @@ document.getElementById('read-form').addEventListener('submit', async e => {
     resetForm();
     await loadReads();
     goTo('start');
+    if (lastYearPages === pages) {
+      showToast(`Zapisane w ${currentYear() - 1} roku.`);
+      return;
+    }
     // Nowa książka: podsumowanie, co zmieniło się w rankingu (miejsce, wyprzedzone osoby, konfetti)
-    showAddSummary(rankingBefore, { title, pts: bookPoints({ pages, multiplier }) });
+    showAddSummary(rankingBefore, { title, pts: bookPoints({ pages: pages - lastYearPages, multiplier }) });
   } catch (err) {
     console.error('Error saving read:', err);
     showError(friendlyError(err));
