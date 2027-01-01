@@ -2,11 +2,10 @@ import { el } from './ui.js';
 
 /* ----------------- Odpowiedź na dotyk ----------------- */
 // Fala od miejsca stuknięcia i lekkie wciśnięcie, jednym nasłuchem dla całej apki: nowe przyciski dostają to same.
-// Na Starcie reagują też karty, które niczego nie otwierają. Wygląd: style.css (.tap-ripple).
+// Reaguje tylko to, co coś robi: fala na zwykłej karcie sugerowałaby, że da się ją otworzyć. Wygląd: style.css (.tap-ripple).
 const BUTTONS = 'button, summary, .rank-head, a.btn, a.nav-item, a.stat-card, a.wrapped-link, label.checkbox-label';
-const CARDS = '.screen[data-screen="start"] :is(.badge-item, .stats-grid, .goal-card, .card)';
 // Kafle bez własnego :active w arkuszach wciska animacja; reszta przycisków ma to już w CSS
-const PRESS = `.wrapped-link, .shelf-now-card, .shelf-stack-book, .book-tile, .cover-option, ${CARDS}`;
+const PRESS = '.wrapped-link, .shelf-now-card, .shelf-stack-book, .book-tile, .cover-option';
 // Pola, koła kolorów, wykresy i Wrapped mają własną obsługę palca
 const SKIP = 'input, textarea, select, canvas, .wr-stage, :disabled, [aria-disabled="true"]';
 const SCROLL_WAIT = 70;  // tyle czekamy na dotyk, który okaże się przewijaniem
@@ -74,7 +73,7 @@ export function initRipple() {
     finish(false);
     if (e.button || !e.isPrimary || !(e.target instanceof Element) || document.documentElement.classList.contains('eink')) return;
     if (e.target.closest(SKIP)) return;
-    const target = e.target.closest(`${BUTTONS}, ${CARDS}`);
+    const target = e.target.closest(BUTTONS);
     if (!target) return;
     const tap = { target, press: target.matches(PRESS) ? target : null, x: e.clientX, y: e.clientY };
     current = tap;

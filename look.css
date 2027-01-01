@@ -301,7 +301,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .badge-item.earned:nth-child(4n + 2) .badge-icon { --s: var(--cookie); background: var(--pop); color: var(--ink); transform: rotate(5deg); }
 .badge-item.earned:nth-child(4n + 3) .badge-icon { --s: var(--clover); background: var(--deep-bg); color: var(--deep-fg); }
 .badge-item.earned:nth-child(4n) .badge-icon { --s: var(--seal); background: var(--light-bg); color: var(--light-fg); transform: rotate(8deg); }
-.badge-item.earned:hover .badge-icon { transform: rotate(0) scale(1.12); }
+@media (hover: hover) { .badge-item.earned:hover .badge-icon { transform: rotate(0) scale(1.12); } }  /* na telefonie zostawałby po stuknięciu */
 .badge-text { flex: none; }
 .badge-name { font: 800 0.9375rem/1.1 'Anybody', sans-serif; font-stretch: 80%; }
 .badge-desc { margin-top: 0.2rem; font-size: 0.8125rem; }

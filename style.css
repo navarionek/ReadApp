@@ -8363,8 +8363,6 @@ body:has(#app-screens:not([hidden]) > .screen[data-screen="polka"]:not([hidden])
   opacity: 0.2;
 }
 
-/* Siatka z punktami nie ma własnych rogów; okładki są kolorowe, więc fala jest jasna */
-.stats-grid > .tap-ripple { border-radius: 1.5rem; color: #fff; }
+/* Okładki są kolorowe, więc fala jest jasna */
 .book-tile-cover > .tap-ripple { border-radius: 0.25rem; color: #fff; }
 .book-tile-cover > .tap-ripple > b { opacity: 0.35; }
-.badge-item > .tap-ripple { inset: -0.4rem; border-radius: 1rem; }
