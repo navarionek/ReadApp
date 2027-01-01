@@ -17,7 +17,8 @@
 <body>
   <canvas id="film" width="1080" height="1920" aria-label="Animowana reklama Czytanka"></canvas>
   <script type="module">
-    import { blurFactor, draw, DURATION } from './film.js';
+    // ?film=mol: druga reklama (mol/film.js)
+    const { blurFactor, draw, DURATION } = await import(new URLSearchParams(location.search).get('film') === 'mol' ? './mol/film.js' : './film.js');
     import { setFont } from './kit.js';
     const canvas = document.getElementById('film');
     const ctx = canvas.getContext('2d', { willReadFrequently: location.search.includes('render') });

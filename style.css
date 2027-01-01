@@ -758,13 +758,27 @@ th {
   gap: 1rem;
 }
 
-.year-goal-step.btn {
+.year-goal-picker {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.year-goal-step {
   width: 3.25rem;
   height: 3.25rem;
+  padding: 0;
+  border: 2px solid currentColor;
   border-radius: 50%;
+  background: none;
+  color: inherit;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
 }
 
 input[type="number"].year-goal-input {
+  width: 100%;
   height: 5rem;
   padding: 0;
   text-align: center;
@@ -802,7 +816,7 @@ input[type="number"].year-goal-input {
   color: var(--bg-card);
 }
 
-.modal-content.feedback-form #year-goal-rate {
+.modal-content.feedback-form .year-goal-rate {
   min-height: 3em;  /* okno nie skacze przy zmianie liczby */
   margin: 0;
   text-align: center;
@@ -818,103 +832,6 @@ input[type="number"].year-goal-input {
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-}
-
-/* Punkty w drodze: kreskowane paski, bo te punkty jeszcze nie są zdobyte */
-.way-list {
-  display: grid;
-  gap: 0.6rem;
-  margin-top: 1rem;
-}
-
-.way-row {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.way-row .rank-avatar {
-  flex: none;
-  width: 1.9rem;
-  height: 1.9rem;
-  font-size: 0.9375rem;
-}
-
-.way-track {
-  flex: 1;
-  height: 1.4rem;
-}
-
-.way-track i {
-  display: block;
-  height: 100%;
-  border: 2px dashed var(--who);
-  border-radius: 0 0.4rem 0.4rem 0;
-  background: color-mix(in srgb, var(--who) 25%, transparent);
-}
-
-.way-row b {
-  min-width: 3.25rem;
-  text-align: right;
-}
-
-:root.eink .way-row .rank-avatar {
-  color: #000 !important;  /* kolor inicjału jest dobrany do kolorowego kółka */
-}
-
-:root.eink .way-track i {
-  border-color: #000;
-  background: none;
-}
-
-.reading-now-bar {
-  display: block;
-  height: 0.45rem;
-  margin-top: 0.4rem;
-  overflow: hidden;
-  border-radius: 1rem;
-  background: color-mix(in srgb, currentColor 16%, transparent);
-}
-
-.reading-now-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 1rem;
-  background: var(--accent, currentColor);
-}
-
-.reading-now-ask {
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
-
-/* Strona, na której jestem (js/bookmark.js) */
-.bs-page {
-  display: grid;
-  gap: 0.6rem;
-  margin-bottom: 1rem;
-}
-
-.bs-page-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  font-weight: 600;
-}
-
-.bs-page input {
-  width: 4.5rem;
-  padding: 0.5rem 0.25rem;
-  text-align: center;
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
-.bs-page-status {
-  font-size: 0.875rem;
-  font-weight: 500;
 }
 
 /* Edycja wpisów */

@@ -12,10 +12,10 @@ export const state = {
   finishPickedNew: false,  // ktoś świadomie wybrał „Inna książka” zamiast zaczętej
 
   badges: new Map(),       // zapisane odznaki bieżącego roku: userId → Set(badge_id)
-  readingNow: [],          // zaczęte książki wszystkich: [{ id, user_id, title, started_at, page_count, current_page, profiles }]
+  readingNow: [],          // zaczęte książki wszystkich: [{ id, user_id, title, started_at, page_count, profiles }]
   myQueue: [],             // moja lista „Do przeczytania”: [{ id, title, author }]
   startingFromQueue: null, // { id, title, author } gdy zaczynamy książkę z listy „Do przeczytania”
-  yearGoal: undefined,     // cel roku oglądanej osoby (liczba książek); null = brak, undefined = niewczytany
+  yearGoals: null,         // cele bieżącego roku: userId → { books, set_at }; null = niewczytane
   myPop: null,             // mój kolor kontrastowy; null = dobierany automatycznie
   viewAs: null,            // { id, name, color, pop } albo null (podgląd jako inna osoba, admin)
 
