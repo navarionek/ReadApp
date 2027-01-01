@@ -354,6 +354,9 @@ section:not(.seen) .sun { transform: translateY(60%); }
 .g-mark { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #fff; }
 .g-mark svg { width: 1.35rem; }
 
+.down { font-size: 1.125rem; font-weight: 600; }
+.down-arrow { display: inline-block; margin-left: 0.3rem; font-size: 1.6rem; line-height: 1; animation: down 1.4s ease-in-out infinite; }
+@keyframes down { 50% { transform: translateY(0.45rem); } }
 .hint { max-width: 22rem; margin-top: 0.75rem; font-size: 1rem; }
 .cta-error { max-width: 22rem; margin-top: 0.75rem; padding: 0.6rem 0.9rem; border-radius: 0.5rem; background: var(--paper); color: #a11212; font-size: 1rem; }
 
@@ -425,6 +428,7 @@ body.open .preview-note { display: none; }
 @keyframes deal { from { transform: translate(60vw, -70vh) rotate(260deg); } }
 
 .accept { scroll-margin-bottom: 2rem; }
+.finale .cta .login:not(:has(.g-mark)) { padding-left: 1.75rem; }
 .accept .login { padding-left: 1.75rem; }
 .accept .login:has(.g-mark) { padding-left: 0.75rem; }
 .stamp { width: max-content; max-width: 100%; margin-bottom: 1.5rem; padding: 0.5rem 1rem; border: 0.3rem solid currentColor; font: 900 clamp(1.3rem, 5vw, 2.25rem)/1 'Anybody', sans-serif; text-transform: uppercase; transform: rotate(-4deg); animation: stamp 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }

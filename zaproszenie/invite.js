@@ -147,9 +147,16 @@ function renderCta(box, invite) {
     box.replaceChildren(enter);
     return;
   }
-  // Najpierw zgoda na stawkę: przycisk prowadzi do karty z nagrodą
+  // Najpierw zgoda na stawkę. Na początku tylko zachęta do przewijania (skok do nagrody przelatywał przez
+  // wszystkie ekrany), a pod nagrodą przycisk, który cofa do niej o jeden ekran.
   if (needsConsent(invite)) {
-    const join = h('button', 'login', 'Dołącz');
+    if (box.closest('.hero')) {
+      const arrow = h('span', 'down-arrow', '↓');
+      arrow.setAttribute('aria-hidden', 'true');
+      box.replaceChildren(h('p', 'down', 'Przewiń w dół ', arrow));
+      return;
+    }
+    const join = h('button', 'login', 'Najpierw zaakceptuj nagrodę');
     join.type = 'button';
     join.addEventListener('click', () => $('prize-accept').scrollIntoView({ block: 'end', behavior: calm ? 'auto' : 'smooth' }));
     box.replaceChildren(join);
