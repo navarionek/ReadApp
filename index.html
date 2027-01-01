@@ -534,6 +534,11 @@
         </div>
 
         <div class="set-grid">
+          <button type="button" id="feedback-btn" class="set-tile set-wide set-feedback" data-theme="main">
+            <span class="set-demo d-note" aria-hidden="true"><i data-lucide="message-square-plus"></i></span>
+            <span class="set-row"><strong>Dodaj uwagę</strong><i data-lucide="arrow-right"></i></span>
+            <small>Napisz albo podyktuj, co zmienić w Czytanku</small>
+          </button>
           <button type="button" id="theme-toggle" class="set-tile" data-theme="deep" role="switch" aria-checked="false">
             <span class="set-demo d-sky" aria-hidden="true"><span class="d-stars"></span><span class="d-wheel"><b class="d-sun"></b><b class="d-moon"></b></span><span class="d-hill"></span></span>
             <span class="set-row"><strong>Ciemny motyw</strong><span id="theme-switch" class="switch" aria-hidden="true"></span></span>
@@ -568,7 +573,7 @@
           <button type="button" id="settings-admin" class="set-tile set-wide" data-theme="gold" hidden>
             <span class="set-demo d-admin" aria-hidden="true"><i data-lucide="shield-check"></i></span>
             <span class="set-row"><strong>Panel admina</strong><i data-lucide="arrow-right"></i></span>
-            <small>Zaproszenia, nagroda, mnożniki</small>
+            <small>Uwagi, zaproszenia, nagroda, mnożniki</small>
           </button>
         </div>
 
@@ -577,6 +582,14 @@
 
       <!-- Ekran: Admin -->
       <section class="screen" data-screen="admin" hidden>
+        <div class="card">
+          <div class="card-header">
+            <i data-lucide="message-square" class="card-icon"></i>
+            <h2>Uwagi</h2>
+          </div>
+          <div id="feedback-list"></div>
+        </div>
+
         <div class="card">
           <div class="card-header">
             <i data-lucide="eye" class="card-icon"></i>

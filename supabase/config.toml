@@ -422,3 +422,7 @@ verify_jwt = false
 [functions.tv-feed]
 # Wywoływana przez telewizor bez logowania; sama sprawdza token z tv_tokens
 verify_jwt = false
+
+[functions.notify-feedback]
+# Wywoływana przez trigger w bazie (pg_net) bez tokenu; sama sprawdza uwagę w bazie
+verify_jwt = false
