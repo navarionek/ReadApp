@@ -10,7 +10,7 @@ import { DAY_MS } from '../ui.js';
 // Osobne zapytania, a nie state.statsRows: apka 1 stycznia przestaje widzieć stary rok, a Wrapped
 // ogląda się właśnie wtedy. Komplet danych pobieramy raz i liczymy z niego podsumowanie każdej osoby.
 
-const READ_FIELDS = 'id, user_id, title, pages, multiplier, multiplier_labels, unfinished, rating, created_at, started_at, author, published_year, cover_url, profiles(display_name, in_money_prize, avatar_url, color)';
+const READ_FIELDS = 'id, user_id, title, pages, multiplier, multiplier_labels, unfinished, debug, rating, created_at, started_at, author, published_year, cover_url, profiles(display_name, in_money_prize, avatar_url, color)';
 
 export async function fetchYear(year) {
   const from = new Date(year, 0, 1).toISOString();

@@ -95,7 +95,7 @@ export function badgeStats(reader, rank, ranked = []) {
     // Bez książek z przełomu roku: ich wpis może mieć tylko tegoroczną część stron
     thin: books.filter(b => !b.unfinished && b.pages <= 150 && !(b.started_at && new Date(b.started_at).getFullYear() < new Date(b.created_at).getFullYear())).length,
     bestBook: books.reduce((max, b) => Math.max(max, bookPoints(b)), 0),
-    reading: state.readingNow.filter(item => item.user_id === reader.key).length,
+    reading: state.readingNow.filter(item => item.user_id === reader.key && !item.debug).length,
     fast: timed.filter(b => readingDays(b) < 7).length,
     slow: timed.filter(b => readingDays(b) > 60).length,
     english: books.filter(b => hasLabel(b, 'angielski')).length,
@@ -109,8 +109,23 @@ export function badgeStats(reader, rank, ranked = []) {
   };
 }
 
+// Książki debugowe (wpisy testowe admina) nie liczą się do niczyich odznak, więc miejsca w rankingu liczymy bez nich
+function withoutDebug(ranked) {
+  if (!ranked.some(r => r.books.some(b => b.debug))) return ranked;
+  return ranked.map(r => {
+    const books = r.books.filter(b => !b.debug);
+    return { ...r, books, points: books.reduce((sum, b) => sum + bookPoints(b), 0) };
+  }).filter(r => r.books.length).sort((a, b) => b.points - a.points);
+}
+
 export function earnedBadges(reader, rank, ranked = []) {
-  const stats = badgeStats(reader, rank, ranked);
+  const real = withoutDebug(ranked);
+  if (real !== ranked) {
+    const index = real.findIndex(r => r.key === reader.key);
+    reader = real[index] || { ...reader, books: [], points: 0 };
+    rank = index + 1;
+  }
+  const stats = badgeStats(reader, rank, real);
   return BADGES.filter(b => b.test(stats));
 }
 
