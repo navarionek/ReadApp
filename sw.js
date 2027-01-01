@@ -41,6 +41,7 @@ const ASSETS = [
   './js/wrapped/palette.js',
   './js/cover.js',
   './js/welcome.js',
+  './js/install.js',
   './js/settings.js',
   './settings.css',
   './welcome.css',

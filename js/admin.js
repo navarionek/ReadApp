@@ -1,4 +1,5 @@
 import { confettiRain } from './confetti.js';
+import { openInstall, remindInstall, setInstallReminder } from './install.js';
 import { maybeShowDiscouragement } from './discourage.js';
 import { actionButton, loadReads } from './data.js';
 import { formatMultiplier, loadMultipliers } from './form.js';
@@ -66,11 +67,12 @@ async function welcome(profile) {
       const { error } = await supabaseClient.from('profiles')
         .update({ display_name: name, color, welcomed: true }).eq('id', state.currentUser.id);
       if (error) throw error;
+      setInstallReminder(new Date());  // gdyby ktoś zamknął apkę przed instrukcją, zobaczy ją następnym razem
       setHeaderName(name);
       showMyColor(color);
       loadReads();
     },
-    done: confettiRain,
+    done: color => openInstall({ color, done: confettiRain }),
   });
 }
 
@@ -93,6 +95,7 @@ export async function loadProfile() {
   showMyColor(data.color);
   state.isAdmin = data.is_admin;
   if (!data.welcomed) welcome(data);
+  else remindInstall(data.color);
   document.getElementById('settings-admin').hidden = !state.isAdmin;
   syncWrappedEntry();
   // Wejście prosto na #admin albo #wrapped: ekran pokazujemy (albo odświeżamy) dopiero, gdy wiadomo, czy to admin
