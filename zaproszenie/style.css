@@ -7,6 +7,10 @@
 @font-face { font-family: 'Instrument Sans'; src: url('../fonts/instrument-sans-latin.woff2') format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0000-00FF, U+02BB-02DC, U+2000-206F, U+2122, U+2212; }
 @font-face { font-family: 'Sacramento'; src: url('../fonts/sacramento-latin-ext.woff2') format('woff2'); font-display: block; unicode-range: U+0100-02BA, U+1E00-1E9F; }
 @font-face { font-family: 'Sacramento'; src: url('../fonts/sacramento-latin.woff2') format('woff2'); font-display: block; unicode-range: U+0000-00FF; }
+@font-face { font-family: 'Pirata One'; src: url('../fonts/pirata-one-latin-ext.woff2') format('woff2'); font-display: block; unicode-range: U+0100-02BA, U+1E00-1E9F; }
+@font-face { font-family: 'Pirata One'; src: url('../fonts/pirata-one-latin.woff2') format('woff2'); font-display: block; unicode-range: U+0000-00FF; }
+@font-face { font-family: 'Almendra'; src: url('../fonts/almendra-latin-ext.woff2') format('woff2'); font-display: block; unicode-range: U+0100-02BA, U+1E00-1E9F; }
+@font-face { font-family: 'Almendra'; src: url('../fonts/almendra-latin.woff2') format('woff2'); font-display: block; unicode-range: U+0000-00FF; }
 
 :root {
   --ink: #15110e;
@@ -460,6 +464,24 @@ section:not(.seen) .oa-sheet { transform: translateY(70svh) rotate(14deg); }
 .oa-ring { fill: none; stroke: var(--me-fg); stroke-width: 3; }
 .oa-motto { fill: var(--me-fg); font: 800 17px 'Anybody', sans-serif; }
 .oa-initial { fill: var(--me-fg); font: 900 74px 'Anybody', sans-serif; }
+
+/* Przysięga krwią (rite.js): cały ekran to płótno, a na nim tylko podpowiedź i przyciski */
+main .oath.rite { position: relative; z-index: 4; display: block; height: 100svh; padding: 0; overflow: hidden; background: #0c0705; }
+.rite > .rays { display: none; }
+.rite:not(:has(.ri-canvas))::after { content: 'Zapalam świecę…'; position: absolute; inset: 0; display: grid; place-items: center; font: 400 1.4rem 'Almendra', serif; color: #f4dfba; }
+.rite > h2, .ri-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+main .rite > .ri-canvas, .ri-canvas.over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+body > .ri-canvas.over { position: fixed; z-index: 30; }
+main .rite > .ri-zone { position: absolute; inset: 0; width: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+main .rite > .ri-ui { position: absolute; display: grid; align-content: end; justify-items: center; gap: 0.35rem; padding: 0 0 max(clamp(0.25rem, 2.5svh, 1.5rem), env(safe-area-inset-bottom)) var(--pad); pointer-events: none; text-align: center; transition: opacity 0.3s; }
+main .rite > .ri-ui.gone { opacity: 0; }
+.ri-ui button { pointer-events: auto; }
+.ri-hint { font: 400 clamp(1.15rem, 5vw, 1.4rem)/1.2 'Almendra', serif; color: #f4dfba; text-wrap: balance; text-shadow: 0 1px 2px #000, 0 0 0.8rem #000; }
+.ri-hint:empty { display: none; }
+.ri-hint.error { padding: 0.4rem 0.8rem; border-radius: 0.3rem; background: #f4dfba; color: #7d0a08; text-shadow: none; }
+.ri-links { display: flex; flex-wrap: wrap; justify-content: center; }
+.ri-link { min-height: 2.75rem; padding: 0 0.6rem; border: 0; background: none; color: #d9c096; font: 400 1.05rem 'Almendra', serif; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; text-shadow: 0 1px 2px #000, 0 0 0.6rem #000; cursor: pointer; }
+.login.ri-swear { justify-content: center; min-height: 3.25rem; padding: 0 1.5rem; border-radius: 0.3rem; background: linear-gradient(#8e0f0c, #5c0605); color: #ffe9c9; font: 400 1.7rem/1 'Pirata One', serif; letter-spacing: 0.02em; box-shadow: inset 0 1px 0 rgb(255 180 140 / 0.45), inset 0 -2px 4px rgb(0 0 0 / 0.5), 0 3px 10px rgb(0 0 0 / 0.7); }
 
 /* ----- Zły link ----- */
 .problem { display: grid; align-content: center; justify-items: start; gap: 1rem; max-width: 34rem; min-height: 100svh; margin: 0 auto; padding: 2rem var(--pad); color: var(--paper); }

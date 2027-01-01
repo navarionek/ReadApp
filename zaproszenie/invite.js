@@ -1,6 +1,6 @@
 import { fit, fitAll, h, nameColor } from '../js/cover.js';
 import { calm, Fx } from './fx.js';
-import { renderOath } from './oath.js';
+import { RULES, renderOath } from './oath.js';
 import { paletteOf } from '../js/wrapped/palette.js';
 
 /* ----------------- Zaproszenie do Czytanka (/zaproszenie/#token) ----------------- */
@@ -99,19 +99,57 @@ function goTo(section) {
   section.querySelector('.login')?.focus({ preventScroll: true });
 }
 
-function setUpOath(invite) {
-  renderOath($('oath'), {
+const LATE = 15000;  // dłużej na pióro i krew nie czekamy
+
+async function setUpOath(invite) {
+  const section = $('oath');
+  const save = async () => {
+    if (preview) return;
+    const supabase = await client();
+    const { data, error } = await supabase.rpc('sign_invite_oath', { p_token: window.location.hash.slice(1).trim().toLowerCase() });
+    if (error) throw error;
+    if (data) return;
+    window.location.reload();  // link wycofany w międzyczasie: strona sama to powie
+    await new Promise(() => {});
+  };
+
+  // Bez WebGL2, przy ograniczonym ruchu albo gdy coś się nie wczyta, zostaje zwykła kartka: bez niej nie ma logowania
+  let late = false;
+  const nodes = [...section.childNodes];
+  try {
+    if (calm) throw new Error('reduced motion');
+    section.classList.add('rite');
+    const { canPerform, perform } = await import('./rite.js');
+    if (!canPerform()) throw new Error('no webgl2');
+    const hex = nameColor(invite.name).replace('#', '');
+    await Promise.race([
+      perform(section, {
+        name: invite.name,
+        rules: RULES,
+        color: [0, 2, 4].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2),
+        save,
+        late: () => late,
+        reveal: () => {
+          invite.sworn = true;
+          renderAllCta(invite);
+          section.hidden = true;
+          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+          $('finale').querySelector('.login')?.focus({ preventScroll: true });
+        },
+      }),
+      new Promise((_, reject) => { setTimeout(() => reject(new Error('timeout')), LATE); }),
+    ]);
+    return;
+  } catch (error) {
+    late = true;
+    console.info('Przysięga na kartce:', error.message);
+  }
+  section.classList.remove('rite');
+  section.replaceChildren(...nodes);
+  renderOath(section, {
     name: invite.name,
     letters,
-    save: async () => {
-      if (preview) return;
-      const supabase = await client();
-      const { data, error } = await supabase.rpc('sign_invite_oath', { p_token: window.location.hash.slice(1).trim().toLowerCase() });
-      if (error) throw error;
-      if (data) return;
-      window.location.reload();  // link wycofany w międzyczasie: strona sama to powie
-      await new Promise(() => {});
-    },
+    save,
     sealed: seal => {
       invite.sworn = true;
       celebrateOath?.(seal);
@@ -120,6 +158,7 @@ function setUpOath(invite) {
       setTimeout(() => goTo($('finale')), 2100);
     },
   });
+  if (document.body.classList.contains('open')) fitWithHidden($('invite'));
 }
 
 function renderPrize(invite) {
@@ -577,7 +616,7 @@ async function recover(err) {
     problem('Nie udało się otworzyć', 'Coś poszło nie tak. Spróbuj jeszcze raz.', true);
     return;
   }
-  const files = ['style.css', 'invite.js', 'oath.js', 'fx.js', '../js/cover.js', '../js/wrapped/palette.js'];
+  const files = ['style.css', 'invite.js', 'oath.js', 'rite.js', 'rite-gl.js', 'fx.js', '../js/cover.js', '../js/wrapped/palette.js'];
   await Promise.all(files.map(f => fetch(new URL(f, import.meta.url), { cache: 'reload' }))).catch(() => {});
   // Nowy parametr w adresie omija też zapamiętany HTML
   const url = new URL(window.location.href);
