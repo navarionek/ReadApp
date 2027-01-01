@@ -78,7 +78,15 @@ const GOOGLE_G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA433
 
 /* ----- Nagroda: akceptacja stawki ----- */
 const needsConsent = invite => invite.stake > 0 && !invite.accepted;
-const renderAllCta = invite => document.querySelectorAll('.cta').forEach(box => renderCta(box, invite));
+function renderAllCta(invite) {
+  $('finale').hidden = needsConsent(invite) && (preview || !loggedIn());
+  document.querySelectorAll('.cta').forEach(box => renderCta(box, invite));
+}
+function scrollHint() {
+  const arrow = h('span', 'down-arrow', '↓');
+  arrow.setAttribute('aria-hidden', 'true');
+  return h('p', 'down', 'Przewiń w dół ', arrow);
+}
 
 function renderPrize(invite) {
   const { stake, players, year } = invite;
@@ -103,9 +111,16 @@ function renderConsent(invite, celebrate) {
   if (invite.accepted) {
     const stamp = h('p', 'stamp', 'Zaakceptowane');
     stamp.setAttribute('role', 'status');
-    const cta = h('div', 'cta');
-    box.replaceChildren(stamp, cta);
-    if (celebrate) renderAllCta(invite); // wszystkie przyciski zmieniają się na logowanie
+    box.replaceChildren(stamp, scrollHint());
+    if (celebrate) {
+      renderAllCta(invite);
+      fitAll($('finale'));  // ukrytych liter nie dało się wcześniej zmierzyć
+      // Chwila na pieczątkę, potem przejście do logowania
+      setTimeout(() => {
+        $('finale').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+        $('finale').querySelector('.login')?.focus({ preventScroll: true });
+      }, 1300);
+    }
     return;
   }
   const error = h('p', 'cta-error');
@@ -128,14 +143,13 @@ function renderConsent(invite, celebrate) {
       invite.accepted = true;
       renderConsent(invite, true);
       celebrateConsent?.();
-      box.querySelector('.login')?.focus({ preventScroll: true });
     } catch {
       error.textContent = 'Nie udało się zapisać. Sprawdź internet i spróbuj ponownie.';
       error.hidden = false;
       button.disabled = false;
     }
   });
-  box.replaceChildren(button, h('p', 'hint', 'Bez akceptacji nie można dołączyć.'), error);
+  box.replaceChildren(button, h('p', 'hint', 'Bez akceptacji nie przejdziesz do logowania.'), error);
 }
 let celebrateConsent = null;  // wybuch konfetti; podpina go start()
 
@@ -146,19 +160,9 @@ function renderCta(box, invite) {
     box.replaceChildren(enter);
     return;
   }
-  // Najpierw zgoda na stawkę. Na początku tylko zachęta do przewijania (skok do nagrody przelatywał przez
-  // wszystkie ekrany), a pod nagrodą przycisk, który cofa do niej o jeden ekran.
+  // Bez zgody na stawkę jest tylko zachęta do przewijania; ekran z logowaniem odsłania dopiero akceptacja
   if (needsConsent(invite)) {
-    if (box.closest('.hero')) {
-      const arrow = h('span', 'down-arrow', '↓');
-      arrow.setAttribute('aria-hidden', 'true');
-      box.replaceChildren(h('p', 'down', 'Przewiń w dół ', arrow));
-      return;
-    }
-    const join = h('button', 'login', 'Najpierw zaakceptuj nagrodę');
-    join.type = 'button';
-    join.addEventListener('click', () => $('prize').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }));
-    box.replaceChildren(join);
+    box.replaceChildren(scrollHint());
     return;
   }
   const message = h('p', 'cta-error');

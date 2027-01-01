@@ -407,9 +407,7 @@ body.open .preview-note { display: none; }
 .seen .note-pln { animation: deal 0.7s calc(0.5s + var(--n) * 160ms) cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
 @keyframes deal { from { transform: translate(60vw, -70vh) rotate(260deg); } }
 
-.finale .cta .login:not(:has(.g-mark)) { padding-left: 1.75rem; }
 .accept .login { padding-left: 1.75rem; }
-.accept .login:has(.g-mark) { padding-left: 0.75rem; }
 .stamp { width: max-content; max-width: 100%; margin-bottom: 1.5rem; padding: 0.5rem 1rem; border: 0.3rem solid currentColor; font: 900 clamp(1.3rem, 5vw, 2.25rem)/1 'Anybody', sans-serif; text-transform: uppercase; transform: rotate(-4deg); animation: stamp 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes stamp { from { transform: rotate(-16deg) scale(3.5); opacity: 0; } }
 
