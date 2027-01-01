@@ -2,7 +2,6 @@ import { bookPoints } from '../supabase/functions/_shared/logic.js';
 import { handleDropReading, loadReads } from './data.js';
 import { formatMultiplier, handleDelete, todayInputValue } from './form.js';
 import { coverEl, renderCoverPicker, settleBookInfo, titleHue } from './shelf.js';
-import { currentScreen } from './shell.js';
 import { state } from './state.js';
 import { formatDay } from './stats.js';
 import { supabaseClient } from './supabase.js';
@@ -62,7 +61,7 @@ function initialLabels(row) {
 export function closeBookEditor() {
   if (!editor) return Promise.resolve();
   if (!history.state?.bookEditor) {
-    leaveEditor();
+    editor.close();
     return Promise.resolve();
   }
   return new Promise(resolve => {
@@ -71,21 +70,11 @@ export function closeBookEditor() {
   });
 }
 
-// Wyjście bez zapisu (X, Escape, „Wstecz”) wraca tam, skąd otwarto edycję, np. do okna książki. Chwilę później,
-// bo okno książki też słucha popstate i zamknęłoby się tym samym cofnięciem.
-function leaveEditor() {
-  if (!editor) return;
-  const { close, onCancel, screen } = editor;
-  const cancelled = !editor.finished;
-  close();
-  if (cancelled && onCancel) setTimeout(() => { if (!editor && currentScreen() === screen) onCancel(); }, 0);
-}
-
-window.addEventListener('popstate', leaveEditor);
+window.addEventListener('popstate', () => editor?.close());
 
 // kind: 'reads' | 'reading_now' | 'reading_queue' | 'past_reads'; onSaved / onRemoved: odświeżenie miejsca,
-// z którego otwarto; onCancel: wyjście bez zapisu. create: nowy wpis (tylko past_reads), onNext: „Zapisz i dodaj następną”.
-export function openBookEditor(kind, row, { onSaved, onRemoved, onCancel, create = false, onNext } = {}) {
+// z którego otwarto. create: nowy wpis (tylko past_reads), onNext: „Zapisz i dodaj następną”.
+export function openBookEditor(kind, row, { onSaved, onRemoved, create = false, onNext } = {}) {
   editor?.close();
   const cfg = KINDS[kind];
   const isRead = kind === 'reads';
@@ -294,7 +283,6 @@ export function openBookEditor(kind, row, { onSaved, onRemoved, onCancel, create
       }
     }
     if (!removed) return;
-    if (editor) editor.finished = true;
     await closeBookEditor();
     onRemoved?.();
   });
@@ -393,7 +381,6 @@ export function openBookEditor(kind, row, { onSaved, onRemoved, onCancel, create
       return;
     }
     Object.assign(row, values);
-    if (editor) editor.finished = true;
     await closeBookEditor();
     showToast(create ? `Dodano „${titleText}”.` : 'Zapisano.');
     if (!isPast) await loadReads();
@@ -472,9 +459,6 @@ export function openBookEditor(kind, row, { onSaved, onRemoved, onCancel, create
   history.pushState({ bookEditor: true }, '');
   editor = {
     root,
-    onCancel,
-    screen: currentScreen(),
-    finished: false,  // zapisane albo usunięte: dalej prowadzi onSaved / onRemoved
     close() {
       document.removeEventListener('keydown', onKey);
       document.body.classList.remove('be-lock');

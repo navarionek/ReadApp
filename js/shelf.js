@@ -128,7 +128,6 @@ export function openReadingModal(item, source = null) {
       startFinishing(item);
     });
     actions.push(done, editButton('reading_now', item, {
-      onCancel: () => openReadingModal(state.readingNow.find(i => i.id === item.id) || item),
       onSaved: () => {
         if (currentScreen() === 'polka') renderShelf();
         const fresh = state.readingNow.find(i => i.id === item.id);
@@ -207,7 +206,6 @@ export function openQueueModal(item, source = null) {
       await loadShelf();
     });
     actions.push(start, editButton('reading_queue', item, {
-      onCancel: () => openQueueModal(item),
       onSaved: () => {
         renderShelf();
         openQueueModal(item);
@@ -735,7 +733,6 @@ export function openPastModal(row, source = null) {
     link: row.info_url,
     actions: own
       ? [editButton('past_reads', row, {
-          onCancel: () => openPastModal(row),
           onSaved: () => {
             renderShelf();
             openPastModal(row);
@@ -764,13 +761,19 @@ export async function fillMissingBookInfo(userId) {
 // i przyciski. Otwarte z okładki na półce: okładka przelatuje z półki na środek (shared
 // element), a przy zamykaniu wraca na swoje miejsce. Na półce w tym czasie jej nie widać.
 
-// „Edytuj książkę” w oknie: zamyka okno i otwiera jeden wspólny ekran edycji (js/bookeditor.js).
-// Wyjście z edycji bez zapisu otwiera okno z powrotem (onCancel)
+// „Edytuj książkę” w oknie: otwiera jeden wspólny ekran edycji (js/bookeditor.js) nad oknem. Okno czeka pod
+// spodem ze swoim wpisem w historii. Nie zamykamy go i nie otwieramy potem na nowo: wpisu dodanego bez dotknięcia
+// ekranu Chrome na Androidzie nie uznaje i drugie „Wstecz” zamykałoby całą aplikację.
 function editButton(kind, row, callbacks) {
   const btn = el('button', { type: 'button', class: 'btn btn-outline btn-block' }, [icon('pencil'), el('span', { text: 'Edytuj książkę' })]);
-  btn.addEventListener('click', async () => {
-    await closeBookModal({ animate: false });
-    openBookEditor(kind, row, callbacks);
+  btn.addEventListener('click', () => {
+    openBookEditor(kind, row, {
+      ...callbacks,
+      onRemoved: async () => {
+        await closeBookModal({ animate: false });
+        callbacks.onRemoved();
+      },
+    });
   });
   return btn;
 }
@@ -959,6 +962,7 @@ function showBookModal() {
 // „Wstecz” w telefonie: okno zamyka się z animacją (gdy zamykamy sami, okno jest już w trakcie)
 window.addEventListener('popstate', () => {
   const modal = document.getElementById('book-modal');
+  if (history.state?.bookModal) return;  // wróciliśmy do okna z edycji, która była nad nim
   if (!modal.hidden && !modal.classList.contains('closing')) {
     openReadingId = null;
     animateClose(true);
@@ -999,7 +1003,6 @@ export function openBookModal(row, source = null) {
     link: row.info_url,
     actions: own
       ? [editButton('reads', row, {
-          onCancel: () => openBookModal(row),
           onSaved: () => {
             renderShelf();
             openBookModal(row);

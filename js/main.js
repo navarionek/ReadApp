@@ -78,7 +78,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (e.target.id === 'book-modal') closeBookModal();  // kliknięcie w tło
   });
   document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || document.querySelector('.book-editor')) return;  // edycja nad oknem zamyka się pierwsza
     closeBookModal();
   });
   document.getElementById('started-date').value = todayInputValue();
