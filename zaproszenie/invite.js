@@ -9,10 +9,10 @@ import { paletteOf } from '../js/wrapped/palette.js';
 const SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js';
 
 // ?podglad: admin widzi stronę tak jak nowa osoba (także zalogowany), a przycisk prowadzi do podglądu powitania.
-// Bez tokenu w adresie pokazuje przykładowe dane.
+// Bez tokenu w adresie pokazuje przykładowe dane (liczby prawdziwe, z 2026 roku).
 const preview = new URLSearchParams(window.location.search).has('podglad');
 const SAMPLE = {
-  name: 'Ania', year: new Date().getFullYear(), from: 'Kuba', email: 'a•••a@gmail.com', books: 40, pages: 12000, people: 4,
+  name: 'Ania', year: new Date().getFullYear(), from: 'fifi', email: 'a•••a@gmail.com', books: 36, pages: 12896, people: 3,
   stake: 200, players: 3, accepted: false,
   multipliers: [{ label: 'Angielski', value: 1.2 }, { label: 'Naukowa', value: 1.2 }, { label: 'Obrazkowa', value: 0.5 }],
 };
