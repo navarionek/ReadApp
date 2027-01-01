@@ -37,7 +37,6 @@ const DEFINITIONS = [
   { id: 'nonstop', icon: 'calendar-range', test: s => s.months === 12 },
   { id: 'giant', icon: 'mountain', test: s => s.giant },
   { id: 'goal', icon: 'handshake', test: s => !!s.goalDone },
-  { id: 'goalhalf', icon: 'hourglass', test: s => !!s.goalHalf && s.goalHalf.getMonth() < 6 },
   { id: 'goalplus', icon: 'trending-up', test: s => !!s.goalPlus },
 ];
 
@@ -106,7 +105,6 @@ export function badgeStats(reader, rank, ranked = []) {
     months: months.size,
     giant,
     goalDone: goalReached(reader, 1),
-    goalHalf: goalReached(reader, 0.5),
     goalPlus: goalReached(reader, 1.5),
   };
 }
