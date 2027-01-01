@@ -2657,13 +2657,14 @@ select.plain-input {
   box-shadow: 0 0 0 3px rgb(255 255 255 / 0.92), 0 0 0 8px rgb(255 255 255 / 0.12), 0 14px 30px -8px rgb(0 0 0 / 0.6);
 }
 
-/* Przełącznik liczb: ten rok albo łącznie */
+/* Przełącznik liczb (ten rok albo łącznie) w prawym górnym rogu karty */
 .shelf-range {
-  position: relative;
-  z-index: 1;
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 2;
   display: inline-flex;
   gap: 2px;
-  margin-top: 1.1rem;
   padding: 3px;
   border: 1px solid rgb(255 255 255 / 0.12);
   border-radius: 999px;
@@ -2672,14 +2673,13 @@ select.plain-input {
 
 .shelf-range button {
   position: relative;
-  min-width: 4.5rem;
-  padding: 0.4rem 0.9rem;
+  padding: 0.3rem 0.65rem;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: rgb(255 255 255 / 0.72);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease;
@@ -2689,7 +2689,14 @@ select.plain-input {
 .shelf-range button::after {
   content: '';
   position: absolute;
-  inset: -8px 0;
+  inset: -10px 0;
+}
+
+/* Na wąskim ekranie przełącznik zachodziłby na napis „Twoja półka”: zdjęcie i imię schodzą niżej */
+@media (max-width: 384px) {
+  .shelf-hero-body {
+    margin-top: 1.6rem;
+  }
 }
 
 .shelf-range button[aria-pressed="true"] {
@@ -2703,7 +2710,7 @@ select.plain-input {
 }
 
 :root:not(.eink) .shelf-hero .shelf-stats {
-  margin-top: 0.7rem;
+  margin-top: 1.35rem;
 }
 
 /* Kafelki z liczbami: przyciemnione szkło bez rozmycia tła (rozmycie liczy się w każdej klatce) */
@@ -7706,7 +7713,13 @@ body.be-lock {
 
 :root.eink .shelf-range button {
   color: #000;
-  font-size: 1rem;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 480px) {
+  :root.eink .shelf-hero-body {
+    margin-top: 2.75rem;
+  }
 }
 
 :root.eink .shelf-range button[aria-pressed="true"] {
