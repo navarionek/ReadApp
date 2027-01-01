@@ -92,17 +92,18 @@ function renderPrize(invite) {
   const { stake, players, year } = invite;
   if (!stake) return;
   $('prize').hidden = false;
-  // Z nową osobą gra players + 1 osób, więc zwycięzcy płaci dokładnie players
-  const pool = stake * Math.max(1, players);
+  // Pula to stawki wszystkich, razem z nową osobą (tak samo liczy js/admin.js)
+  const all = players + 1;
+  const pool = stake * all;
   $('prize-title').replaceChildren(fit('gramy o', { max: 0.2, maxVh: 0.12 }), ' ', fit(`${num(pool)} zł`, { max: 0.4, maxVh: 0.22 }));
   letters($('prize-title'));
-  const notes = Array.from({ length: Math.max(1, players) }, (_, i) => {
+  const notes = Array.from({ length: all }, (_, i) => {
     const note = h('span', 'note-pln', h('b', '', num(stake)), ' zł');
     note.style.setProperty('--n', i);
     return note;
   });
   $('prize-sum').replaceChildren(...notes);
-  $('prize-text').textContent = `Kto zbierze najwięcej punktów w ${year}, wygrywa. Każda z pozostałych osób płaci zwycięzcy ${num(stake)} zł. Z Tobą w grze: ${players + 1} ${pl(players + 1, 'osoba', 'osoby', 'osób')}.`;
+  $('prize-text').textContent = `Kto zbierze najwięcej punktów w ${year}, wygrywa. W puli jest po ${num(stake)} zł od każdej osoby, z Tobą w grze: ${all} ${pl(all, 'osoba', 'osoby', 'osób')}. Kto nie wygra, płaci zwycięzcy swoje ${num(stake)} zł.`;
   renderConsent(invite);
 }
 

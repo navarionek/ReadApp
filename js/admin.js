@@ -405,7 +405,7 @@ export async function handleAllowedEmailDelete(email) {
 }
 
 /* ----------------- Prize (nagroda roku) ----------------- */
-// Każda osoba, która nie wygra, płaci zwycięzcy stawkę, więc pula = stawka × (grający − 1)
+// Pula = stawka × wszyscy grający, razem ze stawką zwycięzcy (decyzja właściciela). Kto nie wygra, płaci mu swoją.
 export async function fetchStake(year) {
   const { data, error } = await supabaseClient
     .from('prizes')
@@ -426,7 +426,7 @@ export async function fetchMoneyPrizeParticipants() {
   return data;
 }
 
-const poolOf = (stake, players) => stake * Math.max(0, players - 1);
+const poolOf = (stake, players) => stake * players;
 const peoplePl = n => (n === 1 ? '1 osoba' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? `${n} osoby` : `${n} osób`);
 const zl = n => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')}\u00a0zł`;
 
@@ -441,7 +441,7 @@ export async function loadPrize() {
     players.setAttribute('aria-label', players.title);
     // Baner tylko dla uczestników nagrody pieniężnej (w podglądzie: dla podglądanej osoby)
     const takesPart = participants.some(p => p.id === viewerId());
-    document.getElementById('prize-banner').hidden = !pool || !takesPart;
+    document.getElementById('prize-banner').hidden = !pool || participants.length < 2 || !takesPart;
   } catch (err) {
     // Baner zostaje taki, jaki był; nagroda nie jest krytyczna
     console.error('Error loading prize:', err);
@@ -453,7 +453,7 @@ export function updatePrizeSum() {
   const stake = parseInt(document.getElementById('prize-stake').value, 10) || 0;
   const players = document.querySelectorAll('#money-prize-list input:checked').length;
   document.getElementById('prize-sum').textContent = stake > 0
-    ? `W grze: ${peoplePl(players)}. Zwycięzca dostanie ${zl(poolOf(stake, players))}.`
+    ? `W grze: ${peoplePl(players)}. W puli ${zl(poolOf(stake, players))}.`
     : '';
 }
 
