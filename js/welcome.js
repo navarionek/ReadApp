@@ -7,7 +7,42 @@ import { paletteOf } from './wrapped/palette.js';
 /* ----------------- Powitanie po pierwszym logowaniu ----------------- */
 // Nowa osoba wymyśla sobie nick i kolor: cały ekran przyjmuje ten kolor, a nick rośnie wielkimi literami.
 // save({ name, color }) zapisuje i rzuca błąd, gdy się nie uda; bez save to sam podgląd.
+// Po zapisie ten sam ekran pokazuje jeszcze funkcje Czytanka, a done() rusza po jego zamknięciu.
 const CHOICES = [...PERSON_COLORS, '#0e8fa3', '#8a5a34', '#4a5568'];
+
+// Nazwy jak w apce (krok „Dodaj”, Półka); demo = klasa animacji (welcome.css) i jej części
+const THUMB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
+const MEH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 15h8M9 9h.01M15 9h.01"/></svg>';
+const FEATURES = [
+  ['Skończona książka', 'Dodajesz przeczytaną i zgarniasz punkty.', 'points', ['+320']],
+  ['Teraz czytam', 'Inni widzą, jaką książkę masz zaczętą.', 'pages', ['', '', '']],
+  ['Do przeczytania', 'Lista książek na później.', 'queue', ['', '', '', '']],
+  ['Z przeszłości', 'Dawne lektury też trafią na półkę, tylko bez punktów.', 'past', ['2024', '2015', '2008', '1999', '2024']],
+  ['Półka', 'Wszystkie Twoje okładki, rok po roku.', 'shelf', ['', '', '', '', '', '']],
+  ['Oceny i komentarze', 'Fajna, takie se albo słaba. Pod książką można pogadać.', 'rate', [THUMB, MEH, THUMB]],
+  ['Odznaki', 'Za cegły, regularność, pierwsze miejsce i inne wyczyny.', 'badge', ['★']],
+  ['Wrapped', 'Twój rok w książkach, strona po stronie.', 'wrapped', ['', '', '', '', '', '', '']],
+];
+
+function featureTiles(color) {
+  const { themes, colors } = paletteOf(color);
+  const gold = { bg: '#ffc93c', fg: colors.ink, a: colors.mid, b: colors.deep, c: colors.paper };
+  const looks = [gold, themes.main, themes.light, themes.deep, themes.deep, themes.light, themes.main, gold];
+  return h('ul', 'wl-feats', ...FEATURES.map(([name, text, kind, parts], i) => {
+    const demo = h('div', `wl-demo wl-${kind}`, ...parts.map((part, n) => {
+      const piece = h('span');
+      if (part.startsWith('<svg')) piece.innerHTML = part;  // stały rysunek z kodu
+      else piece.textContent = part;
+      piece.style.setProperty('--n', n);
+      return piece;
+    }));
+    demo.setAttribute('aria-hidden', 'true');
+    const tile = h('li', 'wl-feat', demo, h('h3', '', name), h('p', '', text));
+    Object.entries(looks[i]).forEach(([k, v]) => tile.style.setProperty(`--${k}`, v));
+    tile.style.setProperty('--n', i);
+    return tile;
+  }));
+}
 
 function loadStyles() {
   return new Promise(resolve => {
@@ -29,7 +64,7 @@ async function takenColors(name) {
 }
 
 // stake > 0: najpierw trzeba zaakceptować, że przegrani płacą zwycięzcy tyle złotych
-export async function openWelcome({ name, color, stake = 0, save }) {
+export async function openWelcome({ name, color, stake = 0, save, done }) {
   if (document.getElementById('welcome')) return;
   const [taken] = await Promise.all([takenColors(name).catch(() => []), loadStyles()]);
   if (document.getElementById('welcome')) return;
@@ -104,7 +139,27 @@ export async function openWelcome({ name, color, stake = 0, save }) {
     if (picked) { current = picked; draw(); }
     own.focus();
   });
-  const onResize = () => fitAll(big);
+  const onResize = () => fitAll(overlay);
+  const close = () => {
+    window.removeEventListener('resize', onResize);
+    document.body.classList.remove('wl-lock');
+    overlay.classList.add('leaving');
+    setTimeout(() => overlay.remove(), 450);
+    done?.();
+  };
+  const showFeatures = () => {
+    const heading = h('h2', '', fit('co tu zrobisz?', { max: 0.24, maxVh: 0.2 }));
+    heading.id = 'wl-title';
+    heading.tabIndex = -1;
+    const go = h('button', 'wl-submit', 'Wchodzę');
+    go.type = 'button';
+    go.addEventListener('click', close, { once: true });
+    overlay.classList.add('wl-tour');
+    overlay.replaceChildren(heading, featureTiles(current), h('div', 'wl-go', go));
+    overlay.scrollTop = 0;
+    fitAll(overlay);
+    heading.focus({ preventScroll: true });
+  };
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const nick = input.value.trim();
@@ -124,10 +179,7 @@ export async function openWelcome({ name, color, stake = 0, save }) {
       submit.disabled = false;
       return;
     }
-    window.removeEventListener('resize', onResize);
-    document.body.classList.remove('wl-lock');
-    overlay.classList.add('leaving');
-    setTimeout(() => overlay.remove(), 450);
+    showFeatures();
   });
 
   document.body.classList.add('wl-lock');

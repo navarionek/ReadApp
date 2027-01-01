@@ -65,8 +65,8 @@ async function welcome(profile) {
       setHeaderName(name);
       showMyColor(color);
       loadReads();
-      confettiRain();
     },
+    done: confettiRain,
   });
 }
 
