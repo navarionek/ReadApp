@@ -215,7 +215,7 @@ export function initSettings() {
   });
   $('pop-auto').addEventListener('click', () => { if (state.myPop) saveMyPop(null); });
   $('pop-btn').addEventListener('click', async () => {
-    const color = await openColorPicker(state.myPop || popOf(myColor()), 'Kolor kontrastowy', 'Przyciski i dodatki');
+    const color = await openColorPicker(state.myPop || popOf(myColor()), { title: 'Kolor kontrastowy', sample: 'Przyciski i dodatki', copy: myColor() });
     if (color) saveMyPop(color);
   });
   let width = window.innerWidth;

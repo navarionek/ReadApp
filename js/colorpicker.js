@@ -27,7 +27,8 @@ function hexToHsv(hex) {
   return { h: (h * 60 + 360) % 360, s: max ? d / max : 0, v: max };
 }
 
-export function openColorPicker(initial, title = 'Mój kolor', sample = 'Twój pasek w rankingu') {
+// copy: kolor, od którego można zacząć jednym stuknięciem (przycisk „Skopiuj główny”)
+export function openColorPicker(initial, { title = 'Mój kolor', sample = 'Twój pasek w rankingu', copy = null } = {}) {
   return new Promise(resolve => {
     let { h, s, v } = hexToHsv(initial);
 
@@ -39,6 +40,12 @@ export function openColorPicker(initial, title = 'Mój kolor', sample = 'Twój p
     const bar = el('span', { class: 'cp-sample-bar' });
     const ok = el('button', { type: 'button', class: 'btn btn-primary' }, [icon('check'), el('span', { text: 'Zapisz' })]);
     const cancel = el('button', { type: 'button', class: 'btn btn-outline', text: 'Anuluj' });
+
+    const copyBtn = copy && el('button', { type: 'button', class: 'cp-copy' }, [el('span', { class: 'cp-copy-dot', style: `background:${copy}` }), el('span', { text: 'Skopiuj główny' })]);
+    copyBtn?.addEventListener('click', () => {
+      ({ h, s, v } = hexToHsv(copy));
+      draw();
+    });
 
     const draw = () => {
       const hex = hsvToHex(h, s, v);
@@ -86,6 +93,7 @@ export function openColorPicker(initial, title = 'Mój kolor', sample = 'Twój p
         el('h2', { id: 'cp-title', class: 'modal-title', text: title }),
         area,
         hue,
+        ...(copyBtn ? [copyBtn] : []),
         el('div', { class: 'cp-preview' }, [
           swatch,
           el('span', { class: 'cp-preview-text' }, [hexText, el('span', { class: 'cp-sample' }, [el('span', { text: sample }), bar])]),
