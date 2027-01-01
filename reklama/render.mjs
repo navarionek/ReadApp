@@ -7,8 +7,8 @@ import { createRequire } from 'node:module';
 import { extname, join, normalize } from 'node:path';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const [music, out, samples = '12'] = process.argv.slice(2);
-if (!out) { console.error('Użycie: node reklama/render.mjs muzyka.wav wynik.mp4 [próbek na klatkę]'); process.exit(1); }
+const [music, out, samples = '12', film = ''] = process.argv.slice(2);
+if (!out) { console.error('Użycie: node reklama/render.mjs muzyka.wav wynik.mp4 [próbek na klatkę] [film, np. mol]'); process.exit(1); }
 const FPS = 30;
 const PAGES = 4;
 const SHUTTER = 0.55 / FPS;  // migawka otwarta przez trochę ponad pół klatki, jak w kamerze
@@ -28,7 +28,7 @@ const browser = await chromium.launch();
 const pages = await Promise.all(Array.from({ length: PAGES }, async () => {
   const page = await browser.newPage();
   page.on('pageerror', e => { console.error(e); process.exit(1); });
-  await page.goto(`http://127.0.0.1:${server.address().port}/reklama/?render`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/reklama/?render&film=${film}`);
   await page.waitForFunction('window.ready');
   return page;
 }));

@@ -1,0 +1,221 @@
+{
+ "duration": 38.425,
+ "lines": [
+  {
+   "id": "mol",
+   "text": "Mól książkowy.",
+   "from": 0.95,
+   "to": 1.998,
+   "words": [
+    0.95,
+    1.226
+   ]
+  },
+  {
+   "id": "nocny",
+   "text": "Gatunek nocny.",
+   "from": 2.398,
+   "to": 3.319,
+   "words": [
+    2.398,
+    2.913
+   ]
+  },
+  {
+   "id": "dzien",
+   "text": "W dzień udaje, że ma inne zajęcia.",
+   "from": 4.019,
+   "to": 6.166,
+   "words": [
+    4.019,
+    4.055,
+    4.455,
+    4.855,
+    5.015,
+    5.175,
+    5.495
+   ]
+  },
+  {
+   "id": "zeruje",
+   "text": "Nocą żeruje.",
+   "from": 6.916,
+   "to": 7.794,
+   "words": [
+    6.916,
+    7.352
+   ]
+  },
+  {
+   "id": "jeszcze",
+   "text": "Jeszcze jeden rozdział!",
+   "from": 8.944,
+   "to": 9.858,
+   "words": [
+    8.944,
+    9.22,
+    9.46
+   ]
+  },
+  {
+   "id": "klamie",
+   "text": "Kłamie.",
+   "from": 10.208,
+   "to": 10.747,
+   "words": [
+    10.208
+   ]
+  },
+  {
+   "id": "samotnie",
+   "text": "Przez lata sądzono, że żyje samotnie.",
+   "from": 11.547,
+   "to": 13.969,
+   "words": [
+    11.547,
+    11.743,
+    12.063,
+    12.703,
+    12.943,
+    13.423
+   ]
+  },
+  {
+   "id": "blad",
+   "text": "Błąd.",
+   "from": 14.469,
+   "to": 15.003,
+   "words": [
+    14.469
+   ]
+  },
+  {
+   "id": "stada",
+   "text": "Mole książkowe łączą się w stada.",
+   "from": 15.903,
+   "to": 18.115,
+   "words": [
+    15.903,
+    16.179,
+    16.899,
+    17.379,
+    17.539,
+    17.699
+   ]
+  },
+  {
+   "id": "rywalizuja",
+   "text": "I rywalizują.",
+   "from": 18.415,
+   "to": 19.283,
+   "words": [
+    18.415,
+    18.451
+   ]
+  },
+  {
+   "id": "punkt",
+   "text": "Każda przeczytana strona to punkt.",
+   "from": 19.783,
+   "to": 21.735,
+   "words": [
+    19.783,
+    20.059,
+    20.779,
+    21.259,
+    21.419
+   ]
+  },
+  {
+   "id": "zosia",
+   "text": "Tu Zosia właśnie wyprzedza Bartka.",
+   "from": 22.285,
+   "to": 24.518,
+   "words": [
+    22.285,
+    22.481,
+    23.041,
+    23.361,
+    24.001
+   ]
+  },
+  {
+   "id": "bartek",
+   "text": "Bartek twierdzi, że go to nie rusza.",
+   "from": 25.018,
+   "to": 27.144,
+   "words": [
+    25.018,
+    25.534,
+    26.094,
+    26.254,
+    26.494,
+    26.654,
+    26.814
+   ]
+  },
+  {
+   "id": "rusza",
+   "text": "Bartka to rusza.",
+   "from": 28.194,
+   "to": 29.218,
+   "words": [
+    28.194,
+    28.71,
+    28.87
+   ]
+  },
+  {
+   "id": "czytanko",
+   "text": "Czytanko.",
+   "from": 30.618,
+   "to": 31.232,
+   "words": [
+    30.618
+   ]
+  },
+  {
+   "id": "liga",
+   "text": "Liga czytania dla znajomych.",
+   "from": 31.482,
+   "to": 33.0,
+   "words": [
+    31.482,
+    31.838,
+    32.318,
+    32.478
+   ]
+  },
+  {
+   "id": "stado",
+   "text": "Znajdź swoje stado.",
+   "from": 33.45,
+   "to": 34.667,
+   "words": [
+    33.45,
+    33.886,
+    34.286
+   ]
+  },
+  {
+   "id": "jeszcze2",
+   "text": "Jeszcze jeden rozdział!",
+   "from": 36.117,
+   "to": 37.014,
+   "words": [
+    36.117,
+    36.393,
+    36.633
+   ]
+  },
+  {
+   "id": "klamie2",
+   "text": "Kłamie.",
+   "from": 37.414,
+   "to": 37.876,
+   "words": [
+    37.414
+   ]
+  }
+ ]
+}

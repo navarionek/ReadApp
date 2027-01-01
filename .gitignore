@@ -23,3 +23,6 @@ Thumbs.db
 # Supabase CLI (lokalne pliki; migracje i config.toml są w repo)
 supabase/.temp/
 supabase/.branches/
+
+# Python
+__pycache__/
