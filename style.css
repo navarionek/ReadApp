@@ -7119,6 +7119,7 @@ body.be-lock {
 :root.eink .stats-grid {
   grid-template-columns: 1fr 1fr;
   gap: 0;
+  margin-bottom: 1.5rem;
   border: 2px solid #000;
   border-radius: 0.25rem;
   overflow: hidden;
@@ -7159,13 +7160,15 @@ body.be-lock {
 
 :root.eink .prize-banner {
   display: flex;
+  grid-column: 1 / -1;
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-  margin: 1rem 0 1.5rem;
-  padding: 0.75rem 1.25rem;
-  border: 2px solid #000;
-  border-radius: 0.25rem;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-top: 2px solid #000;
+  border-radius: 0;
   background: #fff;
 }
 
