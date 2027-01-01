@@ -1,4 +1,3 @@
-import { openCosmos, preloadCosmos } from './cosmos.js';
 import { el } from './ui.js';
 
 /* ----------------- Karta osoby na Półce ----------------- */
@@ -129,21 +128,15 @@ const MORPH_MS = 1600;
 const COMET_PARTS = 8;    // z ilu nakładających się kawałków jest kometa (więcej = płynniejszy ogon)
 const COMET_HEAD = 0.14;  // jaka część łuku to sama głowa (najkrótszy kawałek)
 const COMET_ALPHA = 0.17; // jasność jednego kawałka; przy głowie nakłada się wszystkie, więc jest najjaśniej
-const SPIN_MAX = 300;   // prędkość okręgów w chwili wystrzału (razy zwykła)
-const SPIN_RAMP = 8000; // tyle trzeba trzymać palec, żeby okręgi wystrzeliły (ms)
-const SPIN_JUMP = 8;   // zryw na starcie: tyle razy szybciej już po ułamku sekundy
-const SPIN_JUMP_MS = 180; // jak szybko przychodzi zryw (stała czasu, ms)
+const SPIN_MAX = 300;   // największa prędkość okręgów (razy zwykła)
+const SPIN_RAMP = 3000; // po tylu ms trzymania okręgi ją osiągają i kręcą się tak do puszczenia palca
+const SPIN_JUMP = 80;   // zryw na starcie: tyle razy szybciej już po ułamku sekundy
+const SPIN_JUMP_MS = 120; // jak szybko przychodzi zryw (stała czasu, ms)
 const SPIN_CURVE = 2.4; // im większa, tym bardziej przyspieszanie narasta pod koniec
-const GLOW_FROM = 37;  // od tej prędkości (razy zwykła) wokół okręgów narasta poświata przed wybuchem
+const GLOW_FROM = 90;  // od tej prędkości (razy zwykła) wokół okręgów narasta poświata
 const SPIN_DOWN = 650;  // zwalnianie po puszczeniu: stała czasu (ms), do zwykłego tempa ok. 3 s
 const SWAP_SPIN = 14;    // prędkość okręgów na starcie zmiany osoby (razy zwykła)
 const SWAP_SPIN_MS = 2200; // tyle trwa wyhamowanie do zwykłego tempa (ms)
-const FLY_GAP = 32;    // odstęp między kolejnymi wystrzałami okręgów (ms)
-const FLY_MS = 380;     // lot jednego okręgu
-const FLY_DIST = 300;   // jak daleko odlatuje okrąg (jednostki rysunku orbity)
-const SPARKS = 30;      // iskry przy eksplozji
-const COSMOS_AFTER = 380;   // tyle po wybuchu otwiera się kosmos 3D (js/cosmos.js)
-const COSMOS_PRELOAD = 3000; // od tylu ms trzymania silnik 3D ściąga się w tle
 // Prędkość po t ms trzymania: szybki zryw na starcie, potem coraz ostrzejsze przyspieszanie do SPIN_MAX
 const holdRate = t => (t = Math.max(0, t), 1 + SPIN_JUMP * (1 - Math.exp(-t / SPIN_JUMP_MS)) + (SPIN_MAX - 1 - SPIN_JUMP) * Math.min(1, t / SPIN_RAMP) ** SPIN_CURVE);
 // Odwrotnie: po ilu ms trzymania jest dana prędkość (żeby ponowne przytrzymanie dokładało od bieżącej)
@@ -168,7 +161,7 @@ class Orbit {
   constructor(slot) {
     const uid = `orb${++orbitCount}`;
     this.layers = Array.from({ length: LAYERS }, (_, i) => svg(`orb-layer l${i}`, []));
-    // Poświata przed wystrzałem (narasta z prędkością, rozbłyskuje przy wystrzale), pod słońcem i okręgami
+    // Poświata przy rozkręcaniu (narasta z prędkością), pod słońcem i okręgami
     this.glow = el('div', { class: 'orb-glow' });
     this.root = el('div', { class: 'orb' }, [
       this.glow,
@@ -214,37 +207,27 @@ class Orbit {
     return ring;
   }
 
-  // Przytrzymanie karty: od razu zryw, a potem okręgi kręcą się coraz szybciej, i to coraz ostrzej
-  // (prędkość rośnie z potęgą czasu trzymania, holdRate). Po SPIN_RAMP okręgi wystrzeliwują jeden po drugim
-  // („piu, piu”), a po puszczeniu palca wyrastają z powrotem ze środka. Puszczenie wcześniej = okręgi
-  // płynnie wyhamowują. Prędkość zmieniamy przez playbackRate animacji CSS warstw.
+  // Przytrzymanie karty: od razu mocny zryw, a potem okręgi kręcą się coraz szybciej (holdRate), aż do SPIN_MAX.
+  // Po puszczeniu płynnie wyhamowują. Prędkość zmieniamy przez playbackRate animacji CSS warstw.
   hold(on) {
     if (reducedMotion()) return;
     if (on && !this.holding) this.holdStart = performance.now() - holdTime(this.spinRate || 1);  // dokładamy od bieżącej prędkości
     this.holding = on;
     this.press(on);
-    if (!on && this.launch === 'out') this.regrow();
     if (this.spinRaf) return;
     this.spinRate = this.spinRate || 1;
     let last = performance.now();
     const step = now => {
       const dt = Math.min(64, now - last);
       last = now;
-      if (this.holding && this.launch !== 'out') {
-        // Znacznik czasu klatki bywa odrobinę wcześniejszy niż chwila naciśnięcia: czas trzymania nie może być ujemny
-        const held = Math.max(0, now - this.holdStart);
-        this.spinRate = holdRate(held);
-        if (held >= COSMOS_PRELOAD) preloadCosmos();
-        if (held >= SPIN_RAMP && !this.launch) this.fire();
-      } else {
-        // Puszczenie palca albo okręgi już wystrzelone (trzymanie dalej, ale nie ma czego kręcić): hamowanie.
-        // Wcześniej prędkość 300x i poświata zostawały do puszczenia palca.
-        this.spinRate = 1 + (this.spinRate - 1) * Math.exp(-dt / SPIN_DOWN);
-      }
+      // Znacznik czasu klatki bywa odrobinę wcześniejszy niż chwila naciśnięcia, holdRate liczy wtedy od zera
+      this.spinRate = this.holding
+        ? holdRate(now - this.holdStart)
+        : 1 + (this.spinRate - 1) * Math.exp(-dt / SPIN_DOWN);
       if (!Number.isFinite(this.spinRate)) this.spinRate = 1;
-      const done = (!this.holding || this.launch === 'out') && this.spinRate < 1.02;
+      const done = !this.holding && this.spinRate < 1.02;
       if (done) this.spinRate = 1;
-      this.charge(now);
+      this.charge();
       // Tylko obrót (warstwy jeszcze „oddychają”, tego nie przyspieszamy, bo przy rozkręceniu migałoby)
       this.applySpin();
       this.spinRaf = done ? 0 : requestAnimationFrame(step);
@@ -279,8 +262,6 @@ class Orbit {
     this.swapRaf = requestAnimationFrame(step);
   }
 
-  // Naładowanie przed wybuchem: od GLOW_FROM razy zwykłej prędkości wokół okręgów narasta poświata, a orbita
-  // drży coraz mocniej. Przy wystrzale poświata rozbłyskuje i gaśnie. Sama przezroczystość i przesunięcia.
   // Wciśnięcie karty: cień karty się kurczy (klasa pressed, style.css), a poświatę pod kartą (osobny element,
   // żeby nie malować cienia karty w każdej klatce) ustawiamy pod nią w jej kolorze
   press(on) {
@@ -294,7 +275,9 @@ class Orbit {
     colorVars(shadow, hero.style.getPropertyValue('--aura-h'), hero.style.getPropertyValue('--aura-s'));
   }
 
-  charge(now) {
+  // Rozkręcanie: od GLOW_FROM razy zwykłej prędkości wokół okręgów narasta poświata, a orbita lekko drży.
+  // Sama przezroczystość i przesunięcia.
+  charge() {
     // Postęp ładowania 0..1 z prędkości: od razu widać zryw, rośnie z trzymaniem, opada razem z hamowaniem
     const p = Math.min(1, Math.max(0, (this.spinRate - 1) / (SPIN_MAX - 1))) ** (1 / SPIN_CURVE);
     if (this.shadow) {
@@ -303,135 +286,18 @@ class Orbit {
       this.shadow.style.opacity = (0.6 * q).toFixed(3);
       this.shadow.style.transform = `translateY(${(6 + 12 * p).toFixed(1)}px) scale(${(0.95 + 0.07 * p).toFixed(3)}, ${(0.92 + 0.25 * p).toFixed(3)})`;
     }
-    let g;
-    if (this.launch) {
-      g = this.burstAt ? Math.exp(-(now - this.burstAt) / 420) : 0;
-    } else {
-      g = Math.min(1, Math.max(0, (this.spinRate - GLOW_FROM) / (SPIN_MAX - GLOW_FROM))) ** 1.3;
-    }
+    const g = Math.min(1, Math.max(0, (this.spinRate - GLOW_FROM) / (SPIN_MAX - GLOW_FROM))) ** 1.3;
     this.glow.style.opacity = g.toFixed(3);
     this.glow.style.transform = `scale(${(0.8 + 0.45 * g).toFixed(3)})`;
-    const shake = !this.launch && this.holding ? 4 * g : 0;
+    const shake = this.holding ? 2.5 * g : 0;
     this.root.style.transform = shake > 0.2
       ? `translate(${((Math.random() - 0.5) * shake).toFixed(2)}px, ${((Math.random() - 0.5) * shake).toFixed(2)}px)`
       : '';
   }
 
-  // Wystrzał: od zewnętrznego okręgu, co FLY_GAP ms jeden okrąg odlatuje na zewnątrz i gaśnie, słońce
-  // przy każdym błyska, a telefon (Android) lekko pyka
-  fire() {
-    this.launch = 'flying';
-    this.burstAt = performance.now();
-    this.explode();
-    setTimeout(() => this.openCosmos(), COSMOS_AFTER);
-    const order = this.rings.filter(ring => ring.now.op > 0.05).reverse();
-    const t0 = performance.now();
-    order.forEach((ring, k) => { ring.fly = { at: t0 + k * FLY_GAP, r: ring.now.r, op: ring.now.op, width: ring.now.width }; });
-    const core = this.root.querySelector('.orb-core-svg');
-    let fired = 0;
-    const step = now => {
-      let flying = false;
-      order.forEach(ring => {
-        const p = (now - ring.fly.at) / FLY_MS;
-        if (p < 0) {
-          flying = true;
-          return;
-        }
-        if (!ring.fly.shot) {
-          ring.fly.shot = true;
-          fired++;
-          core.classList.remove('pop');
-          void core.getBoundingClientRect();  // błysk od nowa przy każdym wystrzale
-          core.classList.add('pop');
-          // Pyknięcia dopiero po wibracji wybuchu (nowa wibracja przerywa poprzednią), co trzeci okrąg
-          if (fired % 3 === 0 && now - t0 > 160) navigator.vibrate?.(5);
-        }
-        const q = Math.min(1, p);
-        // Gwałtownie na starcie, z wytracaniem prędkości (jak odrzucone wybuchem), gasną pod koniec lotu
-        ring.now.r = ring.fly.r + FLY_DIST * (1 - (1 - q) ** 3);
-        ring.now.op = ring.fly.op * (1 - q) ** 1.2;
-        ring.now.width = ring.fly.width * (1 + 2 * q);
-        this.paint(ring);
-        if (q < 1) flying = true;
-      });
-      if (flying) {
-        requestAnimationFrame(step);
-        return;
-      }
-      this.launch = 'out';
-      if (!this.holding) this.regrow();
-    };
-    requestAnimationFrame(step);
-  }
-
-  // Eksplozja: błysk ze słońca, dwie fale uderzeniowe, iskry we wszystkie strony i wstrząs karty.
-  // Wszystko to elementy z animacjami CSS (przezroczystość i transformacje), usuwane po chwili.
-  explode() {
-    const slot = this.root.parentElement;
-    const sparks = Array.from({ length: SPARKS }, () => {
-      const spark = el('span', { class: `orb-spark${Math.random() < 0.45 ? ' hot' : ''}` });
-      spark.style.setProperty('--a', `${Math.round(Math.random() * 360)}deg`);
-      spark.style.setProperty('--dist', `${Math.round(90 + Math.random() * 120)}px`);
-      spark.style.setProperty('--len', `${Math.round(10 + Math.random() * 22)}px`);
-      spark.style.setProperty('--dur', `${(0.45 + Math.random() * 0.45).toFixed(2)}s`);
-      return spark;
-    });
-    const fx = el('div', { class: 'orb-fx' }, [
-      el('span', { class: 'orb-flash' }),
-      el('span', { class: 'orb-shock' }),
-      el('span', { class: 'orb-shock s2' }),
-      ...sparks,
-    ]);
-    slot.appendChild(fx);
-    setTimeout(() => fx.remove(), 1300);
-    const hero = this.root.closest('.shelf-hero');
-    // Wstrząs przez Web Animations, nie klasę z własnym `animation`: ta nadpisywała wejście karty na ekran
-    // (.screen-enter, screen-in), więc po zdjęciu klasy karta znikała i wjeżdżała od nowa
-    hero?.animate(
-      [
-        { transform: 'translate(0, 0)' },
-        { transform: 'translate(-5px, 3px)', offset: 0.12 },
-        { transform: 'translate(5px, -3px)', offset: 0.26 },
-        { transform: 'translate(-3px, -2px)', offset: 0.4 },
-        { transform: 'translate(3px, 2px)', offset: 0.56 },
-        { transform: 'translate(-1px, 1px)', offset: 0.72 },
-        { transform: 'translate(0, 0)' },
-      ],
-      { duration: 500, easing: 'cubic-bezier(0.3, 0.6, 0.4, 1)' },
-    );
-    navigator.vibrate?.([35, 40, 70]);
-  }
-
-  // Easter egg: po wybuchu ten sam układ w 3D na cały ekran, otwierany ze słońca karty
-  openCosmos() {
-    const hero = this.root.closest('.shelf-hero');
-    if (!hero?.isConnected) return;
-    const sun = this.root.querySelector('.orb-core-svg').getBoundingClientRect();
-    openCosmos({
-      books: this.books || [],
-      seed: this.seed || '',
-      h: this.color?.h ?? 250,
-      s: this.color?.s ?? 70,
-      name: hero.querySelector('.shelf-hero-title')?.textContent || '',
-      kicker: hero.querySelector('.shelf-hero-kicker')?.textContent || '',
-      origin: { x: sun.left + sun.width / 2, y: sun.top + sun.height / 2 },
-    });
-  }
-
-  // Po wystrzale okręgi wyrastają z powrotem ze środka (zwykłe przejście do docelowego kształtu)
-  regrow() {
-    this.launch = 'regrow';
-    this.rings.forEach(ring => {
-      delete ring.fly;
-      Object.assign(ring.now, { r: ring.to.r * 0.25, len: 0, op: 0, arc: 0 });
-    });
-    this.start(true);
-    setTimeout(() => { if (this.launch === 'regrow') this.launch = null; }, MORPH_MS);
-  }
-
   // Wejście na Półkę: okręgi wyrastają od nowa ze środka do swoich miejsc (jak przy pierwszym rysowaniu)
   replay() {
-    if (reducedMotion() || this.launch || !this.rings.length) return;
+    if (reducedMotion() || !this.rings.length) return;
     this.rings.forEach(ring => Object.assign(ring.now, { r: ring.to.r * 0.3, len: 0, op: 0, arc: 0, tilt: ring.to.tilt - 70 }));
     this.start(true);
   }
@@ -741,7 +607,6 @@ export function holdOrbit(hero, on) {
 // animate = false: od razu w docelowym kształcie.
 export function setOrbit(hero, books, seed, animate) {
   const orbit = orbitOf(hero);
-  if (books) Object.assign(orbit, { books: books.slice(0, MAX_RINGS), seed });  // te same książki dla kosmosu 3D
   orbit.setTargets(books && ringTargets(books, seed), animate);
 }
 
