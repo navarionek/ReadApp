@@ -1,5 +1,5 @@
 import { fitAll } from './cover.js';
-import { contrast, inkOn, oppositeOf, paletteOf } from './wrapped/palette.js';
+import { contrast, inkOn, paletteOf, popOf } from './wrapped/palette.js';
 
 /* ----------------- Wygląd apki w kolorze osoby (look.css) ----------------- */
 // Ta sama paleta co we Wrapped i ustawieniach: każdy motyw (main, deep, light, pale) to tło, napis i trzy
@@ -7,7 +7,6 @@ import { contrast, inkOn, oppositeOf, paletteOf } from './wrapped/palette.js';
 // w kolorze innej osoby (wiersz rankingu, podium) jako --bg --fg --a --b --c.
 const PAPER = '#fffdf8';  // karty w jasnym i ciemnym motywie (look.css: --bg-card)
 const NIGHT = '#241d18';
-const GOLD = '#ffc93c';
 const cache = new Map();
 
 function palette(color) {
@@ -25,14 +24,7 @@ export function paintLook(color) {
     for (const [key, value] of Object.entries(themes[name])) vars[`--${name}-${key}`] = value;
   }
   vars['--main-inv'] = inkOn(themes.main.fg);
-  // Złota pieczęć z miejscem zginęłaby na żółtym kaflu: wtedy jest czarna
-  const golden = [1, 3, 5].every(i => Math.abs(parseInt(themes.main.bg.slice(i, i + 2), 16) - parseInt(GOLD.slice(i, i + 2), 16)) < 75);
-  vars['--seal-bg'] = golden ? '#15110e' : GOLD;
-  vars['--seal-fg'] = golden ? GOLD : '#15110e';
-  // Pasek nagrody na Starcie: kolor naprzeciwko koloru osoby
-  const prize = oppositeOf(color) || vars['--seal-bg'];
-  vars['--prize-bg'] = prize;
-  vars['--prize-fg'] = inkOn(prize);
+  vars['--pop'] = popOf(color);
   vars['--soft'] = colors.soft;
   vars['--glow'] = readable([colors.main, colors.glow, colors.soft], '#15110e', 4);
   vars['--accent-day'] = readable([colors.main, colors.mid, colors.deep, colors.dark], PAPER);
@@ -46,6 +38,7 @@ export function paintLook(color) {
 // Element w kolorze konkretnej osoby
 export function tint(node, color, theme = 'main') {
   for (const [key, value] of Object.entries(palette(color).themes[theme])) node.style.setProperty(`--${key}`, value);
+  node.style.setProperty('--pop', popOf(color));
   return node;
 }
 

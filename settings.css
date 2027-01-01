@@ -60,7 +60,7 @@
 .set-tile:active { transform: scale(0.97); }
 .set-tile[data-theme='paper'], .set-tile[data-theme='pale'], .set-tile[data-theme='light'] { box-shadow: 0 0 0 1px rgb(0 0 0 / 0.07); }
 .set-tile[data-theme='ink'] { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14); }
-.set-tile[data-theme='gold'] { --bg: #ffc93c; --fg: #15110e; --a: #15110e; }
+.set-tile[data-theme='pop'] { --bg: var(--pop, #ffc93c); --fg: #15110e; --a: #15110e; }
 .set-tile[aria-disabled='true'] { cursor: default; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0.7rem 0.35rem 0.15rem; }
 .set-row strong { min-width: 0; font: 800 1.0625rem/1.1 'Anybody', sans-serif; font-stretch: 85%; overflow-wrap: anywhere; }
@@ -127,7 +127,7 @@
 /* Wiele książek: wpadają na półkę */
 .d-books { align-items: flex-end; gap: 0.2rem; padding: 0 0.8rem; border-bottom: 0.35rem solid var(--fg); }
 .d-books b { flex: 1; height: 62%; border-radius: 0.12rem 0.12rem 0 0; background: var(--b); animation: set-drop 4s cubic-bezier(0.3, 1.3, 0.5, 1) infinite backwards; }
-.d-books b:nth-child(3n + 2) { height: 80%; background: #ffc93c; animation-delay: 0.18s; }
+.d-books b:nth-child(3n + 2) { height: 80%; background: var(--pop, #ffc93c); animation-delay: 0.18s; }
 .d-books b:nth-child(3n) { height: 70%; background: var(--bg); animation-delay: 0.36s; }
 .d-books b:nth-child(n + 4) { animation-duration: 4.4s; }
 @keyframes set-drop { 0% { transform: translateY(-220%) rotate(14deg); } 16%, 88% { transform: none; } 100% { transform: translateY(110%); } }
@@ -135,7 +135,7 @@
 /* Telewizor: wyścig pasków */
 .d-tv > span { display: grid; align-content: center; gap: 0.3rem; width: 74%; height: 74%; padding: 0.4rem; border: 0.3rem solid #15110e; border-radius: 0.5rem; background: #15110e; }
 .d-tv b { height: 0.5rem; border-radius: 0 1rem 1rem 0; background: var(--c); transform-origin: 0 50%; animation: set-race 3.4s ease-in-out infinite alternate; }
-.d-tv b:nth-child(2) { background: #ffc93c; animation-duration: 2.6s; animation-delay: -1s; }
+.d-tv b:nth-child(2) { background: var(--pop, #ffc93c); animation-duration: 2.6s; animation-delay: -1s; }
 .d-tv b:nth-child(3) { background: var(--a); animation-duration: 4.1s; animation-delay: -2s; }
 .d-tv b:nth-child(4) { background: #fff6e4; animation-duration: 3s; animation-delay: -0.5s; }
 @keyframes set-race { from { transform: scaleX(0.3); } to { transform: scaleX(1); } }

@@ -2,7 +2,7 @@ import { openColorPicker } from './colorpicker.js';
 import { fit, fitAll, h, nameColor, PERSON_COLORS } from './cover.js';
 import { supabaseClient } from './supabase.js';
 import { friendlyError } from './ui.js';
-import { paletteOf } from './wrapped/palette.js';
+import { paletteOf, popOf } from './wrapped/palette.js';
 
 /* ----------------- Powitanie po pierwszym logowaniu ----------------- */
 // Nowa osoba wymyśla sobie nick i kolor: cały ekran przyjmuje ten kolor, a nick rośnie wielkimi literami.
@@ -26,8 +26,8 @@ const FEATURES = [
 
 function featureTiles(color) {
   const { themes, colors } = paletteOf(color);
-  const gold = { bg: '#ffc93c', fg: colors.ink, a: colors.mid, b: colors.deep, c: colors.paper };
-  const looks = [gold, themes.main, themes.light, themes.deep, themes.deep, themes.light, themes.main, gold];
+  const pop = { bg: popOf(color), fg: colors.ink, a: colors.mid, b: colors.deep, c: colors.paper };
+  const looks = [pop, themes.main, themes.light, themes.deep, themes.deep, themes.light, themes.main, pop];
   return h('ul', 'wl-feats', ...FEATURES.map(([name, text, kind, parts], i) => {
     const demo = h('div', `wl-demo wl-${kind}`, ...parts.map((part, n) => {
       const piece = h('span');
@@ -40,6 +40,7 @@ function featureTiles(color) {
     const tile = h('li', 'wl-feat', demo, h('h3', '', name), h('p', '', text));
     Object.entries(looks[i]).forEach(([k, v]) => tile.style.setProperty(`--${k}`, v));
     tile.style.setProperty('--n', i);
+    tile.style.setProperty('--pop', pop.bg);
     return tile;
   }));
 }

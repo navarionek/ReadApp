@@ -124,7 +124,7 @@
 @keyframes wl-d-rate { 0%, 26%, 100% { transform: none; } 9% { transform: translateY(-22%) scale(1.3) rotate(-10deg); } 18% { transform: scale(0.92); } }
 
 .wl-badge { perspective: 20rem; }
-.wl-badge span { display: grid; place-items: center; width: 4.6rem; aspect-ratio: 1; border: 0.35rem dashed var(--ink); border-radius: 50%; background: #ffc93c; color: var(--ink); font-size: 2.3rem; line-height: 1; animation: wl-d-spin 3.4s ease-in-out infinite; }
+.wl-badge span { display: grid; place-items: center; width: 4.6rem; aspect-ratio: 1; border: 0.35rem dashed var(--ink); border-radius: 50%; background: var(--pop, #ffc93c); color: var(--ink); font-size: 2.3rem; line-height: 1; animation: wl-d-spin 3.4s ease-in-out infinite; }
 @keyframes wl-d-spin { 0% { transform: rotateY(0deg); } 60%, 100% { transform: rotateY(720deg); } }
 
 .wl-wrapped { align-items: flex-end; padding: 0 12%; }
