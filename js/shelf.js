@@ -9,6 +9,7 @@ import { bookPoints } from '../supabase/functions/_shared/logic.js';
 import { tint } from './look.js';
 import { ratingControl } from './ratings.js';
 import { currentScreen } from './shell.js';
+import { pageField } from './bookmark.js';
 import { state } from './state.js';
 import { avatar } from './ranking.js';
 import { formatDay, seriesColors } from './stats.js';
@@ -78,8 +79,8 @@ function redrawReadingCovers() {
   if (currentScreen() === 'polka') renderShelf();
   const item = state.readingNow.find(i => i.id === openReadingId);
   const picker = document.querySelector('#book-modal-body .cover-picker');
-  // Nie ruszamy okna, gdy ktoś właśnie wybiera okładkę
-  if (item && !document.getElementById('book-modal').hidden && (!picker || picker.hidden)) openReadingModal(item);
+  // Nie ruszamy okna, gdy ktoś właśnie wybiera okładkę albo wpisuje stronę
+  if (item && !document.activeElement?.closest('.bs-page') && !document.getElementById('book-modal').hidden && (!picker || picker.hidden)) openReadingModal(item);
   refreshIcons();
 }
 
@@ -138,11 +139,12 @@ export function openReadingModal(item, source = null) {
   }
   showSheet(bookSheet({
     book,
+    lead: own ? [pageField(item)] : [],
     year: item.published_year,
     kicker: own ? 'Czytam teraz' : 'Czyta teraz',
     facts: [
       [days ? String(days) : 'dziś', days ? plural(days, 'dzień', 'dni', 'dni') : 'zaczęta'],
-      ...(item.page_count ? [[String(item.page_count), 'stron']] : []),
+      ...(!own && item.page_count ? [[String(item.page_count), 'stron']] : []),
     ],
     meta: `Zaczęta ${formatDay(started)} ${started.getFullYear()}`,
     description: item.description,

@@ -4,9 +4,9 @@ import { renderStartWall } from './coverwall.js';
 import { avatar, renderRankingViz } from './ranking.js';
 import { applyFinishDefault, daysSince, formatMultiplier, myReadingNow, selectFinishing, updateFormUI } from './form.js';
 import { bookPoints } from '../supabase/functions/_shared/logic.js';
-import { renderGoal } from './goal.js';
 import { ratingControl, renderBookRanking } from './ratings.js';
 import { coverEl, openBookModal, openReadingModal, readingCoverOf } from './shelf.js';
+import { renderSpecial } from './special.js';
 import { state } from './state.js';
 import { formatDay, renderStats, seriesColors } from './stats.js';
 import { supabaseClient } from './supabase.js';
@@ -77,7 +77,7 @@ export async function loadReads() {
       .order('id', { ascending: true }),
     supabaseClient
       .from('reading_now')
-      .select('id, user_id, title, started_at, cover_url, author, published_year, page_count, info_url, description, info_checked_at, profiles(display_name)')
+      .select('id, user_id, title, started_at, cover_url, author, published_year, page_count, current_page, info_url, description, info_checked_at, profiles(display_name, avatar_url, color)')
       .order('started_at', { ascending: true }),
     supabaseClient
       .from('reading_queue')
@@ -110,7 +110,7 @@ export async function loadReads() {
   state.hasData = true;
   const readers = groupByReader(rows || []);
   renderLeaderboard(readers);
-  renderGoal(readers);
+  renderSpecial(readers);
   renderYearGoal(readers);
   renderReadingNow();
   renderStats(readers, rows || []);
@@ -126,6 +126,16 @@ export function readingNowLabel(item) {
   return `od ${formatDay(new Date(item.started_at))} · ${days} ${days === 1 ? 'dzień' : 'dni'}`;
 }
 
+// Pasek postępu; bez podanej strony zachęta, żeby ją wpisać (w oknie książki, js/bookmark.js)
+function pageProgress(item) {
+  const { current_page: page, page_count: total } = item;
+  if (!page) return item.user_id === state.currentUser?.id ? [el('span', { class: 'reading-now-meta reading-now-ask', text: 'Na której stronie jesteś?' })] : [];
+  return [
+    el('span', { class: 'reading-now-meta', text: total ? `strona ${page} z ${total}` : `strona ${page}` }),
+    ...(total ? [el('span', { class: 'reading-now-bar', 'aria-hidden': 'true' }, [el('i', { style: `width:${Math.min(100, (page / total) * 100).toFixed(1)}%` })])] : []),
+  ];
+}
+
 export function renderReadingNow() {
   const mine = state.readingNow.filter(item => item.user_id === viewerId());
   const card = document.getElementById('reading-now-card');
@@ -138,6 +148,7 @@ export function renderReadingNow() {
       el('div', { class: 'reading-now-info' }, [
         el('span', { class: 'reading-now-title', text: item.title }),
         el('span', { class: 'reading-now-meta', text: readingNowLabel(item) }),
+        ...pageProgress(item),
       ]),
       el('span', { class: 'reading-now-chevron', 'aria-hidden': 'true' }, [icon('chevron-right')]),
     ]);

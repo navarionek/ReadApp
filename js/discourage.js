@@ -25,10 +25,10 @@ function countOpen() {
   }
 }
 
-export const openNumber = countOpen();
+const openNumber = countOpen();
 const showThisOpen = openNumber % 10 === 0;
 
-// Co 6. otwarcie karta z drogą do 1. miejsca (js/goal.js) mówi Krystianowi, że nic nie musi czytać
+// Co 6. otwarcie karta specjalna (js/special.js) mówi Krystianowi, że nic nie musi czytać
 export const goalJokeThisOpen = openNumber % 6 === 0;
 
 export function isKrystian(name) {
