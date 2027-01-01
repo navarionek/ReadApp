@@ -476,9 +476,6 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .shelf-now-author { font-size: 0.9375rem; }
 .shelf-now-days { background: var(--ink); color: #fff6e4; font-size: 0.875rem; }
 .shelf-stack-title { font-size: 0.8125rem; }
-/* Jeszcze nieczytane: okładki lekko przygaszone, po najechaniu wracają do pełnych kolorów (na e-papierze bez zmian) */
-:root:not(.eink) .shelf-stack .book-cover { filter: brightness(0.78); transition: filter 0.25s, transform 0.35s var(--spring); }
-@media (hover: hover) { :root:not(.eink) .shelf-stack-book:hover .book-cover { filter: none; } }
 .book-cover { box-shadow: inset 3px 0 0 rgb(0 0 0 / 0.14); transition: transform 0.35s var(--spring); }
 .book-tile:not(:disabled):hover .book-cover, .cover-option:hover .book-cover { transform: translateY(-4px) rotate(-2deg); box-shadow: inset 3px 0 0 rgb(0 0 0 / 0.14); }
 .book-tile-title { font-size: 0.9375rem; font-weight: 600; }
@@ -541,6 +538,8 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .be-backdrop { display: none; }
 .be-hero { --bg: var(--light-bg); --fg: var(--light-fg); --text-main: var(--fg); --text-muted: var(--fg); --border: color-mix(in srgb, var(--fg) 30%, var(--bg)); --border-focus: var(--fg); --bg-card: #fffdf8; isolation: isolate; overflow: hidden; width: calc(100% - 2rem); max-width: 34rem; margin: 0.5rem auto 1.25rem; padding: 1.25rem; border-radius: 1.5rem; background: var(--bg); color: var(--fg); }
 .be-hero::before { content: ''; position: absolute; z-index: -1; left: 4.75rem; top: 50%; width: 50rem; height: 50rem; margin: -25rem; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--light-a) 26%, var(--bg)) 0 9deg, transparent 0 18deg); }
+/* Podpowiedź jak przy autorze: wielkimi literami jest dopiero wpisany tytuł */
+.book-editor .be-title::placeholder { font: 400 1.0625rem/1.5 'Instrument Sans', sans-serif; font-stretch: 100%; }
 .be-hero-meta { flex-wrap: wrap; }
 .be-cover .book-cover { box-shadow: 0 0 0 3px var(--ink), inset 3px 0 0 rgb(0 0 0 / 0.12); transform: rotate(-3deg); }
 .be-cover-badge { background: var(--pop); color: var(--pop-ink); font-size: 0.8125rem; box-shadow: none; }

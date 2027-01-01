@@ -6442,13 +6442,21 @@ body:has(#app-screens:not([hidden]) > .screen[data-screen="start"]:not([hidden])
   display: block;
 }
 
+.cover-bg {
+  --wall-veil: color-mix(in srgb, color-mix(in srgb, var(--bg-body) 70%, #15110e) 66%, transparent);
+}
+
+.dark-mode .cover-bg {
+  --wall-veil: color-mix(in srgb, var(--bg-body) 78%, transparent);
+}
+
 .cover-bg::after {
   content: "";
   position: absolute;
   inset: 0;
   background:
     linear-gradient(var(--bg-body) 0%, transparent 30%, transparent 70%, var(--bg-body) 100%),
-    color-mix(in srgb, var(--bg-body) 68%, transparent);
+    var(--wall-veil);
 }
 
 /* Bez filter na okładkach: kilkaset przefiltrowanych kafelków to kilkaset osobnych warstw.
@@ -6664,6 +6672,7 @@ body.be-lock {
 /* Nagłówek: okładka z lewej, tekst obok */
 .be-hero {
   position: relative;
+  flex-shrink: 0;  /* na niskim ekranie przewija się, zamiast ucinać pola */
   display: grid;
   grid-template-columns: 7rem minmax(0, 1fr);
   align-items: center;
@@ -8288,6 +8297,11 @@ body.be-lock {
 
 :root.eink .book-editor .be-title {
   font-size: 1.5rem;
+}
+
+:root.eink .book-editor .be-title::placeholder {
+  font-size: 1.125rem;
+  font-weight: 400;
 }
 
 :root.eink .book-editor .be-author {
