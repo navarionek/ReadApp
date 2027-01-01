@@ -85,7 +85,7 @@ export async function loadCommentNews() {
   if (state.currentUser?.id !== me || viewerId() !== me) return;
   const seen = readSeen();
   const talking = new Set(data.filter(c => c.user_id === me).map(c => c.read_id));
-  news = data.filter(c => c.reads && c.user_id !== me && c.id > (seen[c.read_id] || 0) && (c.reads.user_id === me || talking.has(c.read_id)));
+  news = data.filter(c => c.reads && !c.reads.debug && c.user_id !== me && c.id > (seen[c.read_id] || 0) && (c.reads.user_id === me || talking.has(c.read_id)));
   renderCommentNews();
 }
 
