@@ -1,67 +1,26 @@
+import { fit, fitAll, h, hash, nameColor } from '../js/cover.js';
 import { paletteOf } from '../js/wrapped/palette.js';
 
 /* ----------------- Zaproszenie do Czytanka (/zaproszenie/#token) ----------------- */
 // Książka z imieniem na okładce: po stuknięciu otwiera się, kartki lecą, a kamera wpada w ostatnią stronę,
 // która jest już tłem zaproszenia. Dane (imię, kto zaprasza, sumy ekipy) daje funkcja get_invite w bazie.
 // Kolor wychodzi z imienia, więc każda osoba dostaje inne zaproszenie.
-const COLORS = ['#eb6834', '#2a78d6', '#eda100', '#e87ba4', '#1baf7a', '#6250d6', '#e34948'];
 const BOOK_PAGES = 300;  // przyjęta grubość książki na suwaku
 const SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js';
+
+// ?podglad: admin widzi stronę tak jak nowa osoba (także zalogowany), a przycisk prowadzi do podglądu powitania.
+// Bez tokenu w adresie pokazuje przykładowe dane.
+const preview = new URLSearchParams(window.location.search).has('podglad');
+const SAMPLE = {
+  name: 'Ania', year: new Date().getFullYear(), from: 'Kuba', email: 'a•••a@gmail.com', books: 40, pages: 12000, people: 4,
+  multipliers: [{ label: 'Angielski', value: 1.2 }, { label: 'Obrazkowa', value: 0.5 }],
+};
 
 const $ = id => document.getElementById(id);
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pl = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
 const dec = n => String(Number(n)).replace('.', ',');
-const hash = text => [...text].reduce((a, c) => Math.imul(a ^ c.codePointAt(0), 16777619) >>> 0, 2166136261);
-
-// Tekst zawsze jako węzeł tekstowy (imię i nazwy pochodzą od ludzi)
-function h(tag, cls, ...children) {
-  const node = document.createElement(tag);
-  if (cls) node.className = cls;
-  node.append(...children);
-  return node;
-}
-
-/* ----- Litery dopasowane szerokością do linii ----- */
-// max = największe pismo jako ułamek szerokości linii; maxVh = jako ułamek wysokości ekranu
-function fit(text, { max = 0.3, maxVh = 0.3 } = {}) {
-  const node = h('span', 'fit', h('span', '', text));
-  Object.assign(node.dataset, { max, maxVh });
-  return node;
-}
-
-function fitAll(root = document) {
-  root.querySelectorAll('.fit').forEach(node => {
-    const line = node.firstChild;
-    const target = node.clientWidth;
-    if (!target) return;
-    node.classList.add('measuring');
-    let size = Math.min(target * node.dataset.max, window.innerHeight * node.dataset.maxVh);
-    // Im węższe litery, tym cieńsze, bo inaczej zlewają się w plamę
-    const widthAt = pct => {
-      node.style.setProperty('--wdth', `${pct}%`);
-      node.style.setProperty('--wght', String(Math.round(720 + 180 * Math.min(1, (pct - 50) / 45))));
-      return line.offsetWidth;
-    };
-    node.style.fontSize = `${size}px`;
-    const narrow = widthAt(50);
-    if (narrow > target) {
-      size *= (target / narrow) * 0.99;
-      node.style.fontSize = `${size}px`;
-    } else if (widthAt(150) > target) {
-      let lo = 50;
-      let hi = 150;
-      for (let i = 0; i < 7; i++) {
-        const mid = (lo + hi) / 2;
-        if (widthAt(mid) <= target) lo = mid; else hi = mid;
-      }
-      widthAt(lo);
-    }
-    void node.offsetWidth;  // szerokość ustalona, zanim wrócą animacje
-    node.classList.remove('measuring');
-  });
-}
 
 /* ----- Dane ----- */
 // js/supabase.js tworzy klienta od razu po wczytaniu, więc najpierw musi być biblioteka
@@ -116,7 +75,7 @@ async function login(button, message) {
 const GOOGLE_G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600A14.500 14.500 0 0 1 9.800 24c0-1.600.3-3.200.8-4.600l-8-6.200A24 24 0 0 0 0 24c0 3.900.9 7.500 2.600 10.800l7.900-6.200z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-7.900 6.200C6.500 42.600 14.600 48 24 48z"/></svg>';
 
 function renderCta(box, invite) {
-  if (loggedIn()) {
+  if (loggedIn() && !preview) {
     const enter = h('a', 'login', 'Wejdź do Czytanka');
     enter.href = '../';
     box.replaceChildren(enter);
@@ -125,7 +84,7 @@ function renderCta(box, invite) {
   const message = h('p', 'cta-error');
   message.hidden = true;
   message.setAttribute('role', 'alert');
-  if (inApp) {
+  if (inApp && !preview) {
     const copy = h('button', 'login', 'Kopiuj link');
     copy.type = 'button';
     copy.addEventListener('click', async () => {
@@ -144,7 +103,10 @@ function renderCta(box, invite) {
   mark.innerHTML = GOOGLE_G;  // stały rysunek z kodu
   const button = h('button', 'login', mark, 'Zaloguj się przez Google');
   button.type = 'button';
-  button.addEventListener('click', () => login(button, message));
+  button.addEventListener('click', () => {
+    if (preview) window.location.href = `../?powitanie=${encodeURIComponent(invite.name)}`;
+    else login(button, message);
+  });
   box.replaceChildren(button, h('p', 'hint', 'Wybierz konto ', h('strong', '', invite.email)), message);
 }
 
@@ -211,7 +173,7 @@ function renderPlan(invite, palette) {
 }
 
 function render(invite) {
-  const palette = paletteOf(COLORS[hash(invite.name.toLowerCase()) % COLORS.length]);
+  const palette = paletteOf(nameColor(invite.name));
   const t = palette.themes;
   const root = document.documentElement;
   setTheme(root, t.main);
@@ -346,6 +308,8 @@ function problem(title, text, retry = false) {
 
 async function load() {
   const token = window.location.hash.slice(1).trim().toLowerCase();
+  if (preview) $('preview-note').hidden = false;
+  if (preview && !token) return start(SAMPLE);
   const gone = () => problem('Ten link nie działa', 'Mógł się uciąć przy kopiowaniu albo ktoś go wycofał. Poproś o nowy osobę, od której go masz.');
   if (!/^[a-f0-9]{20}$/.test(token)) return gone();
   let invite;

@@ -43,10 +43,27 @@ export async function saveMyColor(color) {
   await loadReads();
 }
 
+// Pierwsze logowanie: nick i kolor (js/welcome.js). Zapis w jednym zapytaniu, błąd zostaje na ekranie powitania.
+async function welcome(profile) {
+  const { openWelcome } = await import('./welcome.js');
+  openWelcome({
+    name: profile.display_name,
+    color: profile.color,
+    save: async ({ name, color }) => {
+      const { error } = await supabaseClient.from('profiles')
+        .update({ display_name: name, color, welcomed: true }).eq('id', state.currentUser.id);
+      if (error) throw error;
+      setHeaderName(name);
+      showMyColor(color);
+      loadReads();
+    },
+  });
+}
+
 export async function loadProfile() {
   const { data, error } = await supabaseClient
     .from('profiles')
-    .select('display_name, is_admin, avatar_url, color')
+    .select('display_name, is_admin, avatar_url, color, welcomed')
     .eq('id', state.currentUser.id)
     .maybeSingle();
 
@@ -61,6 +78,7 @@ export async function loadProfile() {
   syncAvatar(data.avatar_url);
   showMyColor(data.color);
   state.isAdmin = data.is_admin;
+  if (!data.welcomed) welcome(data);
   document.getElementById('settings-admin').hidden = !state.isAdmin;
   syncWrappedEntry();
   // Wejście prosto na #admin albo #wrapped: ekran pokazujemy (albo odświeżamy) dopiero, gdy wiadomo, czy to admin
@@ -288,7 +306,7 @@ function showInviteDialog(name, token) {
   const link = new URL(`zaproszenie/#${token}`, window.location.origin + window.location.pathname).href;
   const copy = el('button', { type: 'button', class: 'btn btn-primary' }, [icon('copy'), el('span', { text: 'Kopiuj link' })]);
   const share = el('button', { type: 'button', class: 'btn btn-outline' }, [icon('share-2'), el('span', { text: 'Wyślij' })]);
-  const preview = el('a', { class: 'btn btn-outline', href: link, target: '_blank', rel: 'noopener' }, [icon('eye'), el('span', { text: 'Podgląd' })]);
+  const preview = el('a', { class: 'btn btn-outline', href: link.replace('#', '?podglad#'), target: '_blank', rel: 'noopener' }, [icon('eye'), el('span', { text: 'Podgląd' })]);
   const close = el('button', { type: 'button', class: 'btn btn-outline', text: 'Zamknij' });
 
   const finish = () => {

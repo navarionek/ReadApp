@@ -28,6 +28,13 @@ window.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
+  // Podgląd powitania nowej osoby (z podglądu zaproszenia): niczego nie zapisuje
+  const sampleName = new URLSearchParams(window.location.search).get('powitanie');
+  if (sampleName) {
+    history.replaceState(null, '', window.location.pathname);
+    import('./welcome.js').then(m => m.openWelcome({ name: sampleName.slice(0, 30) }));
+  }
+
   document.getElementById('google-login-btn').addEventListener('click', handleGoogleLogin);
   document.getElementById('logout-btn').addEventListener('click', handleLogout);
   document.getElementById('theme-toggle').addEventListener('click', toggleTheme);  // menu zostaje otwarte, widać przełącznik

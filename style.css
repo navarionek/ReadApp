@@ -996,6 +996,14 @@ a.btn {
   margin-bottom: 1rem;
 }
 
+.invite-sample {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .invite-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;

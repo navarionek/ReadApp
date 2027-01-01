@@ -273,6 +273,10 @@ input[type='range']::-moz-range-thumb { width: 1.9rem; height: 2.75rem; border: 
 .finale { display: grid; gap: clamp(1.75rem, 4vw, 3.5rem); min-height: 90svh; align-content: center; }
 .finale-logo { width: 9rem; }
 
+/* Znaczek trybu ?podglad */
+.preview-note { position: fixed; top: 0.75rem; right: 0.75rem; z-index: 5; padding: 0.3rem 0.8rem; border-radius: 2rem; background: var(--paper); color: var(--ink); font-size: 0.875rem; font-weight: 600; pointer-events: none; }
+body.open .preview-note { display: none; }
+
 /* ----- Zły link ----- */
 .problem { display: grid; align-content: center; justify-items: start; gap: 1rem; max-width: 34rem; min-height: 100svh; margin: 0 auto; padding: 2rem var(--pad); color: var(--paper); }
 .problem svg { width: 8rem; margin-bottom: 1rem; }
