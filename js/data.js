@@ -10,7 +10,7 @@ import { coverEl, openBookModal, openReadingModal, readingCoverOf } from './shel
 import { state } from './state.js';
 import { formatDay, renderStats, seriesColors } from './stats.js';
 import { supabaseClient } from './supabase.js';
-import { loadYearGoal, renderYearGoal } from './yeargoal.js';
+import { loadYearGoals, renderYearGoal } from './yeargoal.js';
 import { currentYear, el, friendlyError, icon, refreshIcons } from './ui.js';
 
 /* ----------------- Data loading ----------------- */
@@ -86,7 +86,7 @@ export async function loadReads() {
       .order('created_at', { ascending: true })
       .order('id', { ascending: true }),
     loadStoredBadges(),  // wynik trafia do state.badges, błąd nie blokuje reszty
-    loadYearGoal(),      // tak samo state.yearGoal
+    loadYearGoals(),     // tak samo state.yearGoals
   ]);
   const { data: rows, error } = readsResult;
   if (seq !== readsSeq) return;
@@ -109,9 +109,10 @@ export async function loadReads() {
 
   state.hasData = true;
   const readers = groupByReader(rows || []);
+  readers.forEach(r => { r.goal = state.yearGoals?.get(r.key); });  // odznaki za cel roku
+  renderYearGoal(readers);
   renderLeaderboard(readers);
   renderGoal(readers);
-  renderYearGoal(readers);
   renderReadingNow();
   renderStats(readers, rows || []);
   renderBookRanking();

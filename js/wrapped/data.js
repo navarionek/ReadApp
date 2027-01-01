@@ -1,6 +1,7 @@
 import { BADGES, earnedBadges } from '../badges.js';
 import { groupByReader } from '../data.js';
 import { bookPoints, normalizeTitle } from '../../supabase/functions/_shared/logic.js';
+import { state } from '../state.js';
 import { seriesColors } from '../stats.js';
 import { supabaseClient } from '../supabase.js';
 import { DAY_MS } from '../ui.js';
@@ -14,17 +15,18 @@ const READ_FIELDS = 'id, user_id, title, pages, multiplier, multiplier_labels, u
 export async function fetchYear(year) {
   const from = new Date(year, 0, 1).toISOString();
   const to = new Date(year + 1, 0, 1).toISOString();
-  const [reads, now, queue, badges, comments] = await Promise.all([
+  const [reads, now, queue, badges, comments, goals] = await Promise.all([
     supabaseClient.from('reads').select(READ_FIELDS).gte('created_at', from).lt('created_at', to)
       .order('created_at', { ascending: true }).order('id', { ascending: true }),
     supabaseClient.from('reading_now').select('id, user_id, title, author, started_at, cover_url, page_count').lt('started_at', to),
     supabaseClient.from('reading_queue').select('id, user_id, title, author, cover_url, page_count, created_at').order('created_at', { ascending: true }),
     supabaseClient.from('user_badges').select('user_id, badge_id').eq('year', year),
     supabaseClient.from('book_comments').select('read_id, user_id, created_at').gte('created_at', from).lt('created_at', to),
+    supabaseClient.from('year_goals').select('user_id, year, books, set_at').in('year', [year, year + 1]),
   ]);
   if (reads.error) throw reads.error;
   // Reszta to dodatki: bez nich po prostu nie będzie kilku stron
-  [now, queue, badges, comments].forEach(r => { if (r.error) console.error('Wrapped:', r.error); });
+  [now, queue, badges, comments, goals].forEach(r => { if (r.error) console.error('Wrapped:', r.error); });
   return {
     year,
     rows: (reads.data || []).filter(r => r.user_id),
@@ -32,6 +34,7 @@ export async function fetchYear(year) {
     queue: queue.data || [],
     badges: badges.data || [],
     comments: comments.data || [],
+    goals: goals.data,  // null = nie udało się wczytać
   };
 }
 
@@ -266,7 +269,8 @@ function wordsOf(books) {
 export function peopleOf(data) {
   const readers = groupByReader(data.rows).sort((a, b) => b.points - a.points);
   const colors = seriesColors(readers);
-  return readers.map((r, i) => ({ ...r, place: i + 1, color: colors.get(r.key) }));
+  const goals = new Map((data.goals || []).filter(g => g.year === data.year).map(g => [g.user_id, g]));
+  return readers.map((r, i) => ({ ...r, place: i + 1, color: colors.get(r.key), goal: goals.get(r.key) }));
 }
 
 export function buildWrapped(data, key, today = new Date()) {
@@ -382,6 +386,9 @@ export function buildWrapped(data, key, today = new Date()) {
     current,
     queue: myQueue,
     queueDays: queuePages / perDay,
+    goal: me.goal?.books ?? null,
+    // Pytanie o cel na kolejny rok: tylko zalogowana osoba we własnym Wrapped i tylko, gdy jeszcze go nie ma
+    askGoal: key === state.currentUser?.id && !!data.goals && !data.goals.some(g => g.user_id === key && g.year === year + 1),
     comments: { written: commentsBy.get(key) || 0, received: data.comments.filter(c => myIds.has(c.read_id) && c.user_id !== key).length },
     words: wordsOf(books),
     longestTitle: maxBy(books, b => (b.title || '').length),

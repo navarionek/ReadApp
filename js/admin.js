@@ -10,6 +10,7 @@ import { state } from './state.js';
 import { supabaseClient } from './supabase.js';
 import { currentYear, el, friendlyError, icon, refreshIcons, setHeaderName, showToast } from './ui.js';
 import { syncWrappedEntry } from './wrapped.js';
+import { saveYearGoal } from './yeargoal.js';
 
 /* ----------------- Profile ----------------- */
 // Awatar z konta Google trafia do profilu (widać go w rankingu); odświeżamy go, gdy ktoś zmienił zdjęcie.
@@ -91,6 +92,7 @@ async function welcome(profile) {
       showMyColor(color);
       loadReads();
     },
+    saveGoal: saveYearGoal,
     done: color => openInstall({ color, done: confettiRain }),
   });
 }

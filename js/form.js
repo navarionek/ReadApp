@@ -529,9 +529,9 @@ document.getElementById('read-form').addEventListener('submit', async e => {
     }
 
     const rankingBefore = snapshotRanking();
+    const unfinished = document.getElementById('unfinished').checked;
     if (state.finishing) {
       const readingId = state.finishing.id;
-      const unfinished = document.getElementById('unfinished').checked;
       const labels = readMultiplierLabels();
       const allLastYear = lastYearPages === pages;
       // Do końca zeszłego roku książka była niedokończona, chyba że wszystkie strony są z tamtego roku
@@ -557,7 +557,7 @@ document.getElementById('read-form').addEventListener('submit', async e => {
       }
     } else {
       // user_id i created_at ustawia baza (defaulty)
-      const values = { title, author: author || null, pages, multiplier, multiplier_labels: readMultiplierLabels(), unfinished: document.getElementById('unfinished').checked };
+      const values = { title, author: author || null, pages, multiplier, multiplier_labels: readMultiplierLabels(), unfinished };
       const { data, error } = await supabaseClient.from('reads').insert(values).select('id');
       if (error) throw error;
       if (!data?.length) throw new Error('Nie udało się zapisać wpisu (brak uprawnień).');
@@ -571,7 +571,7 @@ document.getElementById('read-form').addEventListener('submit', async e => {
       return;
     }
     // Nowa książka: podsumowanie, co zmieniło się w rankingu (miejsce, wyprzedzone osoby, konfetti)
-    showAddSummary(rankingBefore, { title, pts: bookPoints({ pages: pages - lastYearPages, multiplier }) });
+    showAddSummary(rankingBefore, { title, pts: bookPoints({ pages: pages - lastYearPages, multiplier }), unfinished });
   } catch (err) {
     console.error('Error saving read:', err);
     showError(friendlyError(err));

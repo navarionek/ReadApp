@@ -3,6 +3,7 @@ import { confettiBurst, confettiFountain, confettiRain } from './confetti.js';
 import { goTo } from './shell.js';
 import { state } from './state.js';
 import { el, icon, refreshIcons } from './ui.js';
+import { myGoalProgress } from './yeargoal.js';
 
 /* ----------------- Podsumowanie po dodaniu książki: co zmieniło się w rankingu ----------------- */
 const firstName = name => (name || '?').split(' ')[0];
@@ -43,17 +44,25 @@ export function compareRankings(before, after, myId) {
   return { wasIn, rankBefore, rankAfter, pointsBefore, pointsAfter, overtaken, next, second };
 }
 
-export function showAddSummary(before, { title, pts }) {
+export function showAddSummary(before, { title, pts, unfinished }) {
   if (!state.currentUser) return;
   const c = compareRankings(before, state.lastRanked, state.currentUser.id);
   const promoted = c.rankAfter < c.rankBefore;
   const first = c.rankAfter === 1;
   const keptFirst = first && c.wasIn && c.rankBefore === 1;
 
+  // Cel roku padł właśnie tą książką (js/yeargoal.js)
+  const goal = myGoalProgress();
+  const goalDone = !!goal && !unfinished && goal.read === goal.goal;
+
   let headline;
   let iconName;
   let tone;
-  if (first && !keptFirst) {
+  if (goalDone) {
+    headline = 'Cel roku zrobiony!';
+    iconName = 'trophy';
+    tone = 'gold';
+  } else if (first && !keptFirst) {
     headline = 'Jesteś na 1. miejscu!';
     iconName = 'crown';
     tone = 'gold';
@@ -72,6 +81,7 @@ export function showAddSummary(before, { title, pts }) {
   }
 
   const details = [];
+  if (goal) details.push(['flag', goal.read > goal.goal ? `Cel: ${goal.read} z ${goal.goal}, ponad plan` : `Cel: ${goal.read} z ${goal.goal}`]);
   if (c.overtaken.length) {
     details.push(['swords', `Wyprzedzasz: ${c.overtaken.map(firstName).join(', ')}`]);
   }
@@ -134,12 +144,20 @@ export function showAddSummary(before, { title, pts }) {
   countUp(gained, 0, pts, 350, 800, '+');
   countUp(total, c.pointsBefore, c.pointsAfter, 700, 900);
 
-  // Konfetti: 1. miejsce = wodotrysk, awans = salwa, zwykłe dodanie = nic
+  // Konfetti: cel roku = cały ekran, 1. miejsce = wodotrysk, awans = salwa, zwykłe dodanie = nic
   setTimeout(() => {
     if (!overlay.isConnected) return;
     const r = card.getBoundingClientRect();
     const x = r.left + r.width / 2;
-    if (first && !keptFirst) {
+    if (goalDone) {
+      // Raz w roku: wystrzały z obu rogów, wodotrysk i długi deszcz na cały ekran
+      const { innerWidth: w, innerHeight: h } = window;
+      confettiBurst(x, r.top + 40, { count: 150, speed: 1000, spread: Math.PI });
+      confettiBurst(0, h, { count: 90, speed: 1500, spread: 0.6, angle: -Math.PI / 3 });
+      confettiBurst(w, h, { count: 90, speed: 1500, spread: 0.6, angle: (-2 * Math.PI) / 3 });
+      confettiFountain(x, r.top + 20, { duration: 3000, rate: 180, speed: 1150 });
+      confettiRain(4500);
+    } else if (first && !keptFirst) {
       confettiBurst(x, r.top + 40, { count: 130, speed: 950, spread: Math.PI });
       confettiFountain(x, r.top + 20, { duration: 2400, rate: 180, speed: 1150 });
       confettiRain(2600);

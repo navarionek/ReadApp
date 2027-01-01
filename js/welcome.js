@@ -1,13 +1,14 @@
 import { openColorPicker } from './colorpicker.js';
 import { fit, fitAll, h, nameColor, PERSON_COLORS } from './cover.js';
 import { supabaseClient } from './supabase.js';
-import { friendlyError } from './ui.js';
+import { currentYear, friendlyError } from './ui.js';
 import { paletteOf, popOf } from './wrapped/palette.js';
+import { goalPicker, rate } from './yeargoal.js';
 
 /* ----------------- Powitanie po pierwszym logowaniu ----------------- */
 // Nowa osoba wymyśla sobie nick i kolor: cały ekran przyjmuje ten kolor, a nick rośnie wielkimi literami.
 // save({ name, color }) zapisuje i rzuca błąd, gdy się nie uda; bez save to sam podgląd.
-// Po zapisie ten sam ekran pokazuje jeszcze funkcje Czytanka, a done(kolor) rusza po jego zamknięciu.
+// Potem ten sam ekran pyta o cel roku (można pominąć; zapisuje go saveGoal) i pokazuje funkcje Czytanka, a done(kolor) rusza po jego zamknięciu.
 const CHOICES = [...PERSON_COLORS, '#0e8fa3', '#8a5a34', '#4a5568'];
 
 // Nazwy jak w apce (krok „Dodaj”, Półka); demo = klasa animacji (welcome.css) i jej części
@@ -74,7 +75,7 @@ export async function freeColors(name) {
 }
 
 // stake > 0: najpierw trzeba zaakceptować, że przegrani płacą zwycięzcy tyle złotych
-export async function openWelcome({ name, color, stake = 0, save, done }) {
+export async function openWelcome({ name, color, stake = 0, save, saveGoal, done }) {
   if (document.getElementById('welcome')) return;
   const [choices] = await Promise.all([freeColors(name), loadStyles()]);
   if (document.getElementById('welcome')) return;
@@ -168,6 +169,44 @@ export async function openWelcome({ name, color, stake = 0, save, done }) {
     fitAll(overlay);
     heading.focus({ preventScroll: true });
   };
+  const showGoal = () => {
+    const year = currentYear();
+    const heading = h('h2', '', fit(`ile książek w ${year}?`, { max: 0.24, maxVh: 0.16 }));
+    heading.id = 'wl-title';
+    heading.tabIndex = -1;
+    const pace = h('p', 'wl-pace');
+    const problem = h('p', 'wl-error');
+    problem.hidden = true;
+    problem.setAttribute('role', 'alert');
+    const set = h('button', 'wl-submit', 'Ustaw cel');
+    const skip = h('button', 'wl-skip', 'Pomiń');
+    set.type = skip.type = 'button';
+    const picker = goalPicker({ start: 12, label: 'Liczba książek', change: n => {
+      set.disabled = !n;
+      pace.textContent = n ? rate(n, year) : 'Wpisz liczbę od 1 do 365.';
+    } });
+    skip.addEventListener('click', showFeatures, { once: true });
+    set.addEventListener('click', async () => {
+      set.disabled = skip.disabled = true;
+      problem.hidden = true;
+      try {
+        await saveGoal?.(year, picker.value());
+        showFeatures();
+      } catch (err) {
+        problem.textContent = 'Nie udało się zapisać. ' + friendlyError(err);
+        problem.hidden = false;
+        set.disabled = skip.disabled = false;
+      }
+    });
+    overlay.classList.add('wl-tour');
+    overlay.replaceChildren(heading,
+      h('div', 'wl-goal', h('p', 'wl-lead', 'Ustaw sobie cel, a na Starcie zobaczysz, czy idziesz zgodnie z planem. Zmienisz go, kiedy chcesz.'), picker.node, pace, problem),
+      h('div', 'wl-go wl-go-two', set, skip));
+    picker.init();
+    overlay.scrollTop = 0;
+    fitAll(overlay);
+    heading.focus({ preventScroll: true });
+  };
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const nick = input.value.trim();
@@ -187,7 +226,7 @@ export async function openWelcome({ name, color, stake = 0, save, done }) {
       submit.disabled = false;
       return;
     }
-    showFeatures();
+    showGoal();
   });
 
   document.body.classList.add('wl-lock');

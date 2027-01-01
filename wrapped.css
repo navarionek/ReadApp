@@ -1646,6 +1646,54 @@
 
 .wr-actions .wr-cta { flex: 1 1 auto; padding: calc(var(--u) * 3.8) calc(var(--u) * 2); font-size: calc(var(--u) * 3.7); font-stretch: 85%; white-space: nowrap; }
 
+/* ----- 26. Obietnica: cel roku ----- */
+.wr-promise {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--cell));
+  flex: 1;
+  place-content: center;
+  margin: calc(var(--u) * 3) 0;
+}
+
+.wr-promise span {
+  position: relative;
+  width: 84%;
+  aspect-ratio: 0.72;
+  margin: 8%;
+  border-radius: 6% 14% 14% 6%;
+  border: max(1px, calc(var(--u) * 0.35)) solid color-mix(in srgb, var(--fg) 35%, transparent);  /* nie cień: czytnik wyłącza cienie */
+}
+
+.wr-promise .read, .wr-promise .extra { border: 0; }
+
+.wr-promise i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.25) 14%, transparent 14%) var(--a);
+}
+
+.wr-promise .extra i { background-color: var(--b); }
+
+/* ----- 27. Cel na kolejny rok (wybór liczby: js/yeargoal.js) ----- */
+.wr-ask {
+  --text-main: var(--fg);
+  --bg-card: var(--bg);
+  --border: color-mix(in srgb, var(--fg) 35%, transparent);
+  display: grid;
+  gap: calc(var(--u) * 5);
+  margin: auto 0;
+}
+
+.wr-ask .year-goal-picker { gap: calc(var(--u) * 5); }
+.wr-ask .year-goal-stepper { grid-template-columns: auto minmax(0, 1fr) auto; gap: calc(var(--u) * 3); }
+.wr-ask .year-goal-step { width: calc(var(--u) * 16); height: calc(var(--u) * 16); font-size: calc(var(--u) * 8); }
+.wr-ask .year-goal-input { text-align: center; font: 900 calc(var(--u) * 26) / 1 'Anybody', sans-serif; color: var(--a); }
+.wr-ask .year-goal-presets { gap: calc(var(--u) * 2); }
+.wr-ask .year-goal-preset { min-height: calc(var(--u) * 12); border-radius: calc(var(--u) * 3); font: 800 calc(var(--u) * 5) / 1 'Anybody', sans-serif; }
+.wr-ask .wr-cta { justify-self: center; background: var(--fg); color: var(--bg); }
+.wr-ask .wr-cta:disabled { opacity: 0.7; }
+
 /* ----------------- Bez animacji: czytnik i ograniczony ruch ----------------- */
 .wr.still *,
 .wr.still *::after {

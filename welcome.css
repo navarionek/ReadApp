@@ -132,6 +132,14 @@
 .wl-wrapped span:nth-child(even) { background: var(--c); }
 @keyframes wl-d-bars { from { transform: scaleY(0.2); } to { transform: scaleY(1); } }
 
+/* ----- Cel roku (wybór liczby: js/yeargoal.js, podstawa w style.css) ----- */
+.wl-goal { --text-main: var(--paper); --bg-card: var(--ink); --border: rgb(255 246 228 / 0.35); display: grid; gap: 1.25rem; max-width: 30rem; margin: 0 auto; text-align: center; }
+.wl-goal .wl-lead { margin: 1rem 0 0.5rem; }
+.welcome .wl-goal .year-goal-input { border: 2px solid var(--paper); border-radius: 0.9rem; background: var(--ink); color: var(--paper); font: 900 3rem/1 'Anybody', sans-serif; }
+.wl-goal .year-goal-preset { font: 800 1.125rem/1 'Anybody', sans-serif; }
+.wl-pace { min-height: 1.5em; font-size: 1.125rem; font-weight: 600; }
+.welcome .wl-goal :focus-visible { outline-color: var(--paper); }
+
 /* ----- Ikonka na ekranie głównym (js/install.js) ----- */
 .wl-tour .wl-install { max-width: 34rem; margin: 0 auto; }
 .wl-home { display: grid; grid-template-columns: repeat(4, 3.25rem); justify-content: center; gap: 0.7rem; margin-bottom: 1.1rem; }
