@@ -210,7 +210,7 @@ input:focus, select:focus, textarea:focus, input.plain-input:focus, textarea.pla
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 1.5rem) rotate(-3deg) scale(0.9); } }
 
 /* ----------------- Start ----------------- */
-.stats-grid { position: relative; display: block; }
+.stats-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 /* Okładki w tle: karty są pełne, więc ściana może być trochę mocniejsza */
 body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-card, .prize-banner) { background: var(--bg, var(--bg-card)); -webkit-backdrop-filter: none; backdrop-filter: none; }
 
@@ -225,12 +225,14 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .stat-hero .fit { text-shadow: 0.015em 0.015em 0 var(--b), 0.03em 0.03em 0 var(--b), 0.045em 0.045em 0 var(--b); }
 
 /* Miejsce w rankingu: obok punktów, tak samo pisane, przycisk do Rankingu */
-.stat-rank { position: absolute; z-index: 1; top: 0; right: 0; display: block; margin: 0; padding: 0.9rem 1.1rem 1.1rem; background: none !important; color: var(--main-fg); transition: transform 0.3s var(--spring); }
+/* Leży na karcie punktów w tej samej komórce siatki, więc obie liczby stoją na jednej linii */
+.stat-hero, .stat-rank { grid-area: 1 / 1; }
+.stat-rank { z-index: 1; display: block; justify-self: end; margin: 0; padding: 0.9rem 1.1rem 1.1rem; background: none !important; color: var(--main-fg); transition: transform 0.3s var(--spring); }
 .stat-rank:active { transform: scale(0.94); }
 .stat-rank .stat-icon { display: none; }
-.stat-rank .stat-info { display: grid; justify-items: end; }
-.stat-rank .stat-label { margin-bottom: 0.6rem; color: inherit; font-size: 1rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
-.stat-rank .stat-value { margin-top: 0.4rem; color: inherit; font: 900 3rem/1.1 'Anybody', 'Arial Black', sans-serif; font-stretch: 85%; letter-spacing: 0; text-shadow: 0.015em 0.015em 0 var(--main-b), 0.03em 0.03em 0 var(--main-b), 0.045em 0.045em 0 var(--main-b); }
+.stat-rank .stat-info { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; height: 100%; }
+.stat-rank .stat-label { margin: 0; color: inherit; font-size: 1rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.stat-rank .stat-value { color: inherit; font: 900 3rem/1.05 'Anybody', 'Arial Black', sans-serif; font-stretch: 85%; letter-spacing: 0; text-shadow: 0.015em 0.015em 0 var(--main-b), 0.03em 0.03em 0 var(--main-b), 0.045em 0.045em 0 var(--main-b); }
 
 /* Wrapped */
 .wrapped-link { padding: 1.1rem 1.25rem; }
@@ -624,7 +626,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
   .stat-hero { padding: 1.1rem 11rem 1.3rem 1.5rem; }
   .prize-banner, .prize-banner.t-pop { padding-inline: 1.5rem; }
   .stat-rank { padding: 1.1rem 1.5rem 1.3rem; }
-  .stat-rank .stat-value { margin-top: 0; font-size: 3.75rem; }
+  .stat-rank .stat-value { font-size: 3.75rem; }
   .podium .rank-avatar { width: 4.5rem; height: 4.5rem; font-size: 1.75rem; }
   .podium-gold .rank-avatar { width: 6rem; height: 6rem; font-size: 2.5rem; }
 }
