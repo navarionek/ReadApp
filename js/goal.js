@@ -19,7 +19,7 @@ const best = (list, value) => list.reduce((a, b) => (value(b) > value(a) ? b : a
 function averageBook(me, readers) {
   const books = me?.books.length ? me.books : readers.flatMap(r => r.books);
   const sum = books.reduce((total, book) => total + bookPoints(book), 0);
-  return books.length ? Math.max(1, sum / books.length) : 0;
+  return Math.max(1, sum / books.length);
 }
 
 /* ---- Półka ---- */
@@ -27,9 +27,6 @@ function shelfView(me, others, readers) {
   const average = averageBook(me, readers);
   const mine = me?.points ?? 0;
   const books = me?.books ?? [];
-  if (!average) return { title: ['', 'Pierwsza książka', ' daje prowadzenie'], sub: 'W tym roku nikt jeszcze nic nie skończył.', body: spines([], 1) };
-  if (!others.length) return { title: ['Na razie nie masz rywali', '', ''], sub: 'Poza Tobą nikt jeszcze nic nie skończył.', body: spines(books, 0) };
-
   const rival = best(others, r => r.points);
   const gap = rival.points - mine;
   if (gap >= 0) {
@@ -66,7 +63,7 @@ function chartView(me, others, readers, now) {
   const yearEnd = new Date(now.getFullYear() + 1, 0, 1);
   const elapsed = (now - yearStart) / DAY_MS;
   const daysLeft = Math.floor((yearEnd - now) / DAY_MS);
-  if (elapsed < CHART_FROM || !me || !others.length) return null;
+  if (elapsed < CHART_FROM || !me) return null;
 
   const span = Math.min(PACE_DAYS, elapsed);
   const paces = new Map(readers.map(r => [r, r.books
@@ -131,14 +128,19 @@ function chartView(me, others, readers, now) {
   return { title, sub, body: el('div', {}, [chart, el('div', { class: 'goal-keys' }, [key('goal-me', 'Ty', me.points), key('goal-rival', rival.name, rival.points)])]) };
 }
 
+// null, dopóki nikt poza mną nie skończył książki: nie ma się jeszcze z kim porównać
 export function goalView(readers, viewer, wantChart, now = new Date()) {
   const me = readers.find(r => r.key === viewer);
   const others = readers.filter(r => r.key !== viewer);
+  if (!others.length) return null;
   return (wantChart && chartView(me, others, readers, now)) || shelfView(me, others, readers);
 }
 
 export function renderGoal(readers) {
   let view = goalView(readers, viewerId(), openNumber % 2 === 1);
+  document.getElementById('goal-card').hidden = !view;
+  if (!view) return;
+
   // Żart: co 6. otwarcie aplikacji Krystian czyta w tej karcie, że nic nie musi czytać
   const name = readers.find(r => r.key === viewerId())?.name ?? document.getElementById('display-name').textContent;
   if (goalJokeThisOpen && isKrystian(name)) view = { title: ['Nic nie musisz czytać', '', ''], sub: 'Masz wystarczająco stron.' };
@@ -147,5 +149,4 @@ export function renderGoal(readers) {
   document.getElementById('goal-title').replaceChildren(before, el('em', { text: strong }), rest);
   document.getElementById('goal-sub').textContent = view.sub;
   document.getElementById('goal-body').replaceChildren(...(view.body ? [view.body] : []));
-  document.getElementById('goal-card').hidden = false;
 }
