@@ -531,8 +531,9 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .book-editor .be-title { min-height: 0; border-color: transparent; background: none; font: 900 1.625rem/1.05 'Anybody', 'Arial Black', sans-serif; font-stretch: 82%; }
 .book-editor .be-author, .book-editor .be-year { min-height: 0; border-color: transparent; background: none; font-size: 1.0625rem; }
 .book-editor .be-year { border-color: var(--border-focus); font-size: 0.9375rem; }
-.book-editor .be-era { border: 2px solid var(--border-focus); font-size: 0.875rem; }
-.book-editor .be-era[aria-pressed="true"] { border-color: var(--text-main); background: var(--text-main); color: var(--bg-body); }
+.book-editor .be-era { border: 1px solid color-mix(in srgb, var(--text-main) 30%, transparent); color: color-mix(in srgb, var(--text-main) 62%, transparent); font-size: 0.875rem; font-weight: 500; }
+/* Karta jest jasna też w ciemnym motywie, więc napis w jej kolorze, a nie w kolorze tła apki (czarny na czarnym) */
+.book-editor .be-era[aria-pressed="true"] { border-color: var(--text-main); background: var(--text-main); color: var(--light-bg); font-weight: 700; }
 .be-backdrop { display: none; }
 .be-hero { --bg: var(--light-bg); --fg: var(--light-fg); --text-main: var(--fg); --text-muted: var(--fg); --border: color-mix(in srgb, var(--fg) 30%, var(--bg)); --border-focus: var(--fg); --bg-card: #fffdf8; isolation: isolate; overflow: hidden; width: calc(100% - 2rem); max-width: 34rem; margin: 0.5rem auto 1.25rem; padding: 1.25rem; border-radius: 1.5rem; background: var(--bg); color: var(--fg); }
 .be-hero::before { content: ''; position: absolute; z-index: -1; left: 4.75rem; top: 50%; width: 50rem; height: 50rem; margin: -25rem; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--light-a) 26%, var(--bg)) 0 9deg, transparent 0 18deg); }
