@@ -28,6 +28,14 @@ window.addEventListener('popstate', e => {
   setTimeout(sync, 0);
 }, true);
 
+// Kończy się, gdy wpis po zamkniętym oknie jest już zdjęty z historii (albo po 0,4 s)
+export async function settled() {
+  for (let i = 0; i < 40; i++) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+    if (!returning && (open.length || !history.state?.dialog)) return;
+  }
+}
+
 // Woła się przy otwarciu okna z funkcją, która je zamyka. Zwraca funkcję do wywołania, gdy okno się zamknęło.
 export function closeOnBack(close) {
   open.push(close);

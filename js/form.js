@@ -1,10 +1,11 @@
+import { ask } from './ask.js';
 import { closeOnBack } from './back.js';
 import { renderMultiplierAdmin } from './admin.js';
 import { bookPoints, titleMatches } from '../supabase/functions/_shared/logic.js';
 import { loadReads } from './data.js';
 import { goTo } from './shell.js';
 import { showAddSummary, snapshotRanking } from './summary.js';
-import { lookupBook } from './shelf.js';
+import { coverEl, lookupBook } from './shelf.js';
 import { state } from './state.js';
 import { supabaseClient } from './supabase.js';
 import { currentYear, DAY_MS, el, friendlyError, hideError, icon, refreshIcons, showError, showToast } from './ui.js';
@@ -336,7 +337,7 @@ export function resetForm() {
 
 // true = usunięto (edytor książki zamyka się wtedy)
 export async function handleDelete(book) {
-  if (!confirm(`Usunąć wpis „${book.title || 'bez tytułu'}”?`)) return false;
+  if (!await ask({ title: 'Usunąć książkę?', text: `„${book.title || 'bez tytułu'}” zniknie z półki i z rankingu, razem z punktami.`, book: coverEl(book) })) return false;
 
   const { data, error } = await supabaseClient
     .from('reads')
@@ -345,7 +346,7 @@ export async function handleDelete(book) {
     .select('id');
 
   if (error || !data?.length) {
-    alert('Nie udało się usunąć wpisu: ' + (error ? friendlyError(error) : 'brak uprawnień.'));
+    showToast('Nie udało się usunąć wpisu: ' + (error ? friendlyError(error) : 'brak uprawnień.'));
     return false;
   }
   await loadReads();

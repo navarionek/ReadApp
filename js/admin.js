@@ -1,3 +1,4 @@
+import { ask } from './ask.js';
 import { closeOnBack } from './back.js';
 import { confettiRain } from './confetti.js';
 import { openInstall, remindInstall, setInstallReminder } from './install.js';
@@ -51,7 +52,7 @@ export async function saveMyColor(color) {
   const { error } = await supabaseClient.from('profiles').update({ color }).eq('id', state.currentUser.id);
   if (error) {
     showMyColor(before);
-    alert('Nie udało się zapisać koloru: ' + friendlyError(error));
+    showToast('Nie udało się zapisać koloru: ' + friendlyError(error));
     return;
   }
   await loadReads();
@@ -66,7 +67,7 @@ export async function saveMyPop(pop) {
   if (!error) return;
   state.myPop = before;
   renderSettings();
-  alert('Nie udało się zapisać koloru: ' + friendlyError(error));
+  showToast('Nie udało się zapisać koloru: ' + friendlyError(error));
 }
 
 // Pierwsze logowanie: nick i kolor (js/welcome.js). Zapis w jednym zapytaniu, błąd zostaje na ekranie powitania.
@@ -246,7 +247,7 @@ export async function handleMultiplierSave(m, labelInput, valueInput) {
 }
 
 export async function handleMultiplierDelete(m) {
-  if (!confirm(`Usunąć mnożnik „${m.label}” (${formatMultiplier(m.value)}x)? Stare wpisy zachowają swój wynik.`)) return;
+  if (!await ask({ title: 'Usunąć mnożnik?', text: `„${m.label}” (${formatMultiplier(m.value)}x) zniknie z formularza. Stare wpisy zachowają swój wynik.` })) return;
 
   const { data, error } = await supabaseClient.from('multipliers').delete().eq('id', m.id).select('id');
   if (error || !data?.length) {
@@ -354,7 +355,7 @@ async function openInvite({ email, invite_name: name, invite_token: token }) {
     showInviteDialog(name, token);
     return;
   }
-  const entered = prompt(`Imię na zaproszeniu dla ${email}:`)?.trim().slice(0, 30);
+  const entered = await ask({ title: 'Kogo zapraszasz?', text: `Imię na zaproszeniu dla ${email}.`, input: 'Imię', yes: 'Dalej', no: 'Anuluj', sign: 'mail', danger: false });
   if (!entered) return;
   const fresh = await createInvite(email, entered);
   if (!fresh) return;
@@ -408,7 +409,7 @@ function showInviteDialog(name, token) {
 }
 
 export async function handleAllowedEmailDelete(email) {
-  if (!confirm(`Usunąć ${email} z listy? Link z zaproszeniem przestanie działać. Istniejące konto zostanie, ale nowe nie powstanie.`)) return;
+  if (!await ask({ title: 'Usunąć z listy?', text: `Link z zaproszeniem dla ${email} przestanie działać. Istniejące konto zostanie, ale nowe nie powstanie.` })) return;
 
   const { data, error } = await supabaseClient.from('allowed_emails').delete().eq('email', email).select('email');
   if (error || !data?.length) {

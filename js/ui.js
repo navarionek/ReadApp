@@ -72,5 +72,5 @@ export function showToast(text) {
   toast.textContent = text;
   toast.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.hidden = true; }, 2500);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, Math.max(2500, text.length * 60));  // dłuższy tekst stoi dłużej
 }

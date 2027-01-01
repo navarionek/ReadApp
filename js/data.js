@@ -1,4 +1,5 @@
 import { loadPrize, viewerId } from './admin.js';
+import { ask } from './ask.js';
 import { refreshArchive } from './archive.js';
 import { loadStoredBadges, renderBadgesCard, syncMyBadges } from './badges.js';
 import { loadCommentNews } from './comments.js';
@@ -13,7 +14,7 @@ import { state } from './state.js';
 import { formatDay, renderStats, seriesColors } from './stats.js';
 import { supabaseClient } from './supabase.js';
 import { loadYearGoals, renderYearGoal } from './yeargoal.js';
-import { currentYear, el, friendlyError, icon, refreshIcons } from './ui.js';
+import { currentYear, el, friendlyError, icon, refreshIcons, showToast } from './ui.js';
 
 /* ----------------- Data loading ----------------- */
 // Komplet pól przeczytanej książki: tyle potrzebują ranking i okno książki
@@ -155,10 +156,10 @@ export function renderReadingNow() {
 }
 
 export async function handleDropReading(item) {
-  if (!confirm(`Usunąć „${item.title}” z „Teraz czytam”? Książka nie trafi do rankingu.`)) return false;
+  if (!await ask({ title: 'Nie czytasz już?', text: `„${item.title}” zniknie z „Teraz czytam” i nie trafi do rankingu.`, book: coverEl(item) })) return false;
   const { data, error } = await supabaseClient.from('reading_now').delete().eq('id', item.id).select('id');
   if (error || !data?.length) {
-    alert('Nie udało się usunąć: ' + (error ? friendlyError(error) : 'brak uprawnień.'));
+    showToast('Nie udało się usunąć: ' + (error ? friendlyError(error) : 'brak uprawnień.'));
     return false;
   }
   await loadReads();

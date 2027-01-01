@@ -1,3 +1,4 @@
+import { ask } from './ask.js';
 import { closeOnBack } from './back.js';
 import { actionButton } from './data.js';
 import { supabaseClient } from './supabase.js';
@@ -184,8 +185,8 @@ function feedbackRow(note) {
       ...(done ? [] : [claudeLink(note)]),
       actionButton(done ? 'undo-2' : 'check', done ? 'Przywróć' : 'Oznacz jako zrobione', () =>
         change(table().update({ done_at: done ? null : new Date().toISOString() }).eq('id', note.id), 'Nie udało się zapisać.')),
-      actionButton('trash-2', 'Usuń uwagę', () => {
-        if (confirm('Usunąć tę uwagę?')) change(table().delete().eq('id', note.id), 'Nie udało się usunąć.');
+      actionButton('trash-2', 'Usuń uwagę', async () => {
+        if (await ask({ title: 'Usunąć uwagę?' })) change(table().delete().eq('id', note.id), 'Nie udało się usunąć.');
       }),
     ]),
   ]);

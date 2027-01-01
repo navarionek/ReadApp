@@ -1,3 +1,4 @@
+import { ask } from './ask.js';
 import { closeOnBack } from './back.js';
 import { bookPoints } from '../supabase/functions/_shared/logic.js';
 import { buildCoverWall, wallCover } from './coverwall.js';
@@ -88,7 +89,7 @@ export async function openTvLinkDialog() {
     }
   });
   renew.addEventListener('click', async () => {
-    if (!confirm('Nowy link? Stary przestanie działać na telewizorze.')) return;
+    if (!await ask({ title: 'Nowy link?', text: 'Stary przestanie działać na telewizorze.', yes: 'Zrób nowy', no: 'Zostaw stary', sign: 'refresh-cw', danger: false })) return;
     try {
       token = await saveToken(true);
       setLink(token);
@@ -99,7 +100,7 @@ export async function openTvLinkDialog() {
     }
   });
   disable.addEventListener('click', async () => {
-    if (!confirm('Wyłączyć link? Telewizor przestanie pokazywać Czytanko.')) return;
+    if (!await ask({ title: 'Wyłączyć link?', text: 'Telewizor przestanie pokazywać Czytanko.', yes: 'Wyłącz', sign: 'tv' })) return;
     const { error } = await supabaseClient.from('tv_tokens').delete().eq('user_id', state.currentUser.id);
     if (error) {
       showToast('Nie udało się: ' + friendlyError(error));

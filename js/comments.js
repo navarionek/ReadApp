@@ -1,4 +1,5 @@
 import { viewerId } from './admin.js';
+import { ask } from './ask.js';
 import { READ_FIELDS } from './data.js';
 import { coverEl, openComments } from './shelf.js';
 import { state } from './state.js';
@@ -123,7 +124,7 @@ export function commentsSection(book) {
   };
 
   async function removeComment(c) {
-    if (!confirm('Usunąć ten komentarz?')) return;
+    if (!await ask({ title: 'Usunąć komentarz?', text: `„${c.body.length > 90 ? `${c.body.slice(0, 90).trim()}…` : c.body}”` })) return;
     const { data, error } = await supabaseClient.from('book_comments').delete().eq('id', c.id).select('id');
     if (error || !data?.length) {
       showToast('Nie udało się usunąć: ' + (error ? friendlyError(error) : 'brak uprawnień.'));

@@ -1,3 +1,4 @@
+import { ask } from './ask.js';
 import { bookPoints } from '../supabase/functions/_shared/logic.js';
 import { handleDropReading, loadReads } from './data.js';
 import { formatMultiplier, handleDelete, todayInputValue } from './form.js';
@@ -273,12 +274,12 @@ export function openBookEditor(kind, row, { onSaved, onRemoved, create = false, 
     if (kind === 'reads') removed = await handleDelete(row);
     else if (kind === 'reading_now') removed = await handleDropReading(row);
     else if (isPast) {
-      if (!confirm(`Usunąć „${row.title}” z historii?`)) return;
+      if (!await ask({ title: 'Usunąć książkę?', text: `„${row.title}” zniknie z twojej historii.`, book: coverEl(row) })) return;
       const { data, error } = await supabaseClient.from('past_reads').delete().eq('id', row.id).select('id');
       if (error || !data?.length) showToast('Nie udało się usunąć: ' + (error ? friendlyError(error) : 'brak uprawnień.'));
       else removed = true;
     } else {
-      if (!confirm(`Usunąć „${row.title}” z kolejki?`)) return;
+      if (!await ask({ title: 'Już nie chcesz?', text: `„${row.title}” zniknie z kolejki do przeczytania.`, book: coverEl(row) })) return;
       const { data, error } = await supabaseClient.from('reading_queue').delete().eq('id', row.id).select('id');
       if (error || !data?.length) showToast('Nie udało się usunąć: ' + (error ? friendlyError(error) : 'brak uprawnień.'));
       else {

@@ -3,7 +3,7 @@ import { viewerId } from './admin.js';
 import { bookPoints } from '../supabase/functions/_shared/logic.js';
 import { state } from './state.js';
 import { supabaseClient } from './supabase.js';
-import { el, friendlyError, icon, refreshIcons } from './ui.js';
+import { el, friendlyError, icon, refreshIcons, showToast } from './ui.js';
 
 /* ----------------- Oceny książek: fajna / takie se / słaba oraz ranking książek roku ----------------- */
 const RATINGS = [
@@ -18,7 +18,7 @@ async function rateBook(book, value, after) {
   const next = book.rating === value ? null : value;
   const { data, error } = await supabaseClient.from('reads').update({ rating: next }).eq('id', book.id).select('id');
   if (error || !data?.length) {
-    alert('Nie udało się zapisać oceny: ' + (error ? friendlyError(error) : 'brak uprawnień.'));
+    showToast('Nie udało się zapisać oceny: ' + (error ? friendlyError(error) : 'brak uprawnień.'));
     return;
   }
   book.rating = next;

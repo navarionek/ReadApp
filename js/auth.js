@@ -6,7 +6,7 @@ import { closeBookModal, resetShelfCaches } from './shelf.js';
 import { AUTH_ONLY_SECTIONS, goTo } from './shell.js';
 import { state } from './state.js';
 import { supabaseClient } from './supabase.js';
-import { displayNameOf, friendlyError, setHeaderName } from './ui.js';
+import { displayNameOf, friendlyError, setHeaderName, showToast } from './ui.js';
 
 /* ----------------- Auth & User handling ----------------- */
 export async function handleGoogleLogin() {
@@ -16,7 +16,7 @@ export async function handleGoogleLogin() {
     options: { redirectTo: redirectUrl },
   });
   if (error) {
-    alert('Błąd logowania: ' + friendlyError(error));
+    showToast('Błąd logowania: ' + friendlyError(error));
   }
 }
 
@@ -40,7 +40,7 @@ export async function handleLogout() {
   await disablePush({ quiet: true });
   const { error } = await supabaseClient.auth.signOut();
   if (error) {
-    alert('Błąd wylogowania: ' + friendlyError(error));
+    showToast('Błąd wylogowania: ' + friendlyError(error));
     return;
   }
   goTo('start');  // następne logowanie nie zaczyna się od ustawień

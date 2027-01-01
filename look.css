@@ -499,6 +499,15 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .modal-icon svg { width: 2.5rem; height: 2.5rem; }
 .modal-content:not(.book-modal-content) p { margin-bottom: 1.1rem; }
 
+/* „Na pewno?” */
+.ask-sign { background: var(--error); color: var(--bg-card); }
+.ask:not(:has(.btn-danger)) .ask-sign { background: var(--pop); color: var(--pop-ink); }
+.ask-book .book-cover { box-shadow: 0 0 0 4px var(--ink), inset 4px 0 0 rgb(0 0 0 / 0.12); }
+.ask .modal-title { font-size: 1.875rem; }
+.modal-content.ask-card p { margin-bottom: 0; color: var(--text-muted); font-size: 1.0625rem; }
+.ask-card .plain-input { margin-top: 1rem; }
+.btn-danger, .btn-danger:hover { background: var(--error); color: var(--bg-card); box-shadow: none; }
+
 /* Książka: okładka na promieniach */
 .book-modal { background: rgb(21 17 14 / calc(0.72 * var(--seen, 1))); }
 .book-modal-content { border-radius: 1.75rem; }
