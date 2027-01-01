@@ -1,0 +1,289 @@
+/* ----------------- Zaproszenie do Czytanka ----------------- */
+/* Język Wrapped: Anybody rozciągany do szerokości, papier i czerń, odcienie jednego koloru (js/wrapped/palette.js).
+   Motyw sekcji: --bg --fg --a --b --c (ustawia invite.js). */
+@font-face { font-family: 'Anybody'; src: url('../fonts/anybody-latin-ext.woff2') format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: block; unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
+@font-face { font-family: 'Anybody'; src: url('../fonts/anybody-latin.woff2') format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: block; unicode-range: U+0000-00FF, U+02BB-02DC, U+2000-206F, U+2122, U+2212; }
+@font-face { font-family: 'Instrument Sans'; src: url('../fonts/instrument-sans-latin-ext.woff2') format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
+@font-face { font-family: 'Instrument Sans'; src: url('../fonts/instrument-sans-latin.woff2') format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0000-00FF, U+02BB-02DC, U+2000-206F, U+2122, U+2212; }
+
+:root {
+  --ink: #15110e;
+  --paper: #fff6e4;
+  --bg: var(--ink);
+  --fg: var(--paper);
+  --desk: var(--ink);
+  --pad: clamp(1.25rem, 4.5vw, 4.5rem);
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  min-height: 100svh;
+  background: var(--desk);
+  color: var(--fg);
+  font: 500 1.0625rem/1.5 'Instrument Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: clip;
+}
+
+body.open { background: var(--bg); }
+body.loading .stage { opacity: 0; }
+
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+h1:focus { outline: none; }
+
+/* ----- Litery na szerokość linii ----- */
+.fit {
+  display: block;
+  width: 100%;
+  font: 900 3rem/0.86 'Anybody', 'Arial Black', sans-serif;
+  font-weight: var(--wght, 900);
+  font-stretch: var(--wdth, 100%);
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding-top: 0.13em;  /* miejsce na kreski nad Ó, Ś, Ż */
+}
+
+.fit > span { display: inline-block; }
+
+/* ----- Zamknięta książka ----- */
+.stage {
+  --w: min(68vw, 40svh, 25rem);
+  --t: calc(var(--w) * 0.13);
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  justify-items: center;
+  align-items: center;
+  gap: 1.5rem;
+  background: var(--desk);
+  color: var(--ink);
+  perspective: 1600px;
+  overflow: hidden;
+  transition: opacity 0.5s;
+}
+
+.stage-from {
+  align-self: end;
+  padding: 0 1.5rem;
+  font-size: clamp(1.125rem, 2.6vw, 1.5rem);
+  font-weight: 600;
+  text-align: center;
+}
+
+.stage-open {
+  align-self: start;
+  padding: 0.7rem 1.6rem;
+  border-radius: 3rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.stage-from, .stage-open { transition: opacity 0.3s; }
+.opening .stage-from, .opening .stage-open { opacity: 0; }
+
+.book {
+  --rx: 8deg;
+  --ry: -24deg;
+  position: relative;
+  z-index: 1;
+  width: var(--w);
+  height: calc(var(--w) * 1.5);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.opening .book { transition: none; pointer-events: none; }
+.book > span, .b-front, .b-inner { position: absolute; inset: 0; }
+
+.b-back {
+  background: var(--deep);
+  border-radius: 0.2rem 0.5rem 0.5rem 0.2rem;
+  transform: translateZ(calc(var(--t) * -1));
+  box-shadow: -1.5rem 2rem 3.5rem rgb(0 0 0 / 0.35);
+}
+
+.book > .b-edge {
+  background: repeating-linear-gradient(90deg, #f6ead2 0 1px, #d9caa9 1px 3px);
+  backface-visibility: hidden;
+}
+
+.book > .b-side { inset: 1.2% auto 1.2% calc(98% - var(--t) / 2); width: var(--t); transform: translateZ(calc(var(--t) / -2)) rotateY(90deg); }
+.book > .b-top, .book > .b-bottom { inset: auto 2% auto 0; height: var(--t); background: repeating-linear-gradient(0deg, #f6ead2 0 1px, #d9caa9 1px 3px); }
+.book > .b-bottom { bottom: calc(1.2% - var(--t) / 2); transform: translateZ(calc(var(--t) / -2)) rotateX(-90deg); }
+.book > .b-top { top: calc(1.2% - var(--t) / 2); transform: translateZ(calc(var(--t) / -2)) rotateX(90deg); }
+
+/* Ostatnia strona ma kolor zaproszenia: kamera wpada w nią i tło już się zgadza */
+.book > .b-end { inset: 1.2% 2% 1.2% 0; background: var(--bg); transform: translateZ(-7px); }
+
+.book > .b-leaf {
+  inset: 1.2% 2% 1.2% 0;
+  background: linear-gradient(90deg, #d8c8a6, #fff6e4 14%);
+  transform-origin: 0 50%;
+  transform: translateZ(calc(-6px + var(--i, 0) * 1px));
+}
+.b-leaf:nth-of-type(7) { --i: 1; }
+.b-leaf:nth-of-type(8) { --i: 2; }
+.b-leaf:nth-of-type(9) { --i: 3; }
+.b-leaf:nth-of-type(10) { --i: 4; }
+.b-leaf:nth-of-type(11) { --i: 5; }
+
+.b-cover { transform-origin: 0 50%; transform-style: preserve-3d; }
+.b-front, .b-inner { backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 0.2rem 0.5rem 0.5rem 0.2rem; }
+.b-inner { background: var(--a); transform: rotateY(180deg); }
+
+.b-front {
+  display: flex;
+  flex-direction: column;
+  padding: 9% 8% 7% 13%;
+  overflow: hidden;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.2), transparent 5%, rgb(0 0 0 / 0.16) 6.5%, transparent 9%) var(--bg);
+  text-align: left;
+}
+
+.b-sun { position: absolute; left: 24%; top: 47%; width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--a); }
+.b-logo { position: relative; width: 44%; margin-bottom: auto; }
+.b-name, .b-year { position: relative; display: block; }
+.b-year { color: var(--fg); }
+
+/* ----- Strony zaproszenia ----- */
+section {
+  position: relative;
+  padding: clamp(3.5rem, 9vw, 8rem) var(--pad);
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* Litery startują ściśnięte i rozciągają się do pełnej linii */
+main .fit { transition: font-stretch 1.1s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s; }
+main .fit:nth-of-type(2) { transition-delay: 0.12s; }
+main .fit:nth-of-type(3) { transition-delay: 0.24s; }
+main section:not(.seen) .fit { font-stretch: 50%; opacity: 0; }
+main .fit.measuring, main section.plan .fit { transition: none; }
+main section:not(.seen) .fit.measuring { font-stretch: var(--wdth); }
+
+.lead { max-width: 33rem; font-size: clamp(1.125rem, 1.7vw, 1.4375rem); line-height: 1.45; text-wrap: pretty; }
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  min-height: 100svh;
+  padding-top: max(var(--pad), env(safe-area-inset-top));
+  padding-bottom: max(var(--pad), env(safe-area-inset-bottom));
+}
+
+.hero > :not(.sun), .finale > :not(.sun) { position: relative; }
+
+.hero-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.75rem 3rem;
+}
+
+/* Słońce nowego roku wschodzi zza dolnej krawędzi */
+.sun {
+  position: absolute;
+  left: 52%;
+  top: 46%;
+  width: max(70vw, 70svh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--a);
+  transition: transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+section:not(.seen) .sun { transform: translateY(60%); }
+
+.login {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 3.75rem;
+  padding: 0.6rem 1.75rem 0.6rem 0.75rem;
+  border: 0;
+  border-radius: 4rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 1.125rem/1.2 'Instrument Sans', system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.login:not(:has(.g-mark)) { padding-left: 1.75rem; }
+.login:hover { transform: scale(1.04); }
+.login:active { transform: scale(0.98); }
+.login:disabled { opacity: 0.6; cursor: wait; }
+.login:focus-visible { outline-color: var(--fg); }
+
+.g-mark { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #fff; }
+.g-mark svg { width: 1.35rem; }
+
+.hint { max-width: 22rem; margin-top: 0.75rem; font-size: 1rem; }
+.cta-error { max-width: 22rem; margin-top: 0.75rem; padding: 0.6rem 0.9rem; border-radius: 0.5rem; background: var(--paper); color: #a11212; font-size: 1rem; }
+
+/* ----- Suwak i półka ----- */
+.plan-control { display: grid; gap: 0.5rem; max-width: 40rem; margin: clamp(1.25rem, 3vw, 2.5rem) 0; }
+.plan-control output { font-size: clamp(1.25rem, 2.4vw, 1.75rem); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+input[type='range'] { -webkit-appearance: none; appearance: none; width: 100%; height: 3rem; background: none; cursor: grab; touch-action: pan-y; }
+input[type='range']::-webkit-slider-runnable-track { height: 0.75rem; border-radius: 1rem; background: linear-gradient(90deg, var(--b) var(--fill), var(--c) var(--fill)); }
+input[type='range']::-moz-range-track { height: 0.75rem; border-radius: 1rem; background: linear-gradient(90deg, var(--b) var(--fill), var(--c) var(--fill)); }
+/* Uchwyt jest małą stojącą książką */
+input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 1.9rem; height: 2.75rem; margin-top: -1rem; border: 0; border-radius: 0.2rem 0.4rem 0.4rem 0.2rem; background: linear-gradient(90deg, #0006 0.3rem, transparent 0.3rem) var(--a); box-shadow: 0 0.25rem 0.6rem #0004; }
+input[type='range']::-moz-range-thumb { width: 1.9rem; height: 2.75rem; border: 0; border-radius: 0.2rem 0.4rem 0.4rem 0.2rem; background: linear-gradient(90deg, #0006 0.3rem, transparent 0.3rem) var(--a); box-shadow: 0 0.25rem 0.6rem #0004; }
+
+.shelf { display: grid; gap: 1.1rem; }
+.shelf-row { display: flex; align-items: flex-end; gap: 2px; height: clamp(4.5rem, 11vw, 9.5rem); border-bottom: 0.5rem solid var(--fg); }
+.shelf-gap { flex: 1 1 0; }
+
+.spine {
+  flex: var(--w) 1 0;
+  height: var(--h);
+  border-radius: 0.15rem 0.15rem 0 0;
+  background: linear-gradient(var(--m), var(--m)) 0 18% / 100% 8% no-repeat var(--s);
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform 0.2s;
+}
+.spine.on { transform: none; transition: transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) var(--d); }
+
+.note { max-width: 36rem; margin-top: 1.5rem; }
+
+/* ----- Pasy z zasadami ----- */
+.band .lead { margin-top: clamp(1rem, 2.5vw, 2rem); }
+.band:nth-child(even) .lead { margin-left: auto; }
+
+.finale { display: grid; gap: clamp(1.75rem, 4vw, 3.5rem); min-height: 90svh; align-content: center; }
+.finale-logo { width: 9rem; }
+
+/* ----- Zły link ----- */
+.problem { display: grid; align-content: center; justify-items: start; gap: 1rem; max-width: 34rem; min-height: 100svh; margin: 0 auto; padding: 2rem var(--pad); color: var(--paper); }
+.problem svg { width: 8rem; margin-bottom: 1rem; }
+.problem h1 { font: 800 clamp(2rem, 7vw, 3.25rem)/1 'Anybody', sans-serif; }
+.problem .login { background: var(--paper); color: var(--ink); }
+
+@media (max-width: 640px) {
+  .hero-foot { flex-direction: column; }
+  .login { max-width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, main .fit { transition: none !important; }
+}

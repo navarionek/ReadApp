@@ -4,7 +4,7 @@ import { formatMultiplier, loadMultipliers } from './form.js';
 import { currentScreen, goTo, showScreen } from './shell.js';
 import { state } from './state.js';
 import { supabaseClient } from './supabase.js';
-import { currentYear, el, friendlyError, icon, refreshIcons, setHeaderName } from './ui.js';
+import { currentYear, el, friendlyError, icon, refreshIcons, setHeaderName, showToast } from './ui.js';
 import { syncWrappedEntry } from './wrapped.js';
 
 /* ----------------- Profile ----------------- */
@@ -226,39 +226,109 @@ export function showAllowedEmailMessage(text, isError = false) {
 
 export async function loadAllowedEmails() {
   const list = document.getElementById('allowed-email-list');
-  const { data, error } = await supabaseClient.from('allowed_emails').select('email').order('email');
+  const { data, error } = await supabaseClient.from('allowed_emails').select('email, invite_name, invite_token').order('email');
   if (error) {
     list.replaceChildren(el('div', { class: 'status-box', text: 'Nie udało się wczytać listy. ' + friendlyError(error) }));
     return;
   }
-  list.replaceChildren(...data.map(row => el('div', { class: 'multiplier-row' }, [
-    el('span', { class: 'plain-input', text: row.email }),
+  list.replaceChildren(...data.map(row => el('div', { class: 'invite-row' }, [
+    el('div', { class: 'invite-who' }, [
+      ...(row.invite_name ? [el('strong', { text: row.invite_name })] : []),
+      el('span', { text: row.email }),
+    ]),
+    actionButton('send', row.invite_token ? 'Pokaż zaproszenie' : 'Zrób zaproszenie', () => openInvite(row)),
     actionButton('trash-2', 'Usuń adres', () => handleAllowedEmailDelete(row.email)),
   ])));
   refreshIcons();
+}
+
+// Dopisuje adres do listy i zwraca token linku; null = nie wyszło (komunikat już pokazany)
+async function createInvite(email, name) {
+  const { data, error } = await supabaseClient.rpc('create_invite', { p_email: email, p_name: name });
+  if (error || !data) {
+    showAllowedEmailMessage('Nie udało się zrobić zaproszenia: ' + friendlyError(error), true);
+    return null;
+  }
+  return data;
 }
 
 export async function handleAllowedEmailAdd(e) {
   e.preventDefault();
   const form = e.target;
   const email = document.getElementById('new-allowed-email').value.trim().toLowerCase();
-  if (!email) return;
+  const name = document.getElementById('new-allowed-name').value.trim();
+  if (!email || !name) return;
 
-  const { data, error } = await supabaseClient.from('allowed_emails').insert({ email }).select('email');
-  if (error || !data?.length) {
-    const msg = error?.code === '23505'
-      ? 'Ten adres już jest na liście.'
-      : 'Nie udało się dodać: ' + (error ? friendlyError(error) : 'brak uprawnień admina.');
-    showAllowedEmailMessage(msg, true);
-    return;
-  }
+  const button = form.querySelector('button');
+  button.disabled = true;
+  const token = await createInvite(email, name);
+  button.disabled = false;
+  if (!token) return;
   form.reset();
-  showAllowedEmailMessage(`Dodano ${email}. Ta osoba może się teraz zalogować.`);
+  showAllowedEmailMessage(`Dodano ${email}. Wyślij tej osobie link z zaproszeniem.`);
+  showInviteDialog(name, token);
   await loadAllowedEmails();
 }
 
+// Adresy dodane przed zaproszeniami nie mają imienia ani linku: pytamy o imię i robimy je teraz
+async function openInvite({ email, invite_name: name, invite_token: token }) {
+  if (token) {
+    showInviteDialog(name, token);
+    return;
+  }
+  const entered = prompt(`Imię na zaproszeniu dla ${email}:`)?.trim().slice(0, 30);
+  if (!entered) return;
+  const fresh = await createInvite(email, entered);
+  if (!fresh) return;
+  showInviteDialog(entered, fresh);
+  await loadAllowedEmails();
+}
+
+function showInviteDialog(name, token) {
+  const link = new URL(`zaproszenie/#${token}`, window.location.origin + window.location.pathname).href;
+  const copy = el('button', { type: 'button', class: 'btn btn-primary' }, [icon('copy'), el('span', { text: 'Kopiuj link' })]);
+  const share = el('button', { type: 'button', class: 'btn btn-outline' }, [icon('share-2'), el('span', { text: 'Wyślij' })]);
+  const preview = el('a', { class: 'btn btn-outline', href: link, target: '_blank', rel: 'noopener' }, [icon('eye'), el('span', { text: 'Podgląd' })]);
+  const close = el('button', { type: 'button', class: 'btn btn-outline', text: 'Zamknij' });
+
+  const finish = () => {
+    document.removeEventListener('keydown', onKey);
+    overlay.remove();
+  };
+  const onKey = e => { if (e.key === 'Escape') finish(); };
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast('Skopiowano link.');
+    } catch {
+      showToast('Nie udało się skopiować; zaznacz link w okienku.');
+    }
+  });
+  share.hidden = !navigator.share;
+  share.addEventListener('click', () => {
+    navigator.share({ title: 'Zaproszenie do Czytanka', url: link }).catch(() => {});  // zamknięcie okna systemu też odrzuca
+  });
+  close.addEventListener('click', finish);
+
+  const overlay = el('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'invite-title' }, [
+    el('div', { class: 'modal-content tv-link-modal' }, [
+      el('div', { class: 'modal-icon' }, [icon('send')]),
+      el('h2', { id: 'invite-title', class: 'modal-title', text: `Zaproszenie: ${name}` }),
+      el('p', { text: 'Wyślij ten link. Otworzy się książka z tym imieniem na okładce, a w środku przycisk do logowania.' }),
+      el('code', { class: 'tv-link', text: link }),
+      el('p', { class: 'hint', text: 'Zalogować się można tylko kontem Google z podanym adresem.' }),
+      el('div', { class: 'tv-link-actions' }, [copy, share, preview, close]),
+    ]),
+  ]);
+  document.addEventListener('keydown', onKey);
+  overlay.addEventListener('click', e => { if (e.target === overlay) finish(); });
+  document.body.appendChild(overlay);
+  refreshIcons();
+  copy.focus();
+}
+
 export async function handleAllowedEmailDelete(email) {
-  if (!confirm(`Usunąć ${email} z listy? Istniejące konto zostanie, ale nowe nie powstanie.`)) return;
+  if (!confirm(`Usunąć ${email} z listy? Link z zaproszeniem przestanie działać. Istniejące konto zostanie, ale nowe nie powstanie.`)) return;
 
   const { data, error } = await supabaseClient.from('allowed_emails').delete().eq('email', email).select('email');
   if (error || !data?.length) {

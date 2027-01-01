@@ -605,17 +605,19 @@
         <div class="card">
           <div class="card-header">
             <i data-lucide="user-plus" class="card-icon"></i>
-            <h2>Kto może się zalogować</h2>
+            <h2>Zaproszenia</h2>
           </div>
-          <p class="card-intro">Tylko adresy z tej listy mogą założyć konto w Czytanku (logowanie przez Google). Usunięcie adresu nie kasuje istniejącego konta.</p>
-          <div id="allowed-email-list" class="multiplier-admin-list"></div>
-          <form id="allowed-email-form" class="multiplier-row multiplier-add">
-            <input type="email" id="new-allowed-email" class="plain-input" placeholder="adres@gmail.com" maxlength="254" required aria-label="Adres e-mail nowej osoby" />
-            <button type="submit" class="btn btn-primary btn-icon" aria-label="Dodaj adres" title="Dodaj adres">
-              <i data-lucide="plus"></i>
+          <p class="card-intro">Podaj imię i adres Google nowej osoby, a dostaniesz link z imiennym zaproszeniem. Tylko adresy z tej listy mogą założyć konto. Usunięcie adresu nie kasuje istniejącego konta.</p>
+          <form id="allowed-email-form" class="invite-form">
+            <input type="text" id="new-allowed-name" class="plain-input" placeholder="Imię" maxlength="30" required autocomplete="off" aria-label="Imię nowej osoby" />
+            <input type="email" id="new-allowed-email" class="plain-input" placeholder="adres@gmail.com" maxlength="254" required autocomplete="off" aria-label="Adres e-mail nowej osoby" />
+            <button type="submit" class="btn btn-primary">
+              <i data-lucide="send"></i>
+              <span>Zrób zaproszenie</span>
             </button>
           </form>
           <div id="allowed-email-message" class="form-msg" hidden></div>
+          <div id="allowed-email-list" class="multiplier-admin-list"></div>
         </div>
       </section>
     </div>

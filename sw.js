@@ -81,6 +81,9 @@ self.addEventListener('fetch', event => {
   // Timer tury (/timer/) to osobna strona: bez cache, żeby nie nadpisał apki pod kluczem './'
   if (new URL(req.url).pathname.startsWith(new URL('./timer/', self.registration.scope).pathname)) return;
 
+  // Zaproszenie (/zaproszenie/) tak samo: jego strona zapisałaby się pod './' zamiast apki
+  if (new URL(req.url).pathname.startsWith(new URL('./zaproszenie/', self.registration.scope).pathname)) return;
+
   // Nawigacje (też powrót z OAuth z ?code=...) trzymamy pod jednym kluczem
   const cacheKey = req.mode === 'navigate' ? './' : req;
 
