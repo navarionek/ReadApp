@@ -53,6 +53,7 @@
 }
 
 * {
+  touch-action: manipulation;  /* bez przybliżania podwójnym stuknięciem; dwoma palcami dalej można */
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -6672,9 +6673,24 @@ body:has(.cover-bg) .screen[data-screen="start"] .prize-banner {
   opacity: 0;
 }
 
-/* Zanim ruszy intro (czekamy na dane i okładki): samo tło, ściana schowana */
-.cover-bg.intro-waiting .tv-wall {
-  visibility: hidden;
+/* Zanim ruszy intro (czekamy na logowanie, dane i okładki), wszystko zakrywa gładkie tło, a potem znika. Ściana
+   pod nim jest już narysowana: iPhone odsłaniał ją kawałkami, gdy rysował dopiero w chwili startu. */
+.intro-pending body::after,
+body.intro-cover::after {
+  content: "";
+  position: fixed;
+  inset: -10vh 0;
+  z-index: 90000;
+  background: var(--bg-body);
+}
+
+body.intro-uncover::after {
+  animation: intro-uncover 0.33s ease-out both;
+  pointer-events: none;
+}
+
+@keyframes intro-uncover {
+  to { opacity: 0; }
 }
 
 .wall-intro main.container,

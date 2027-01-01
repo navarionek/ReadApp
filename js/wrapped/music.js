@@ -6,6 +6,14 @@ const TRACK = 'audio/wrapped.mp3';
 const LOOP = [52.9935, 148.9941];  // sekundy: ten sam fragment wraca po 48 taktach
 const VOLUME = 0.6;
 
+// iPhone traktuje Web Audio jak dźwięki dodatkowe i wycisza je przełącznikiem dzwonka. „playback” = gra jak muzyka.
+// Po zamknięciu wracamy do zwykłego trybu, żeby nie trzymać cudzej muzyki w pauzie.
+function asMusic(on) {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto';
+  } catch {}
+}
+
 let ctx = null;
 let master = null;
 let tone = null;    // filtr dolnoprzepustowy: przymyka się na pauzie, jakby ktoś zamknął drzwi
@@ -14,6 +22,7 @@ let noise = null;
 let source = null;
 let bytes = null;   // pobierany plik
 let tune = null;    // rozkodowany utwór
+let decoding = null; // trwające rozkodowanie: kilka stuknięć naraz nie robi tego kilka razy
 let playing = false;
 
 const freq = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -68,6 +77,7 @@ function wire() {
 export async function start() {
   if (!(window.AudioContext || window.webkitAudioContext)) return;
   try {
+    asMusic(enabled());
     if (!ctx) wire();
     ctx.resume();
     playing = true;
@@ -77,9 +87,10 @@ export async function start() {
     if (!tune) {
       preload();
       const file = await bytes;
-      if (!file || tune) return;
+      if (!file) return;
       // decodeAudioData zabiera bufor, więc dostaje kopię
-      tune = await ctx.decodeAudioData(file.slice(0));
+      if (!tune) decoding ??= ctx.decodeAudioData(file.slice(0)).finally(() => { decoding = null; });
+      tune ??= await decoding;
       bytes = null;
     }
     if (!playing || source || !enabled()) return;  // ktoś zdążył zamknąć albo wyciszyć
@@ -116,6 +127,7 @@ export function stop() {
     source = null;
     tone.frequency.value = 20000;
     ctx.suspend();
+    asMusic(false);
   }, 700);
 }
 

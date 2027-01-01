@@ -67,6 +67,8 @@ function makeSound(file) {
   const prepare = () => {
     const Context = window.AudioContext || window.webkitAudioContext;
     if (!Context) return;
+    // iPhone: gra także przy wyciszonym dzwonku
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* starszy Safari */ }
     ctx = new Context();
     master = ctx.createGain();
     master.connect(ctx.destination);

@@ -132,6 +132,8 @@ window.addEventListener('DOMContentLoaded', () => {
     let reloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadController || reloading) return;
+      // Dopiero co otwarta apka ma już nowe pliki (sw.js zawsze pyta serwer): bez drugiego startu na oczach
+      if (performance.now() < 15000) return;
       reloading = true;
       window.location.reload();
     });
@@ -149,7 +151,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (state.currentUser) loadReads();
   });
 
-  supabaseClient.auth.onAuthStateChange((_event, session) => {
+  const onSession = session => {
     const user = session?.user || null;
     // Odświeżenie tokenu co godzinę też tu trafia, dane przeładowujemy tylko przy zmianie usera
     const userChanged = (user?.id || null) !== (state.currentUser?.id || null);
@@ -169,5 +171,28 @@ window.addEventListener('DOMContentLoaded', () => {
         linkedBook = null;
       }, 0);
     }
+  };
+
+  // Zaraz po otwarciu apki na telefonie sieć bywa jeszcze nieczynna. Supabase nie może wtedy odświeżyć logowania
+  // i zgłasza brak osoby, choć jej sesja dalej jest zapisana: próbujemy chwilę, zanim pokażemy okno logowania.
+  const sessionSaved = () => {
+    try {
+      return Object.keys(localStorage).some(k => k.startsWith('sb-') && k.endsWith('-auth-token'));
+    } catch {
+      return false;
+    }
+  };
+  const recover = async (tries = 4) => {
+    await new Promise(resolve => setTimeout(resolve, 700));
+    if (state.currentUser) return;  // w międzyczasie się udało
+    const { data } = await supabaseClient.auth.getSession().catch(() => ({ data: null }));
+    if (state.currentUser) return;
+    if (data?.session || tries <= 1 || !sessionSaved()) onSession(data?.session);
+    else recover(tries - 1);
+  };
+
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === 'INITIAL_SESSION' && !session && sessionSaved()) recover();
+    else onSession(session);
   });
 });

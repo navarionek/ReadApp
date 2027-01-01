@@ -201,9 +201,12 @@ export function playStartIntro() {
   body.classList.add('wall-intro');
 
   // Najpierw wszystko się wczytuje (dane z bazy, karty Startu, okładki ściany), a w tym czasie
-  // ekran jest pusty (samo tło). Animacja rusza dopiero, gdy telefon nie robi nic ciężkiego
+  // ekran zakrywa gładkie tło. Animacja rusza dopiero, gdy telefon nie robi nic ciężkiego
   // w tle (inaczej przycinała), najpóźniej po INTRO_WAIT_MAX.
-  bg.classList.add('intro-waiting');
+  body.classList.add('intro-cover');
+  // Od razu w skali z początku ruchu: przeglądarka rysuje ścianę pod zasłoną w tej wielkości, w jakiej ją pokaże
+  const zoomed = `rotate(-7deg) scale(${INTRO_FROM})`;
+  bg.querySelector('.tv-wall').style.transform = zoomed;
   const dataReady = new Promise(resolve => { intro.dataDone = resolve; });
   const coversReady = () => {
     const urls = new Map();
@@ -224,7 +227,7 @@ export function playStartIntro() {
   const finish = () => {
     // Karty już wjechały: bez tego ruszyłoby jeszcze zwykłe wejście ekranu (.screen-enter)
     document.querySelector('.screen[data-screen="start"]')?.classList.remove('screen-enter');
-    body.classList.remove('wall-intro', 'wall-intro-reveal');
+    body.classList.remove('wall-intro', 'wall-intro-reveal', 'intro-cover', 'intro-uncover');
     cards().forEach(card => card.style.removeProperty('--intro-delay'));
     const { pending } = intro;
     intro = null;
@@ -233,16 +236,16 @@ export function playStartIntro() {
 
   const start = () => {
     const wall = bg.querySelector('.tv-wall');
-    bg.classList.remove('intro-waiting');
+    body.classList.add('intro-uncover');
+    wall?.style.removeProperty('transform');
     if (!wall?.animate) {
       finish();
       return;
     }
-    // Skala od INTRO_FROM do zwykłej, ściana wyłania się z przezroczystości na początku ruchu
+    // Skala od INTRO_FROM do zwykłej; ścianę na początku ruchu odsłania gasnąca zasłona (style.css)
     wall.animate([
-      { transform: `rotate(-7deg) scale(${INTRO_FROM})`, opacity: 0 },
-      { opacity: 1, offset: 0.3 },
-      { transform: `rotate(-7deg) scale(${INTRO_TO})`, opacity: 1 },
+      { transform: zoomed },
+      { transform: `rotate(-7deg) scale(${INTRO_TO})` },
     ], { duration: INTRO_ZOOM, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
 
     // Kolumny pędzą i hamują do zwykłego tempa (updatePlaybackRate zachowuje ich położenie)

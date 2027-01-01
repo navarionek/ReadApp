@@ -1,5 +1,5 @@
 // Podbij wersję przy zmianie listy ASSETS; zwykłe deploye i tak łapie network-first
-const CACHE_NAME = 'czytanko-v220';
+const CACHE_NAME = 'czytanko-v221';
 const ASSETS = [
   './',
   './index.html',
@@ -65,6 +65,7 @@ const ASSETS = [
   './supabase/functions/_shared/badges.js',
   './manifest.json',
   './manifest-eink.json',
+  './manifest-light.json',
   './icon-192x192.png',
   './icon-512x512.png'
 ];

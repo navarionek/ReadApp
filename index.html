@@ -22,6 +22,8 @@
       // Czytnik: biały manifest (biały ekran startowy). Kolor tła z manifestu Android bierze też na dolny pasek
       // systemu, więc telefon zostaje przy ciemnym. Zmiana działa po ponownym dodaniu apki do ekranu głównego.
       if (eink) document.querySelector('link[rel="manifest"]').href = 'manifest-eink.json';
+      // iPhone nie ma tego dolnego paska, a kolor z manifestu pokazuje przy otwieraniu: w jasnym motywie ma być jasny, nie czarny
+      else if (!dark && 'standalone' in navigator) document.querySelector('link[rel="manifest"]').href = 'manifest-light.json';
       // Własny kolor (ustawienia): od pierwszej klatki, bez migania domyślnym
       try {
         const mine = localStorage.getItem('myColor');

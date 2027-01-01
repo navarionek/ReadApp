@@ -285,7 +285,7 @@ export async function openPlayer(d, { onClose, startAt = 0 } = {}) {
   stage.addEventListener('pointerup', release);
   stage.addEventListener('pointercancel', release);
   // Przeglądarka mogła nie puścić muzyki przy otwarciu: wtedy rusza z pierwszym stuknięciem albo klawiszem
-  ['pointerup', 'keydown'].forEach(type => root.addEventListener(type, () => music.unlock(), true));
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach(type => root.addEventListener(type, () => music.unlock(), true));
   stage.addEventListener('contextmenu', e => e.preventDefault());
 
   const onKey = e => {
