@@ -36,10 +36,23 @@ const DEFINITIONS = [
   { id: 'classic', icon: 'scroll-text', test: s => s.classic >= 1 },
   { id: 'nonstop', icon: 'calendar-range', test: s => s.months === 12 },
   { id: 'giant', icon: 'mountain', test: s => s.giant },
+  { id: 'goal', icon: 'handshake', test: s => !!s.goalDone },
+  { id: 'goalhalf', icon: 'hourglass', test: s => !!s.goalHalf && s.goalHalf.getMonth() < 6 },
+  { id: 'goalplus', icon: 'trending-up', test: s => !!s.goalPlus },
 ];
 
 const INFO = new Map(BADGE_INFO.map(b => [b.id, b]));
 export const BADGES = DEFINITIONS.map(d => ({ ...INFO.get(d.id), ...d }));
+
+// Cel roku: kiedy padła dana część (Date) albo null. Obniżenie celu tuż przed metą nie daje odznaki, dlatego musi
+// minąć co najmniej miesiąc od jego ustawienia albo obniżenia (set_at, pilnuje baza)
+const GOAL_AGE = 30 * DAY_MS;
+function goalReached({ goal, books }, share) {
+  if (!goal) return null;
+  const read = books.filter(b => !b.unfinished).map(b => new Date(b.created_at)).sort((a, b) => a - b);
+  const at = read[Math.ceil(goal.books * share) - 1];
+  return at && at - new Date(goal.set_at) >= GOAL_AGE ? at : null;
+}
 
 const hasLabel = (book, label) => (book.multiplier_labels || []).some(l => l.toLowerCase() === label);
 
@@ -92,6 +105,9 @@ export function badgeStats(reader, rank, ranked = []) {
     classic: books.filter(b => b.published_year != null && b.published_year < 1950).length,
     months: months.size,
     giant,
+    goalDone: goalReached(reader, 1),
+    goalHalf: goalReached(reader, 0.5),
+    goalPlus: goalReached(reader, 1.5),
   };
 }
 

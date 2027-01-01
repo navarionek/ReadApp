@@ -26,4 +26,7 @@ export const BADGE_INFO = [
   { id: 'classic', name: 'Klasyka', desc: 'Książka wydana przed 1950 rokiem' },
   { id: 'nonstop', name: 'Bez przerw', desc: 'Wpis w każdym miesiącu roku, od stycznia do grudnia' },
   { id: 'giant', name: 'Gigant', desc: 'Najdłuższa skończona książka w całej grupie w tym roku' },
+  { id: 'goal', name: 'Słowny', desc: 'Zrobiony cel roku, ustawiony co najmniej miesiąc wcześniej' },
+  { id: 'goalhalf', name: 'Półmetek przed czasem', desc: 'Połowa celu roku do końca czerwca (cel ustawiony miesiąc wcześniej)' },
+  { id: 'goalplus', name: 'Ponad plan', desc: '150% celu roku (cel ustawiony miesiąc wcześniej)' },
 ];

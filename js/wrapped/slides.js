@@ -1,5 +1,6 @@
 import { bookPoints } from '../../supabase/functions/_shared/logic.js';
-import { formatBookYear, icon } from '../ui.js';
+import { formatBookYear, friendlyError, icon } from '../ui.js';
+import { goalPicker, rate, saveYearGoal } from '../yeargoal.js';
 import { cardArt, faceArt, openBook, PALACE, PALACE_WINDOWS, things, turtle } from './art.js';
 import { CARDS, firstName, plural, TRAITS } from './data.js';
 import {
@@ -908,7 +909,86 @@ function nextPage(d) {
   };
 }
 
-/* ===== 26. Finał ===== */
+/* ===== 26. Obietnica: cel roku ===== */
+function promisePage(d) {
+  const { goal } = d;
+  const read = d.finished.length;
+  const extra = read - goal;
+  const over = new Date() >= new Date(d.year + 1, 0, 1);
+  const hit = extra >= 0 ? new Date(d.finished[goal - 1].created_at) : null;
+  return {
+    id: 'promise', theme: 'pale', title: `Cel: ${books(goal)}, przeczytane: ${read}`, dur: 7800,
+    render(ctx) {
+      // Jedna książka = jeden grzbiet: wypełniony, gdy przeczytana, pusty, gdy zabrakło, w innym kolorze ponad cel
+      const n = Math.max(goal, read);
+      const room = clamp(ctx.size.h / ctx.size.u - 108, 42, 90);
+      const sizeFor = cols => Math.min(88 / cols, (room / Math.ceil(n / cols)) * 0.72, 24);
+      const cols = Array.from({ length: Math.min(n, 40) }, (_, i) => i + 1).reduce((best, c) => (sizeFor(c) >= sizeFor(best) ? c : best), 1);
+      const grid = style(h('div', 'wr-promise', Array.from({ length: n }, (_, i) => h('span', i >= goal ? 'extra' : i < read ? 'read' : '',
+        i < read && delay(h('i', 'pop'), 900 + (i / read) * 2000)))), { '--cols': String(cols), '--cell': `calc(var(--u) * ${sizeFor(cols)})` });
+      if (hit) ctx.at(3000, () => ctx.sfx('win'));
+      const verdict = extra > 0 ? ['Słowo dotrzymane, i to z górką: ', b(`${extra} ${plural(extra, 'książka', 'książki', 'książek')} ponad plan`), '.']
+        : extra === 0 ? ['Słowo dotrzymane, ', b('co do książki'), '.']
+          : !over ? ['Do celu brakuje jeszcze ', b(booksGen(-extra)), '. Czas do 31 grudnia.']
+            : ['Do celu zabrakło ', b(booksGen(-extra)), read >= goal * 0.75 ? '. Prawie!' : '. Nowy rok, nowa liczba.'];
+      return [
+        say(0, `Cel na ${d.year}: `, b(books(goal)), '. Przeczytane:'),
+        fit(String(read), { max: 52, at: 300, cls: 'wr-giant' }),
+        grid,
+        say(3000, verdict),
+        hit && small(3500, `Cel padł ${hit.getDate()} ${MONTHS_OF[hit.getMonth()]}.`),
+      ];
+    },
+  };
+}
+
+/* ===== 27. Cel na kolejny rok ===== */
+function askPage(d) {
+  const year = d.year + 1;
+  return {
+    id: 'ask', theme: 'ink', title: `Ile książek w ${year}?`, dur: 15000,
+    render(ctx) {
+      let touched = false;
+      const pace = h('p', 'wr-say wr-center');
+      const note = h('p', 'wr-small wr-center', 'Zmienisz go w każdej chwili na Starcie.');
+      note.setAttribute('role', 'status');
+      const save = h('button', 'wr-cta', 'Ustaw cel');
+      save.type = 'button';
+      const picker = goalPicker({ start: d.askedGoal || Math.max(1, d.finished.length), typed: false, label: 'Liczba książek', change: n => {
+        pace.textContent = rate(n, year);
+        save.disabled = false;
+        save.textContent = 'Ustaw cel';
+        if (touched) ctx.setDur(Infinity);  // ktoś wybiera: strona czeka
+      } });
+      picker.init();
+      picker.node.addEventListener('pointerdown', () => { touched = true; });
+      picker.node.addEventListener('keydown', () => { touched = true; });
+      save.addEventListener('click', async () => {
+        ctx.setDur(Infinity);
+        const n = picker.value();
+        save.disabled = true;
+        try {
+          await saveYearGoal(year, n);
+          d.askedGoal = n;
+          save.textContent = 'Zapisane';
+          note.textContent = 'Trzymamy za słowo. Za rok to sprawdzimy.';
+          ctx.sfx('win');
+          ctx.setDur(ctx.now() + 2600);
+        } catch (err) {
+          save.disabled = false;
+          note.textContent = `Nie udało się zapisać. ${friendlyError(err)}`;
+        }
+      });
+      return [
+        say(0, d.finished.length ? `W ${d.year} wyszło ${d.finished.length}. A ile książek w` : 'Ile książek w'),
+        fit(`${year}?`, { max: 40, at: 200, cls: 'wr-giant' }),
+        delay(h('div', 'wr-ask rise', picker.node, pace, save, note), 700),
+      ];
+    },
+  };
+}
+
+/* ===== 28. Finał ===== */
 function finalPage(d) {
   return {
     id: 'final', theme: 'main', title: 'Podsumowanie roku', dur: Infinity,
@@ -986,6 +1066,8 @@ export function buildSlides(d) {
     n >= 3 && triviaPage(d),
     cardPage(d),
     d.current.length + d.queue.length > 0 && nextPage(d),
+    d.goal && promisePage(d),
+    d.askGoal && askPage(d),
     finalPage(d),
   ].filter(Boolean);
 }
