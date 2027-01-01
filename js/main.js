@@ -17,6 +17,7 @@ import { handleNotifyToggle, syncPushSubscription } from './push.js';
 import { initRipple } from './ripple.js';
 import { closeBookModal, initShelfSearch, loadShelf, openLinkedBook, openPastEditor } from './shelf.js';
 import { swipeDown } from './swipedown.js';
+import { initSwipeTabs } from './swipetabs.js';
 import { currentScreen, goTo, setTheme, showScreen, toggleSettings, toggleTheme } from './shell.js';
 import { state } from './state.js';
 import { playRace } from './stats.js';
@@ -97,6 +98,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   initRipple();
   initNavIndicator();
+  initSwipeTabs();
   flickerLogoSoon();
   initLook();
   showScreen(currentScreen());

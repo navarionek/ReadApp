@@ -68,6 +68,9 @@ function finish(tapped) {
   end(tap);
 }
 
+// Ruch okazał się gestem (js/swipetabs.js): puszczenie palca nie pokaże już fali
+export const cancelRipple = () => finish(false);
+
 export function initRipple() {
   document.addEventListener('pointerdown', e => {
     finish(false);

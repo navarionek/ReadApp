@@ -42,7 +42,10 @@ export function showScreen(name) {
     || document.body.classList.contains('wall-intro') || document.body.classList.contains('wall-intro-reveal');
   document.querySelectorAll('.screen').forEach(screen => {
     const shown = screen.dataset.screen === name;
-    if (shown && name !== shownScreen) screen.classList.toggle('screen-enter', !intro);
+    if (shown && name !== shownScreen) {
+      screen.classList.toggle('screen-enter', !intro);
+      screen.classList.remove('slid-in');  // dodaje ją js/swipetabs.js
+    }
     screen.hidden = !shown;
   });
   onScreenShown(name);
