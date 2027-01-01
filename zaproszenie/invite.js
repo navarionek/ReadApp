@@ -466,6 +466,23 @@ async function load() {
   return invite ? start(invite) : gone();
 }
 
+// GitHub Pages pozwala przeglądarce trzymać pliki 10 minut, więc zaraz po wdrożeniu stary HTML może trafić
+// na nowy skrypt. Wtedy raz pobieramy wszystko od nowa, a dopiero przy drugim błędzie pokazujemy komunikat.
+async function recover(err) {
+  console.error(err);
+  const retried = new URLSearchParams(window.location.search).has('odswiez');
+  if (retried) {
+    problem('Nie udało się otworzyć', 'Coś poszło nie tak. Spróbuj jeszcze raz.', true);
+    return;
+  }
+  const files = ['style.css', 'invite.js', 'fx.js', '../js/cover.js', '../js/wrapped/palette.js'];
+  await Promise.all(files.map(f => fetch(new URL(f, import.meta.url), { cache: 'reload' }))).catch(() => {});
+  // Nowy parametr w adresie omija też zapamiętany HTML
+  const url = new URL(window.location.href);
+  url.searchParams.set('odswiez', Date.now());
+  window.location.replace(url);
+}
+
 $('problem-retry').addEventListener('click', () => window.location.reload());
 window.addEventListener('hashchange', () => window.location.reload());  // inny link wklejony w tej samej karcie
-load();
+load().catch(recover);

@@ -1,5 +1,5 @@
 // Podbij wersję przy zmianie listy ASSETS; zwykłe deploye i tak łapie network-first
-const CACHE_NAME = 'czytanko-v165';
+const CACHE_NAME = 'czytanko-v166';
 const ASSETS = [
   './',
   './index.html',
@@ -85,8 +85,12 @@ self.addEventListener('fetch', event => {
   // Timer tury (/timer/) to osobna strona: bez cache, żeby nie nadpisał apki pod kluczem './'
   if (new URL(req.url).pathname.startsWith(new URL('./timer/', self.registration.scope).pathname)) return;
 
-  // Zaproszenie (/zaproszenie/) tak samo: jego strona zapisałaby się pod './' zamiast apki
-  if (new URL(req.url).pathname.startsWith(new URL('./zaproszenie/', self.registration.scope).pathname)) return;
+  // Zaproszenie (/zaproszenie/) też bez cache (zapisałoby się pod './' zamiast apki), ale zawsze świeże z serwera:
+  // stary HTML z nowym skryptem dawał pustą stronę
+  if (new URL(req.url).pathname.startsWith(new URL('./zaproszenie/', self.registration.scope).pathname)) {
+    event.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }));
+    return;
+  }
 
   // Nawigacje (też powrót z OAuth z ?code=...) trzymamy pod jednym kluczem
   const cacheKey = req.mode === 'navigate' ? './' : req;
