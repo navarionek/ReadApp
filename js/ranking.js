@@ -106,7 +106,8 @@ const openRows = new Set();
 // Pasek jednej osoby: długość = punkty względem lidera, a w środku kolejne książki jako segmenty.
 // W zwiniętym wierszu nic nie przechwytuje stuknięć, więc stuknięcie gdziekolwiek rozwija
 // listę: odznaki (z dymkami) i wszystkie książki tej osoby (booksOf buduje listę).
-function renderBar(reader, rank, leaderPoints, colors, ranked, booksOf) {
+// opened: zbiór rozwiniętych wierszy tego rankingu; badgesOf: odznaki osoby
+function renderBar(reader, rank, leaderPoints, colors, ranked, booksOf, { opened, badgesOf }) {
   const pages = reader.books.reduce((sum, b) => sum + b.pages, 0);
   const n = reader.books.length;
   const gap = leaderPoints - reader.points;
@@ -122,7 +123,7 @@ function renderBar(reader, rank, leaderPoints, colors, ranked, booksOf) {
   fill.style.width = `${fill.dataset.width}%`;
   track.appendChild(fill);
 
-  const earned = shownBadges(reader, rank, ranked);
+  const earned = badgesOf(reader, rank, ranked);
   const isMe = reader.key === viewerId();
   const badges = earned.length
     ? [el('div', { class: 'rank-badges', 'aria-label': `Odznaki: ${earned.map(b => b.name).join(', ')}` },
@@ -173,8 +174,8 @@ function renderBar(reader, rank, leaderPoints, colors, ranked, booksOf) {
     }
     row.classList.toggle('open', open);
     head.setAttribute('aria-expanded', String(open));
-    if (open) openRows.add(reader.key);
-    else openRows.delete(reader.key);
+    if (open) opened.add(reader.key);
+    else opened.delete(reader.key);
   };
   // Klik w wiersz (poza segmentami paska, medalami i samą listą książek) rozwija i zwija
   row.addEventListener('click', e => {
@@ -186,7 +187,7 @@ function renderBar(reader, rank, leaderPoints, colors, ranked, booksOf) {
     e.preventDefault();
     setOpen(!row.classList.contains('open'));
   });
-  if (openRows.has(reader.key)) setOpen(true);
+  if (opened.has(reader.key)) setOpen(true);
   return row;
 }
 
@@ -204,7 +205,15 @@ function everyThirdLeaderVisit() {
 let viewerIsFirst = false;
 let introWanted = false;
 
+// Podium i paski; z tego składa się też ranking w archiwum (js/archive.js)
 // booksOf(reader, colors): lista książek osoby, pokazywana po rozwinięciu jej wiersza
+export function rankingParts(ranked, booksOf, { opened = openRows, badgesOf = shownBadges } = {}) {
+  const colors = seriesColors(ranked);
+  const leaderPoints = ranked[0].points;
+  const bars = el('div', { class: 'rank-bars' }, ranked.map((r, i) => renderBar(r, i + 1, leaderPoints, colors, ranked, booksOf, { opened, badgesOf })));
+  return [...(ranked.length > 1 ? [renderPodium(ranked, colors)] : []), bars];
+}
+
 export function renderRankingViz(ranked, booksOf) {
   const container = document.getElementById('ranking-viz');
   viewerIsFirst = ranked.length > 0 && ranked[0].key === viewerId();
@@ -212,13 +221,7 @@ export function renderRankingViz(ranked, booksOf) {
     container.replaceChildren(el('div', { class: 'status-box', text: `Brak wpisów w ${currentYear()} roku. Dodaj pierwszy!` }));
     return;
   }
-  const colors = seriesColors(ranked);
-  const leaderPoints = ranked[0].points;
-  const bars = el('div', { class: 'rank-bars' }, ranked.map((r, i) => renderBar(r, i + 1, leaderPoints, colors, ranked, booksOf)));
-  container.replaceChildren(
-    ...(ranked.length > 1 ? [renderPodium(ranked, colors)] : []),
-    bars,
-  );
+  container.replaceChildren(...rankingParts(ranked, booksOf));
   refreshIcons();
   // Pierwsze wczytanie danych, gdy ktoś już czeka na ekranie rankingu: odpal wejście teraz
   if (introWanted && currentScreen() === 'ranking') playRankingIntro();

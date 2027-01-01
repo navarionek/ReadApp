@@ -1,3 +1,6 @@
+import { viewerId } from './admin.js';
+import { READ_FIELDS } from './data.js';
+import { coverEl, openComments } from './shelf.js';
 import { state } from './state.js';
 import { supabaseClient } from './supabase.js';
 import { el, friendlyError, icon, refreshIcons, showToast } from './ui.js';
@@ -15,6 +18,78 @@ function when(iso) {
   return d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' });
 }
 
+/* ----- Nowe komentarze: karta na Starcie ----- */
+// Cudze komentarze z ostatnich 30 dni pod moimi książkami i w rozmowach, w których piszę. Co już widziane, pamięta
+// telefon: ostatni komentarz obejrzany w oknie każdej książki. Powiadomienie push wysyła funkcja notify-comment.
+const NEWS_DAYS = 30;
+const seenKey = () => `comments-seen-${state.currentUser.id}`;
+
+function readSeen() {
+  try {
+    return JSON.parse(localStorage.getItem(seenKey())) || {};
+  } catch {
+    return {};
+  }
+}
+
+let news = [];  // [{ id, read_id, user_id, body, profiles, reads }] od najnowszego
+
+function markSeen(bookId, comments) {
+  const last = Math.max(0, ...comments.map(c => c.id));
+  const seen = readSeen();
+  if (!last || seen[bookId] >= last) return;
+  try { localStorage.setItem(seenKey(), JSON.stringify({ ...seen, [bookId]: last })); } catch { /* karta wróci przy następnym otwarciu */ }
+  news = news.filter(c => c.read_id !== bookId || c.id > last);
+  renderCommentNews();
+}
+
+function renderCommentNews() {
+  const byBook = new Map();
+  news.forEach(c => byBook.set(c.read_id, [...(byBook.get(c.read_id) || []), c]));
+  document.getElementById('comment-news').hidden = !byBook.size;
+  document.getElementById('comment-news-list').replaceChildren(...[...byBook.values()].map(list => {
+    const [last] = list;
+    const book = last.reads;
+    const open = el('button', { type: 'button', class: 'reading-now-item' }, [
+      coverEl(book, 'mini'),
+      el('span', { class: 'reading-now-info' }, [
+        el('span', { class: 'reading-now-title', text: book.title || 'bez tytułu' }),
+        el('span', { class: 'reading-now-meta comment-news-text', text: `${firstName(last.profiles?.display_name)}: ${last.body}` }),
+        ...(list.length > 1 ? [el('span', { class: 'reading-now-meta', text: `Nowych komentarzy: ${list.length}` })] : []),
+      ]),
+      el('span', { class: 'reading-now-chevron', 'aria-hidden': 'true' }, [icon('chevron-right')]),
+    ]);
+    open.addEventListener('click', () => openComments(book, open.querySelector('.book-cover')));
+    return open;
+  }));
+  refreshIcons();
+}
+
+export async function loadCommentNews() {
+  const me = state.currentUser?.id;
+  if (!me) return;
+  if (viewerId() !== me) {  // podgląd jako ktoś inny: to, co ta osoba widziała, wie tylko jej telefon
+    news = [];
+    renderCommentNews();
+    return;
+  }
+  const { data, error } = await supabaseClient
+    .from('book_comments')
+    .select(`id, read_id, user_id, body, profiles(display_name), reads(${READ_FIELDS})`)
+    .gte('created_at', new Date(Date.now() - NEWS_DAYS * 86400000).toISOString())
+    .order('id', { ascending: false });
+  if (error) {
+    console.error('Error loading comment news:', error);
+    return;
+  }
+  if (state.currentUser?.id !== me || viewerId() !== me) return;
+  const seen = readSeen();
+  const talking = new Set(data.filter(c => c.user_id === me).map(c => c.read_id));
+  news = data.filter(c => c.reads && c.user_id !== me && c.id > (seen[c.read_id] || 0) && (c.reads.user_id === me || talking.has(c.read_id)));
+  renderCommentNews();
+}
+
+/* ----- Okno książki ----- */
 // Sekcja komentarzy do jednej przeczytanej książki: lista i pole do dopisania własnego
 export function commentsSection(book) {
   const me = state.currentUser;
@@ -72,6 +147,7 @@ export function commentsSection(book) {
     }
     comments = data || [];
     render();
+    markSeen(book.id, comments);
   }
 
   const input = el('textarea', {

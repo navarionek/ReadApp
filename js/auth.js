@@ -1,3 +1,4 @@
+import { resetArchive } from './archive.js';
 import { resetForm } from './form.js';
 import { disablePush } from './push.js';
 import { invalidateReads } from './data.js';
@@ -71,10 +72,11 @@ export function updateUI(user) {
     invalidateReads();
     resetShelfCaches();
     closeBookModal();
-    ['settings-admin', 'prize-banner', 'goal-card', 'view-as-banner'].forEach(id => {
+    ['settings-admin', 'prize-banner', 'goal-card', 'view-as-banner', 'comment-news'].forEach(id => {
       document.getElementById(id).hidden = true;
     });
     resetForm();
     document.getElementById('ranking-viz').replaceChildren();
+    resetArchive();
   }
 }

@@ -81,10 +81,15 @@ export function renderBookRanking() {
     ? `Ocenione: ${rated} z ${mine.length}. Oceniasz na Półce, w oknie książki.`
     : 'Oceń książki kciukiem na Półce (stuknij okładkę), a ułożą się tu od najfajniejszych.';
 
-  list.replaceChildren(...sortByRating(mine).map((book, i) => el('li', { class: 'book-rank-item' }, [
+  list.replaceChildren(...bookRankItems(mine));
+  refreshIcons();
+}
+
+// Wiersze listy „Najfajniejsze książki”, także w archiwum (js/archive.js)
+export function bookRankItems(books) {
+  return sortByRating(books).map((book, i) => el('li', { class: 'book-rank-item' }, [
     el('span', { class: 'book-rank-pos', text: String(i + 1) }),
     el('span', { class: 'book-rank-title', text: book.title || '—' }),
     ...[ratingControl(book, false)].filter(Boolean),
-  ])));
-  refreshIcons();
+  ]));
 }

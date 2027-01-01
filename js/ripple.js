@@ -3,9 +3,9 @@ import { el } from './ui.js';
 /* ----------------- Odpowiedź na dotyk ----------------- */
 // Fala od miejsca stuknięcia i lekkie wciśnięcie, jednym nasłuchem dla całej apki: nowe przyciski dostają to same.
 // Reaguje tylko to, co coś robi: fala na zwykłej karcie sugerowałaby, że da się ją otworzyć. Wygląd: style.css (.tap-ripple).
-const BUTTONS = 'button, summary, .rank-head, a.btn, a.nav-item, a.stat-card, a.wrapped-link, label.checkbox-label';
+const BUTTONS = 'button, summary, .rank-head, a.btn, a.nav-item, a.stat-card, a.wrapped-link, a.archive-link, label.checkbox-label';
 // Kafle bez własnego :active w arkuszach wciska animacja; reszta przycisków ma to już w CSS
-const PRESS = '.wrapped-link, .shelf-now-card, .shelf-stack-book, .book-tile, .cover-option';
+const PRESS = '.wrapped-link, .archive-link, .shelf-now-card, .shelf-stack-book, .book-tile, .cover-option';
 // Pola, koła kolorów, wykresy i Wrapped mają własną obsługę palca
 const SKIP = 'input, textarea, select, canvas, .wr-stage, :disabled, [aria-disabled="true"]';
 const SCROLL_WAIT = 70;  // tyle czekamy na dotyk, który okaże się przewijaniem

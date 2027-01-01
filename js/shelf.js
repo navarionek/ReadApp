@@ -3,12 +3,12 @@ import { createAura, inkFor, setAuraColor, setOrbit, holdOrbit, replayOrbit } fr
 import { commentsSection } from './comments.js';
 import { cropImage } from './cropper.js';
 import { viewerId } from './admin.js';
-import { loadReads, renderReadingNow } from './data.js';
+import { loadReads, READ_FIELDS, renderReadingNow } from './data.js';
 import { daysSince, formatMultiplier, startFinishing } from './form.js';
-import { bookPoints } from '../supabase/functions/_shared/logic.js';
+import { bookPoints, normalizeTitle, titleEquals } from '../supabase/functions/_shared/logic.js';
 import { tint } from './look.js';
 import { ratingControl } from './ratings.js';
-import { currentScreen } from './shell.js';
+import { currentScreen, goTo } from './shell.js';
 import { state } from './state.js';
 import { avatar } from './ranking.js';
 import { formatDay, seriesColors } from './stats.js';
@@ -120,7 +120,7 @@ export function openReadingModal(item, source = null) {
   const own = item.user_id === state.currentUser?.id && viewerId() === state.currentUser?.id;
   const days = daysSince(item.started_at);
   const started = new Date(item.started_at);
-  const actions = [];
+  const actions = own ? [] : wantButton(item);
   if (own) {
     const done = el('button', { type: 'button', class: 'btn btn-primary btn-block' }, [icon('check'), el('span', { text: 'Skończone' })]);
     done.addEventListener('click', async () => {
@@ -184,11 +184,50 @@ async function fillMissingQueueInfo(userId) {
   });
 }
 
+// „Też chcę przeczytać” w oknie cudzej książki: dokłada ją do mojej kolejki razem z okładką i opisem.
+// Gdy już ją mam, zamiast przycisku jest informacja, gdzie
+function wantButton(row) {
+  const me = state.currentUser?.id;
+  if (!me || viewerId() !== me || !row.title || !row.user_id || row.user_id === me) return [];
+  const same = other => titleEquals(row.title, other.title);
+  const have = state.myQueue.some(same) ? 'Jest w twojej kolejce'
+    : state.readingNow.some(i => i.user_id === me && same(i)) ? 'Właśnie ją czytasz'
+    : [...state.statsRows.filter(r => r.user_id === me), ...(shelfCache.get(me)?.rows || [])].some(same) ? 'Masz ją już za sobą'
+    : null;
+  const btn = el('button', { type: 'button', class: 'btn btn-primary btn-block' });
+  const show = (name, text) => btn.replaceChildren(icon(name), el('span', { text }));
+  if (have) {
+    show('check', have);
+    btn.disabled = true;
+    return [btn];
+  }
+  show('bookmark-plus', 'Też chcę przeczytać');
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    const values = { title: row.title, author: row.author || null, from_user_id: row.user_id };
+    // Bez info_checked_at książka nie ma jeszcze danych z bazy: uzupełni je serwer, jak przy zwykłym dodaniu
+    if (row.info_checked_at) {
+      for (const field of INFO_FIELDS) if (row[field] != null) values[field] = row[field];
+    }
+    const { data, error } = await supabaseClient.from('reading_queue').insert(values).select('id, title, author');
+    if (error) {
+      btn.disabled = false;
+      showToast('Nie udało się dodać: ' + friendlyError(error));
+      return;
+    }
+    state.myQueue.push(...data);
+    show('check', 'Jest w twojej kolejce');
+    refreshIcons();
+    showToast('Dodane do „Do przeczytania”.');
+  });
+  return [btn];
+}
+
 export function openQueueModal(item, source = null) {
   openReadingId = null;
   const own = item.user_id === state.currentUser?.id && viewerId() === state.currentUser?.id;
   const added = new Date(item.created_at);
-  const actions = [];
+  const actions = own ? [] : wantButton(item);
   if (own) {
     const start = el('button', { type: 'button', class: 'btn btn-primary btn-block' }, [icon('book-open'), el('span', { text: 'Zaczynam czytać' })]);
     start.addEventListener('click', async () => {
@@ -221,14 +260,14 @@ export function openQueueModal(item, source = null) {
     year: item.published_year,
     kicker: 'Do przeczytania',
     facts: item.page_count ? [[String(item.page_count), 'stron']] : [],
-    meta: `W kolejce od ${formatDay(added)} ${added.getFullYear()}`,
+    meta: `W kolejce od ${formatDay(added)} ${added.getFullYear()}${item.from?.display_name ? ` · z półki: ${firstName(item.from.display_name)}` : ''}`,
     description: item.description,
     link: item.info_url,
     actions,
   }), source);
 }
 
-const QUEUE_FIELDS = 'id, user_id, title, author, cover_url, published_year, page_count, info_url, description, info_checked_at, created_at';
+const QUEUE_FIELDS = 'id, user_id, title, author, cover_url, published_year, page_count, info_url, description, info_checked_at, created_at, from:profiles!reading_queue_from_user_id_fkey(display_name)';
 const PAST_FIELDS = 'id, user_id, title, author, read_year, unfinished, cover_url, published_year, page_count, info_url, description, info_checked_at, created_at';
 
 let shelfSeq = 0;  // numer ostatniego żądania półki: starsze odpowiedzi są ignorowane
@@ -551,6 +590,46 @@ function renderShelfHero() {
   heroDrawn.owner = owner.key;
 }
 
+/* ----- Szukanie na półce ----- */
+// Każde słowo musi być w tytule albo autorze (bez wielkości liter i polskich znaków). „Tylko ulubione” zostawia
+// przeczytane z oceną „Fajna”. Filtr zostaje przy zmianie osoby, więc można sprawdzić, kto ma daną książkę.
+let shelfWords = [];
+let onlyLoved = false;
+
+const matchesWords = row => {
+  const text = normalizeTitle(`${row.title || ''} ${row.author || ''}`);
+  return shelfWords.every(word => text.includes(word));
+};
+const filtering = () => onlyLoved || shelfWords.length > 0;
+
+export function initShelfSearch() {
+  const input = document.getElementById('shelf-query');
+  const loved = document.getElementById('shelf-loved');
+  let timer = null;
+  const apply = () => {
+    shelfWords = normalizeTitle(input.value).split(' ').filter(Boolean);
+    if (loadedOwner) renderShelf();
+  };
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(apply, 120);
+  });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });  // chowa klawiaturę
+  loved.addEventListener('click', () => {
+    onlyLoved = !onlyLoved;
+    loved.setAttribute('aria-pressed', String(onlyLoved));
+    if (loadedOwner) renderShelf();
+  });
+}
+
+function resetShelfSearch() {
+  shelfWords = [];
+  onlyLoved = false;
+  document.getElementById('shelf-query').value = '';
+  document.getElementById('shelf-loved').setAttribute('aria-pressed', 'false');
+  document.getElementById('shelf-search').hidden = true;
+}
+
 export function renderShelf() {
   renderShelfPeople();
   renderShelfHero();
@@ -563,7 +642,14 @@ export function renderShelf() {
   ]);
 
   // Czytam teraz: karty z okładką i licznikiem dni
-  const current = state.readingNow.filter(item => item.user_id === userId);
+  const filtered = filtering();
+  const unread = item => !onlyLoved && matchesWords(item);  // zaczęte, czekające i z przeszłości nie mają ocen
+  const current = state.readingNow.filter(item => item.user_id === userId && unread(item));
+  const queue = state.shelfQueue.filter(unread);
+  const rows = state.shelfRows.filter(r => matchesWords(r) && (!onlyLoved || r.rating === 1));
+  const past = state.shelfPast.filter(unread);
+  document.getElementById('shelf-search').hidden = !filtered && !state.shelfRows.length && !state.shelfPast.length && !state.shelfQueue.length;
+  document.getElementById('shelf').classList.toggle('filtered', filtered);
   if (current.length) {
     sections.push(el('section', { class: 'shelf-section' }, [
       heading(isOwn ? 'Czytam teraz' : 'Czyta teraz'),
@@ -586,12 +672,12 @@ export function renderShelf() {
   }
 
   // Stos do przeczytania: małe okładki przewijane w bok
-  if (isOwn || state.shelfQueue.length) {
-    const nq = state.shelfQueue.length;
+  if (queue.length || (isOwn && !filtered)) {
+    const nq = queue.length;
     sections.push(el('section', { class: 'shelf-section' }, [
       heading('Do przeczytania', nq),
       nq
-        ? el('div', { class: 'shelf-stack' }, state.shelfQueue.map(item => {
+        ? el('div', { class: 'shelf-stack' }, queue.map(item => {
             const book = { title: item.title, author: item.author, cover_url: item.cover_url };
             const tile = el('button', { type: 'button', class: 'shelf-stack-book', title: item.title }, [
               coverEl(book),
@@ -611,9 +697,9 @@ export function renderShelf() {
     if (!byYear.has(y)) byYear.set(y, []);
     byYear.get(y).push(tile);
   };
-  state.shelfRows.forEach(r => add(new Date(r.created_at).getFullYear(), bookTile(r)));
+  rows.forEach(r => add(new Date(r.created_at).getFullYear(), bookTile(r)));
   const undated = [];
-  state.shelfPast.forEach(r => (r.read_year ? add(r.read_year, pastTile(r)) : undated.push(pastTile(r))));
+  past.forEach(r => (r.read_year ? add(r.read_year, pastTile(r)) : undated.push(pastTile(r))));
   [...byYear.keys()].sort((a, b) => b - a).forEach(year => {
     const tiles = byYear.get(year);
     sections.push(el('section', { class: 'shelf-section' }, [
@@ -627,7 +713,9 @@ export function renderShelf() {
       el('div', { class: 'shelf-grid' }, undated),
     ]));
   }
-  if (!current.length && !byYear.size && !undated.length) {
+  if (filtered) {
+    if (!sections.length) sections.push(el('div', { class: 'status-box', text: shelfWords.length ? 'Nie ma tu takiej książki.' : 'Nie ma tu jeszcze ulubionych książek.' }));
+  } else if (!current.length && !byYear.size && !undated.length) {
     sections.push(el('div', { class: 'status-box', text: isOwn ? 'Pusto na półce. Dodaj pierwszą przeczytaną książkę!' : 'Ta osoba nie ma jeszcze książek na półce.' }));
   }
 
@@ -742,7 +830,7 @@ export function openPastModal(row, source = null) {
             loadShelf();
           },
         })]
-      : [],
+      : wantButton(row),
   }), source);
 }
 
@@ -969,6 +1057,24 @@ window.addEventListener('popstate', () => {
   }
 });
 
+// Okno książki przewinięte do komentarzy (karta „Nowe komentarze” na Starcie i powiadomienie)
+export function openComments(row, source = null) {
+  openBookModal(row, source);
+  setTimeout(() => {
+    document.querySelector('#book-modal:not([hidden]) .bs-comments')?.scrollIntoView({ block: 'end', behavior: calmMotion() ? 'auto' : 'smooth' });
+  }, 700);
+}
+
+// Powiadomienie o komentarzu (./?ksiazka=ID): półka właściciela książki, a na niej okno z komentarzami
+export async function openLinkedBook(id) {
+  const { data: row, error } = await supabaseClient.from('reads').select(READ_FIELDS).eq('id', id).maybeSingle();
+  if (row) state.shelfUserId = row.user_id === viewerId() ? null : row.user_id;
+  if (currentScreen() === 'polka') loadShelf();
+  else goTo('polka');
+  if (row) setTimeout(() => openComments(row), 0);
+  else showToast(error ? 'Nie udało się otworzyć książki. ' + friendlyError(error) : 'Tej książki już nie ma.');
+}
+
 export function openBookModal(row, source = null) {
   openReadingId = null;
   const own = row.user_id === state.currentUser?.id && viewerId() === state.currentUser?.id;
@@ -1012,7 +1118,7 @@ export function openBookModal(row, source = null) {
             loadShelf();
           },
         })]
-      : [],
+      : wantButton(row),
     after: [commentsSection(row)],
   }), source);
 }
@@ -1142,5 +1248,7 @@ export function resetShelfCaches() {
   shownOwner = null;
   lookupCache.clear();
   enrichInFlight.clear();
+  shelfCache.clear();
+  resetShelfSearch();
   shelfSeq++;
 }

@@ -5585,6 +5585,140 @@ input[type="date"].plain-input::-webkit-calendar-picker-indicator {
   overflow-wrap: anywhere;
 }
 
+/* ----- Archiwum: wejście z Rankingu i wybór roku (js/archive.js) ----- */
+.archive-link {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+.archive-link > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.archive-link strong {
+  font-size: 1.25rem;
+}
+
+.archive-link > span > span {
+  font-size: 0.9375rem;
+}
+
+.archive-link .lucide {
+  flex-shrink: 0;
+}
+
+.archive-link:focus-visible {
+  outline: 3px solid var(--text-main);
+  outline-offset: 3px;
+}
+
+.archive-years {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 -0.3rem 0.75rem;
+  padding: 0.3rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.archive-years button {
+  flex-shrink: 0;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 2px solid var(--border-focus);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-main);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.archive-years button[aria-pressed="true"] {
+  border-color: var(--text-main);
+  background: var(--text-main);
+  color: var(--bg-body);
+}
+
+/* ----- Nowe komentarze na Starcie ----- */
+.comment-news-text {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* ----- Szukanie na półce ----- */
+.shelf-search {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.shelf-search-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.shelf-search-field .lucide {
+  position: absolute;
+  top: 50%;
+  left: 0.9rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+input[type="search"].plain-input#shelf-query {
+  height: 3rem;
+  margin: 0;
+  padding-left: 2.7rem;
+}
+
+.shelf-loved {
+  display: grid;
+  place-items: center;
+  flex: 0 0 3rem;
+  height: 3rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.shelf-loved[aria-pressed="true"] {
+  border-color: var(--text-main);
+  background: var(--text-main);
+  color: var(--bg-body);
+}
+
+.shelf-loved:focus-visible {
+  outline: 3px solid var(--text-main);
+  outline-offset: 2px;
+}
+
+/* Krótka lista wyników nie skraca strony, więc pole szukania nie ucieka spod palca */
+.shelf.filtered {
+  min-height: 100vh;
+}
+
 /* ----- Czytanko Wrapped: wejście (reszta w wrapped.css, wczytywana dopiero na ekranie Wrapped) ----- */
 .wrapped-link {
   position: relative;
@@ -8204,6 +8338,24 @@ body.be-lock {
 :root.eink .wrapped-link-text > * {
   background: none;
   color: #000;
+}
+
+:root.eink .archive-link,
+:root.eink .shelf-loved {
+  border: 2px solid #000;
+  background: #fff;
+  color: #000;
+}
+
+:root.eink .archive-years button {
+  border-color: #000;
+  color: #000;
+}
+
+:root.eink .archive-years button[aria-pressed="true"],
+:root.eink .shelf-loved[aria-pressed="true"] {
+  background: #000;
+  color: #fff;
 }
 
 /* Poprawki po przeglądzie ekranów */

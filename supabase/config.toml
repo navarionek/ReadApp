@@ -426,3 +426,7 @@ verify_jwt = false
 [functions.notify-feedback]
 # Wywoływana przez trigger w bazie (pg_net) bez tokenu; sama sprawdza uwagę w bazie
 verify_jwt = false
+
+[functions.notify-comment]
+# Wywoływana przez trigger w bazie (pg_net) bez tokenu; sama sprawdza komentarz w bazie
+verify_jwt = false
