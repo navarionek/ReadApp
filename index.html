@@ -377,6 +377,15 @@
             </div>
             <div id="pages-hint" class="pages-hint" hidden></div>
           </div>
+          <!-- Książka zaczęta w zeszłym roku: strony sprzed 1 stycznia liczą się do tamtego roku -->
+          <div id="last-year-group" class="form-group" hidden>
+            <label for="last-year-pages">Ile z tego w <span class="last-year"></span> roku? <span class="hint">(puste = nic)</span></label>
+            <div class="input-wrapper">
+              <i data-lucide="calendar-minus" class="input-icon"></i>
+              <input type="number" id="last-year-pages" min="0" max="5000" placeholder="0" />
+            </div>
+            <span id="last-year-split" class="hint" aria-live="polite"></span>
+          </div>
           <div id="multiplier-group" class="form-group">
             <label>Mnożnik</label>
             <!-- Checkboxy budowane z tabeli multipliers (zarządza admin) -->

@@ -83,7 +83,8 @@ export function badgeStats(reader, rank, ranked = []) {
     rank,
     lead: rank === 1 && ranked.length > 1 ? reader.points - ranked[1].points : 0,
     lastWeek: books.filter(b => { const d = new Date(b.created_at); return d.getMonth() === 11 && d.getDate() >= 25; }).length,
-    thin: books.filter(b => !b.unfinished && b.pages <= 150).length,
+    // Bez książek z przełomu roku: ich wpis może mieć tylko tegoroczną część stron
+    thin: books.filter(b => !b.unfinished && b.pages <= 150 && !(b.started_at && new Date(b.started_at).getFullYear() < new Date(b.created_at).getFullYear())).length,
     bestBook: books.reduce((max, b) => Math.max(max, bookPoints(b)), 0),
     reading: state.readingNow.filter(item => item.user_id === reader.key).length,
     fast: timed.filter(b => readingDays(b) < 7).length,
