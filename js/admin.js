@@ -261,22 +261,41 @@ export function showAllowedEmailMessage(text, isError = false) {
   msg.hidden = false;
 }
 
+// Na jakim etapie jest osoba z listy: [klasa koloru, ikona, tekst]
+const shortDate = iso => new Date(iso).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
+function inviteStatus(row, account) {
+  if (account) return ['joined', 'circle-check', `Ma konto: ${account.display_name}, od ${shortDate(account.joined_at)}`];
+  if (row.prize_accepted_stake) return ['agreed', 'handshake', `Zgoda na ${zl(row.prize_accepted_stake)} (${shortDate(row.prize_accepted_at)}), jeszcze bez konta`];
+  if (row.invite_token) return ['waiting', 'hourglass', `Jeszcze nie zaakceptowane, zaproszenie z ${shortDate(row.invited_at)}`];
+  return ['waiting', 'minus', 'Bez zaproszenia'];
+}
+
 export async function loadAllowedEmails() {
   const list = document.getElementById('allowed-email-list');
-  const { data, error } = await supabaseClient.from('allowed_emails').select('email, invite_name, invite_token, prize_accepted_stake').order('email');
+  const [{ data, error: listError }, { data: accounts, error: accountsError }] = await Promise.all([
+    supabaseClient.from('allowed_emails').select('email, invite_name, invite_token, invited_at, prize_accepted_stake, prize_accepted_at').order('email'),
+    supabaseClient.rpc('invite_accounts'),
+  ]);
+  const error = listError || accountsError;
   if (error) {
     list.replaceChildren(el('div', { class: 'status-box', text: 'Nie udało się wczytać listy. ' + friendlyError(error) }));
     return;
   }
-  list.replaceChildren(...data.map(row => el('div', { class: 'invite-row' }, [
-    el('div', { class: 'invite-who' }, [
-      ...(row.invite_name ? [el('strong', { text: row.invite_name })] : []),
-      el('span', { text: row.email }),
-      ...(row.prize_accepted_stake ? [el('span', { text: `Zgoda na ${zl(row.prize_accepted_stake)}` })] : []),
-    ]),
-    actionButton('send', row.invite_token ? 'Pokaż zaproszenie' : 'Zrób zaproszenie', () => openInvite(row)),
-    actionButton('trash-2', 'Usuń adres', () => handleAllowedEmailDelete(row.email)),
-  ])));
+  const byEmail = new Map(accounts.map(a => [a.email, a]));
+  // Najpierw zaproszenia w toku, potem osoby, które już mają konto
+  const rows = data.map(row => ({ row, account: byEmail.get(row.email) })).sort((a, b) => !!a.account - !!b.account);
+  list.replaceChildren(...rows.map(({ row, account }) => {
+    const [tone, mark, text] = inviteStatus(row, account);
+    return el('div', { class: 'invite-row' }, [
+      el('div', { class: 'invite-who' }, [
+        ...(row.invite_name ? [el('strong', { text: row.invite_name })] : []),
+        el('span', { text: row.email }),
+        el('span', { class: `invite-status ${tone}` }, [icon(mark), el('span', { text })]),
+      ]),
+      ...(account ? [] : [actionButton('send', row.invite_token ? 'Pokaż zaproszenie' : 'Zrób zaproszenie', () => openInvite(row))]),
+      actionButton('trash-2', 'Usuń adres', () => handleAllowedEmailDelete(row.email)),
+    ]);
+  }));
   refreshIcons();
 }
 

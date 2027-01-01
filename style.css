@@ -1043,6 +1043,34 @@ a.btn {
   font-size: 0.875rem;
 }
 
+.invite-row > :last-child {
+  grid-column: 3;  /* kosz w jednej kolumnie, także gdy nie ma przycisku zaproszenia */
+}
+
+.invite-who .invite-status {
+  display: flex;
+  gap: 0.375rem;
+  margin-top: 0.125rem;
+  font-weight: 600;
+  overflow: visible;
+}
+
+.invite-who .invite-status span {
+  color: inherit;
+}
+
+.invite-status svg {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.1rem;
+}
+
+.invite-who .invite-status.joined { color: #047857; }
+.invite-who .invite-status.agreed { color: #b45309; }
+:root.dark-mode .invite-who .invite-status.joined { color: #34d399; }
+:root.dark-mode .invite-who .invite-status.agreed { color: #fbbf24; }
+
 @media (max-width: 600px) {
   .invite-form {
     grid-template-columns: minmax(0, 1fr);
