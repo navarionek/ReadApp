@@ -25,9 +25,15 @@
 
   <!-- Zamknięta książka z imieniem na okładce -->
   <div id="stage" class="stage">
+    <span class="rays" aria-hidden="true"></span>
+    <canvas id="stage-fx" class="fx" aria-hidden="true"></canvas>
     <p id="stage-from" class="stage-from"></p>
+    <div class="scene">
+    <span class="floor" aria-hidden="true"></span>
     <button type="button" id="book" class="book" aria-label="Otwórz zaproszenie">
       <span class="b-back"></span>
+      <span class="b-rear"><span class="b-sun"></span><svg viewBox="2 -98 408 148" aria-hidden="true"><use href="#logo"/></svg><span class="b-bars"></span></span>
+      <span class="b-spine"><span id="spine-text"></span></span>
       <span class="b-edge b-side"></span>
       <span class="b-edge b-bottom"></span>
       <span class="b-edge b-top"></span>
@@ -44,12 +50,16 @@
         <span class="b-inner"></span>
       </span>
     </button>
+    <div id="ring" class="ring" aria-hidden="true"></div>
+    </div>
     <p class="stage-open" aria-hidden="true">Dotknij książki, żeby otworzyć</p>
   </div>
 
   <main id="invite" hidden>
     <section class="hero" data-theme="main">
+      <span class="rays" aria-hidden="true"></span>
       <span class="sun" aria-hidden="true"></span>
+      <canvas class="fx" aria-hidden="true"></canvas>
       <h1 id="hero-title"></h1>
       <div class="hero-foot">
         <p id="hero-lead" class="lead"></p>
@@ -70,12 +80,16 @@
     <div id="bands"></div>
 
     <section class="finale" data-theme="main">
+      <span class="rays" aria-hidden="true"></span>
       <span class="sun" aria-hidden="true"></span>
+      <canvas class="fx" aria-hidden="true"></canvas>
       <h2 id="finale-title"></h2>
       <div class="cta"></div>
       <svg class="finale-logo" viewBox="2 -98 408 148" role="img" aria-label="Czytanko"><use href="#logo"/></svg>
     </section>
   </main>
+
+  <canvas id="top-fx" class="fx top" aria-hidden="true"></canvas>
 
   <!-- Zły albo wycofany link, brak internetu -->
   <div id="problem" class="problem" role="alert" hidden>

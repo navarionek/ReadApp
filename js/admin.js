@@ -1,3 +1,4 @@
+import { confettiRain } from './confetti.js';
 import { maybeShowDiscouragement } from './discourage.js';
 import { actionButton, loadReads } from './data.js';
 import { formatMultiplier, loadMultipliers } from './form.js';
@@ -56,6 +57,7 @@ async function welcome(profile) {
       setHeaderName(name);
       showMyColor(color);
       loadReads();
+      confettiRain();
     },
   });
 }

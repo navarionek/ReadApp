@@ -1,4 +1,5 @@
 import { fit, fitAll, h, hash, nameColor } from '../js/cover.js';
+import { calm, Fx } from './fx.js';
 import { paletteOf } from '../js/wrapped/palette.js';
 
 /* ----------------- Zaproszenie do Czytanka (/zaproszenie/#token) ----------------- */
@@ -17,8 +18,9 @@ const SAMPLE = {
 };
 
 const $ = id => document.getElementById(id);
-const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pl = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
+const TAU = Math.PI * 2;
+const GOLD = '#ffc93c';
 const num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
 const dec = n => String(Number(n)).replace('.', ',');
 
@@ -111,14 +113,75 @@ function renderCta(box, invite) {
 }
 
 /* ----- Treść ----- */
-function setTheme(node, theme) {
-  Object.entries(theme).forEach(([k, v]) => node.style.setProperty(`--${k}`, v));
+// x = kolor boku liter 3D: musi odcinać się i od tła, i od napisu
+function setTheme(node, theme, side = theme.a) {
+  Object.entries({ ...theme, x: side }).forEach(([k, v]) => node.style.setProperty(`--${k}`, v));
 }
 
-function band(theme, title, text) {
-  const node = h('section', 'band', h('h2', '', fit(title, { max: 0.22, maxVh: 0.34 })), h('p', 'lead', text));
-  setTheme(node, theme);
+function band(theme, title, text, extra = '', side) {
+  const node = h('section', 'band', h('h2', '', fit(title, { max: 0.22, maxVh: 0.34 })), extra, h('p', 'lead', text));
+  setTheme(node, theme, side);
   return node;
+}
+
+// Pędząca taśma na styku sekcji; treść powtórzona dwa razy, więc pętla nie ma szwu
+function tape(words, tilt, cls = '') {
+  const run = () => h('span', '', `${words.join(' ★ ')} ★ `.repeat(Math.ceil(90 / words.join('   ').length)));
+  const node = h('div', `tape ${cls}`, h('div', 'tape-run', run(), run()));
+  node.setAttribute('aria-hidden', 'true');
+  node.style.setProperty('--tilt', `${tilt}deg`);
+  return node;
+}
+
+// Wyścig do pasa o rankingu: cztery paski wyprzedzają się w kółko, jeden jest podpisany
+function race(name) {
+  const node = h('div', 'race', ...[0, 1, 2, 3].map(i => h('span', i === 2 ? 'me' : '', i === 2 ? name : '')));
+  node.setAttribute('aria-hidden', 'true');
+  return node;
+}
+
+// Każda litera osobno, żeby mogły wskakiwać i falować; całość czyta aria-label nagłówka
+function letters(heading) {
+  let n = 0;
+  heading.setAttribute('aria-label', heading.textContent.trim().replace(/\s+/g, ' '));
+  heading.querySelectorAll('.fit > span').forEach(line => {
+    line.replaceChildren(...[...line.textContent].map(c => {
+      const letter = h('i', '', c === ' ' ? '\u00a0' : c);
+      letter.style.setProperty('--n', n++);
+      return letter;
+    }));
+  });
+}
+
+// Cyfry kręcą się jak w automacie i kolejno stają; liczba cyfr się nie zmienia, więc linia nie skacze
+function rollDigits(line) {
+  if (calm) return;
+  const final = line.textContent;
+  const from = performance.now();
+  const step = now => {
+    const done = (now - from) / 1500;
+    line.textContent = [...final].map((c, i) => (/\d/.test(c) && done < (i + 1) / final.length ? Math.floor(Math.random() * 10) : c)).join('');
+    if (done < 1) requestAnimationFrame(step); else line.textContent = final;
+  };
+  requestAnimationFrame(step);
+}
+
+/* ----- Wstęga wokół książki ----- */
+// Zamknięty pas z odcinków ustawionych w kole 3D: przechodzi raz przed książką, raz za nią
+function buildRing(words) {
+  const ring = $('ring');
+  const radius = $('book').offsetWidth * 0.92;
+  const size = $('book').offsetWidth * 0.15;
+  const text = [...`${words.join(' ★ ')} ★ `.toUpperCase()];
+  const around = TAU * radius;
+  const n = text.length * Math.max(1, Math.round(around / (size * 0.72) / text.length));
+  ring.style.setProperty('--size', `${size}px`);
+  ring.replaceChildren(...Array.from({ length: n }, (_, i) => {
+    const cell = h('span', '', h('b', '', text[i % text.length]));
+    const width = around / n + 1;
+    cell.style.cssText = `width:${width}px;margin-left:${-width / 2}px;transform:rotateY(${(i / n) * 360}deg) translateZ(${radius}px)`;
+    return cell;
+  }));
 }
 
 function renderPlan(invite, palette) {
@@ -176,11 +239,11 @@ function render(invite) {
   const palette = paletteOf(nameColor(invite.name));
   const t = palette.themes;
   const root = document.documentElement;
-  setTheme(root, t.main);
+  setTheme(root, t.main, t.main.b);
   root.style.setProperty('--desk', palette.colors.light);
   root.style.setProperty('--deep', palette.colors.deep);
   document.querySelector('meta[name="theme-color"]').content = palette.colors.light;
-  document.querySelectorAll('[data-theme]').forEach(node => setTheme(node, t[node.dataset.theme]));
+  document.querySelectorAll('[data-theme]').forEach(node => setTheme(node, t[node.dataset.theme], node.dataset.theme === 'main' ? t.main.b : undefined));
 
   const from = (invite.from || '').split(' ')[0];
   document.title = `${invite.name}: zaproszenie do Czytanka`;
@@ -188,6 +251,7 @@ function render(invite) {
   // Na okładce każde słowo w osobnej linii
   $('cover-name').replaceChildren(...invite.name.split(/\s+/).slice(0, 3).map(w => fit(w, { max: 0.5, maxVh: 1 })));
   $('cover-year').replaceChildren(fit(String(invite.year), { max: 0.5, maxVh: 1 }));
+  $('spine-text').textContent = `${invite.name} ${invite.year}`;
   $('book').setAttribute('aria-label', `Otwórz zaproszenie: ${invite.name}`);
 
   $('hero-title').replaceChildren(
@@ -198,91 +262,153 @@ function render(invite) {
   $('hero-lead').textContent = `${from ? `${from} zaprasza Cię do Czytanka` : 'To zaproszenie do Czytanka'}, prywatnej ligi czytania dla znajomych. Czytasz, co chcesz, a każda strona daje punkty.`;
   const showShelf = renderPlan(invite, palette);
 
-  const bands = [band(t.ink, 'strona = punkt', 'Kończysz książkę, wpisujesz tytuł i dostajesz tyle punktów, ile miała stron.')];
+  const bands = [band(t.ink, 'strona = punkt', 'Kończysz książkę, wpisujesz tytuł i dostajesz tyle punktów, ile miała stron.', '', t.ink.b)];
   const multipliers = (invite.multipliers || []).filter(m => Number(m.value) !== 1);
   const best = multipliers.reduce((a, m) => (!a || Number(m.value) > Number(a.value) ? m : a), null);
   if (best && Number(best.value) > 1) {
     bands.push(band(t.light, `${best.label} ×${dec(best.value)}`, `Niektóre książki liczą się inaczej. Teraz: ${multipliers.map(m => `${m.label} ×${dec(m.value)}`).join(', ')}.`));
   }
-  bands.push(band(t.deep, 'kto prowadzi?', 'Ranking zmienia się z każdą dodaną książką. Widać, co czytają inni i ile brakuje Ci do wyprzedzenia.'));
+  bands.push(band(t.deep, 'kto prowadzi?', 'Ranking zmienia się z każdą dodaną książką. Widać, co czytają inni i ile brakuje Ci do wyprzedzenia.', race(invite.name), t.deep.c));
   if (invite.books > 0 && invite.people > 1) {
     bands.push(band(t.pale, `${num(invite.pages)} stron`, `Tyle ekipa przeczytała w ${invite.year - 1}: ${num(invite.books)} ${pl(invite.books, 'książka', 'książki', 'książek')}, ${invite.people} ${pl(invite.people, 'osoba', 'osoby', 'osób')}. Teraz dochodzisz Ty.`));
   }
-  $('bands').replaceChildren(...bands);
+  const words = [invite.name, 'czyta', String(invite.year), 'Czytanko'];
+  bands.at(-1).classList.toggle('digits', invite.books > 0 && invite.people > 1);
+  $('bands').replaceChildren(tape(words, -2.5), ...bands, tape(words, 2));
+  document.querySelector('.hero').after(h('div', 'tapes', tape(words, 3, 'back'), tape(words, -2)));
   $('finale-title').replaceChildren(
     fit('pierwsza strona', { max: 0.3, maxVh: 0.24 }), ' ',
     fit('jest Twoja', { max: 0.3, maxVh: 0.24 }),
   );
+  letters($('hero-title'));
+  letters($('finale-title'));
   document.querySelectorAll('.cta').forEach(box => renderCta(box, invite));
-  return showShelf;
+  return { showShelf, words, colors: [palette.colors.main, palette.colors.deep, palette.colors.light, palette.colors.paper, GOLD] };
 }
 
 /* ----- Książka ----- */
-function tiltBook() {
-  if (calm) return;
+// Kręci się sama, wolniej przodem (tam jest imię), a palcem można ją rozkręcić
+function spinBook() {
+  const book = $('book');
+  const stage = $('stage');
+  const spin = { angle: -24, speed: 0, dragged: false, stop: () => { spin.stopped = true; } };
+  const put = time => {
+    const lift = Math.sin(time / 900) * 7;
+    book.style.transform = `translateY(${lift}px) rotateX(${6 + Math.sin(time / 1300) * 4}deg) rotateY(${spin.angle}deg)`;
+    book.style.setProperty('--shine', `${((spin.angle % 360) + 360) % 360 / 3.6 * 4}%`);
+  };
+  put(0);
+  if (calm) return spin;
+  let grab = null;
+  let last = performance.now();
+  stage.addEventListener('pointerdown', e => { grab = { x: e.clientX, from: e.clientX }; spin.dragged = false; });
   window.addEventListener('pointermove', e => {
-    const book = $('book');
-    if (!book) return;
-    book.style.setProperty('--ry', `${-24 + (e.clientX / window.innerWidth - 0.5) * 26}deg`);
-    book.style.setProperty('--rx', `${8 - (e.clientY / window.innerHeight - 0.5) * 16}deg`);
+    if (!grab) return;
+    const dx = e.clientX - grab.x;
+    grab.x = e.clientX;
+    if (Math.abs(e.clientX - grab.from) > 10) spin.dragged = true;
+    if (!spin.dragged) return;
+    spin.angle += dx * 0.55;
+    spin.speed = dx * 28;
   });
+  ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, () => { grab = null; }));
+  const loop = now => {
+    if (spin.stopped) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (!grab) {
+      const idle = 24 + 34 * (1 - Math.cos((spin.angle * Math.PI) / 180));
+      spin.speed += (idle - spin.speed) * Math.min(1, dt * 1.4);
+      spin.angle += spin.speed * dt;
+    }
+    put(now);
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  return spin;
 }
 
-async function openBook() {
+async function openBook(spin, top) {
   const stage = $('stage');
   const book = $('book');
-  if (!calm && book.animate) {
-    stage.classList.add('opening');
-    const w = book.offsetWidth;
-    const height = book.offsetHeight;
-    const zoom = Math.max(window.innerWidth / w, window.innerHeight / height) * 1.25;
-    const keep = { fill: 'forwards' };
-    const turn = (node, delay, duration, angle) => node.animate(
-      [{ transform: getComputedStyle(node).transform }, { transform: `rotateY(${angle}deg)` }],
-      { ...keep, delay, duration, easing: 'cubic-bezier(.45,.05,.25,1)' },
-    );
-    // Okładka przechodzi na lewo, więc książka odsuwa się w prawo, żeby rozkładówka była na środku
-    const side = Math.min(w / 2, Math.max(0, (window.innerWidth - w) / 2 + w * 0.15));
-    const from = getComputedStyle(book).transform;
-    book.animate([
-      { transform: from, easing: 'cubic-bezier(.3,0,.2,1)' },
-      { transform: `translate3d(${side}px,0,0) rotateX(4deg) rotateY(-6deg) scale(1,1)`, offset: 0.52, easing: 'cubic-bezier(.7,0,.25,1)' },
-      { transform: `translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(${zoom},${zoom})` },
-    ], { ...keep, duration: 2300 });
-    turn(book.querySelector('.b-cover'), 150, 950, -180);
-    // Między leżącymi kartkami prześwituje szczelina; pod nimi wyklejka robi się więc papierowa
-    book.querySelector('.b-inner').animate({ backgroundColor: ['#fff6e4', '#fff6e4'] }, { ...keep, delay: 1150, duration: 1 });
-    const leaves = [...book.querySelectorAll('.b-leaf')].reverse();  // od wierzchu
-    const turns = leaves.map((leaf, i) => turn(leaf, 480 + i * 130, 700, -176 + i));
-    await Promise.all([...turns.map(a => a.finished), new Promise(r => setTimeout(r, 2260))]);
-  }
+  spin.stop();
+  if (calm || !book.animate) return;
+  stage.classList.add('opening');
+  const w = book.offsetWidth;
+  const height = book.offsetHeight;
+  const center = [window.innerWidth / 2, window.innerHeight / 2];
+  const keep = { fill: 'forwards' };
+  const WHIRL = 800;
+  const zoom = Math.max(window.innerWidth / w, window.innerHeight / height) * 1.25;
+  // Okładka przechodzi na lewo, więc książka odsuwa się w prawo, żeby rozkładówka była na środku
+  const side = Math.min(w / 2, Math.max(0, (window.innerWidth - w) / 2 + w * 0.15));
+  // Najbliższe ustawienie przodem i jeszcze jeden pełny, szybki obrót
+  const face = 360 * (Math.ceil((spin.angle + 6) / 360) + 1) - 6;
+  const pose = (x, rx, ry, s) => `translate3d(${x}px,0,0) rotateX(${rx}deg) rotateY(${ry}deg) scale(${s},${s})`;
+  book.style.transform = pose(0, 6, spin.angle, 1);
+  await book.animate([{ transform: pose(0, 6, spin.angle, 1) }, { transform: pose(0, 4, face, 1.12) }], { ...keep, duration: WHIRL, easing: 'cubic-bezier(.5,0,.3,1)' }).finished;
+
+  top.burst(...center, 150, 1250);
+  navigator.vibrate?.(30);
+  $('ring').animate([{ transform: getComputedStyle($('ring')).transform }, { transform: 'rotateX(-20deg) rotateY(-120deg) scale3d(5,5,5)' }], { ...keep, duration: 600, easing: 'ease-in' })
+    .finished.then(() => { $('ring')?.remove(); });
+  const turn = (node, delay, duration, angle) => node.animate(
+    [{ transform: getComputedStyle(node).transform }, { transform: `rotateY(${angle}deg)` }],
+    { ...keep, delay, duration, easing: 'cubic-bezier(.45,.05,.25,1)' },
+  );
+  book.animate([
+    { transform: pose(0, 4, face, 1.12), easing: 'cubic-bezier(.3,0,.2,1)' },
+    { transform: pose(side, 4, face, 1), offset: 0.5, easing: 'cubic-bezier(.7,0,.25,1)' },
+    { transform: pose(0, 0, face + 6, zoom) },
+  ], { ...keep, duration: 2100 });
+  turn(book.querySelector('.b-cover'), 0, 850, -180);
+  // Między leżącymi kartkami prześwituje szczelina; pod nimi wyklejka robi się więc papierowa
+  book.querySelector('.b-inner').animate({ backgroundColor: ['#fff6e4', '#fff6e4'] }, { ...keep, delay: 950, duration: 1 });
+  [...book.querySelectorAll('.b-leaf')].reverse().forEach((leaf, i) => turn(leaf, 300 + i * 120, 680, -176 + i));
+  setTimeout(() => top.burst(...center, 90, 1000), 750);
+  await new Promise(r => setTimeout(r, 2060));
 }
 
 async function start(invite) {
-  const showShelf = render(invite);
+  const { showShelf, words, colors } = render(invite);
   // Dopasowanie liter dopiero na właściwym foncie
-  const ready = Promise.all(['900 40px Anybody', '500 18px "Instrument Sans"'].map(f => document.fonts.load(f, 'Ażół2')));
+  const ready = Promise.all(['900 40px Anybody', '500 18px "Instrument Sans"'].map(f => document.fonts.load(f, 'Ażół2★')));
   await Promise.race([ready, new Promise(r => setTimeout(r, 3000))]).catch(() => {});
   fitAll($('stage'));
+  buildRing(words);
   document.body.classList.remove('loading');
-  tiltBook();
+  const spin = spinBook();
+  const top = new Fx($('top-fx'), colors, invite.name);
+  const back = new Fx($('stage-fx'), colors, invite.name);
+  back.show(700);
 
   let width = window.innerWidth;
   window.addEventListener('resize', () => {
     if (window.innerWidth === width) return;  // telefon chowa pasek adresu: litery zostają
     width = window.innerWidth;
     fitAll();
+    if ($('ring')) buildRing(words);
   });
   document.fonts.addEventListener?.('loadingdone', () => fitAll());
+
+  // Iskry za palcem i kursorem
+  let trailAt = 0;
+  window.addEventListener('pointermove', e => {
+    if (e.timeStamp - trailAt < 45) return;
+    trailAt = e.timeStamp;
+    top.trail(e.clientX, e.clientY);
+  }, { passive: true });
 
   // Otwiera stuknięcie w dowolne miejsce (książka jest przyciskiem dla klawiatury); drugie stuknięcie w trakcie animacji nic nie robi
   let opened = false;
   const open = async () => {
+    if (spin.dragged) { spin.dragged = false; return; }  // to było kręcenie, nie stuknięcie
     if (opened) return;
     opened = true;
-    await openBook();
+    await openBook(spin, top);
     const main = $('invite');
     main.hidden = false;
+    back.show(0);
     $('stage').remove();
     document.body.classList.add('open');
     document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
@@ -290,14 +416,25 @@ async function start(invite) {
     window.scrollTo(0, 0);
     $('hero-title').tabIndex = -1;
     $('hero-title').focus({ preventScroll: true });
+    main.querySelectorAll('canvas.fx').forEach(canvas => new Fx(canvas, colors.slice(1), invite.name).show(900));
     // Litery rozciągają się, gdy linia wchodzi na ekran; półka zapełnia się, gdy ją widać
     const watcher = new IntersectionObserver(entries => entries.forEach(entry => {
       if (!entry.isIntersecting) return;
-      entry.target.classList.add('seen');
-      if (entry.target.id === 'shelf') showShelf();
-      watcher.unobserve(entry.target);
+      const node = entry.target;
+      node.classList.add('seen');
+      if (node.id === 'shelf') showShelf();
+      if (node.classList.contains('digits')) rollDigits(node.querySelector('.fit > span'));
+      if (node.matches('.band, .finale')) {
+        const box = node.getBoundingClientRect();
+        top.burst(window.innerWidth / 2, Math.min(window.innerHeight * 0.8, box.top + box.height / 2), 45, 750);
+      }
+      watcher.unobserve(node);
     }), { threshold: 0.25 });
     main.querySelectorAll('section, #shelf').forEach(node => watcher.observe(node));
+    // Ruch w tle tylko tam, gdzie go widać
+    const live = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('live', e.isIntersecting)));
+    main.querySelectorAll('section, .tape').forEach(node => live.observe(node));
+    main.addEventListener('click', e => { if (e.detail && !e.target.closest('a, button, input')) top.burst(e.clientX, e.clientY, 35, 600); });
   };
   $('stage').addEventListener('click', open);
 }
