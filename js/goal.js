@@ -1,13 +1,11 @@
 import { bookPoints } from '../supabase/functions/_shared/logic.js';
-import { viewerId } from './admin.js';
-import { goalJokeThisOpen, isKrystian, openNumber } from './discourage.js';
 import { svgEl as svg } from './stats.js';
 import { DAY_MS, el } from './ui.js';
 
-/* ----------------- Karta „do 1. miejsca” ----------------- */
-// Dwa widoki na zmianę, co otwarcie apki: półka (ile książek brakuje) i wykres roku z prognozą.
+/* ----------------- Karty „do 1. miejsca” ----------------- */
+// Dwie karty do losowania w js/special.js: półka (ile książek brakuje) i wykres roku z prognozą.
 const PACE_DAYS = 60;    // tempo z ostatnich 2 miesięcy; przy kilkunastu książkach rocznie krótsze okno skacze
-const CHART_FROM = 31;   // w styczniu wykres byłby pusty, a prognoza z jednej książki bez sensu: wtedy zawsze półka
+const CHART_FROM = 31;   // w styczniu wykres byłby pusty, a prognoza z jednej książki bez sensu
 const SLOTS = 16;        // tyle grzbietów mieści się na telefonie
 const MAX_GAPS = 5;      // a tyle z nich to najwyżej puste miejsca
 
@@ -23,7 +21,8 @@ function averageBook(me, readers) {
 }
 
 /* ---- Półka ---- */
-function shelfView(me, others, readers) {
+export function shelfView({ me, others, readers }) {
+  if (!others.length) return null;  // nikt poza mną nic nie skończył: nie ma się z kim porównać
   const average = averageBook(me, readers);
   const mine = me?.points ?? 0;
   const books = me?.books ?? [];
@@ -58,12 +57,12 @@ function spines(books, missing) {
 }
 
 /* ---- Wykres roku ---- */
-function chartView(me, others, readers, now) {
+export function chartView({ me, others, readers, now }) {
   const yearStart = new Date(now.getFullYear(), 0, 1);
   const yearEnd = new Date(now.getFullYear() + 1, 0, 1);
   const elapsed = (now - yearStart) / DAY_MS;
   const daysLeft = Math.floor((yearEnd - now) / DAY_MS);
-  if (elapsed < CHART_FROM || !me) return null;
+  if (elapsed < CHART_FROM || !me || !others.length) return null;
 
   const span = Math.min(PACE_DAYS, elapsed);
   const paces = new Map(readers.map(r => [r, r.books
@@ -126,27 +125,4 @@ function chartView(me, others, readers, now) {
   );
   const key = (cls, name, points) => el('span', { class: `goal-key ${cls}` }, [el('span', { text: name }), el('b', { text: `${points} pkt` })]);
   return { title, sub, body: el('div', {}, [chart, el('div', { class: 'goal-keys' }, [key('goal-me', 'Ty', me.points), key('goal-rival', rival.name, rival.points)])]) };
-}
-
-// null, dopóki nikt poza mną nie skończył książki: nie ma się jeszcze z kim porównać
-export function goalView(readers, viewer, wantChart, now = new Date()) {
-  const me = readers.find(r => r.key === viewer);
-  const others = readers.filter(r => r.key !== viewer);
-  if (!others.length) return null;
-  return (wantChart && chartView(me, others, readers, now)) || shelfView(me, others, readers);
-}
-
-export function renderGoal(readers) {
-  let view = goalView(readers, viewerId(), openNumber % 2 === 1);
-  document.getElementById('goal-card').hidden = !view;
-  if (!view) return;
-
-  // Żart: co 6. otwarcie aplikacji Krystian czyta w tej karcie, że nic nie musi czytać
-  const name = readers.find(r => r.key === viewerId())?.name ?? document.getElementById('display-name').textContent;
-  if (goalJokeThisOpen && isKrystian(name)) view = { title: ['Nic nie musisz czytać', '', ''], sub: 'Masz wystarczająco stron.' };
-
-  const [before, strong, rest] = view.title;
-  document.getElementById('goal-title').replaceChildren(before, el('em', { text: strong }), rest);
-  document.getElementById('goal-sub').textContent = view.sub;
-  document.getElementById('goal-body').replaceChildren(...(view.body ? [view.body] : []));
 }
