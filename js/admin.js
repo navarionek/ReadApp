@@ -401,7 +401,10 @@ export async function loadPrize() {
     const [stake, participants] = await Promise.all([fetchStake(currentYear()), fetchMoneyPrizeParticipants()]);
     const pool = poolOf(stake, participants.length);
     document.getElementById('prize-text').textContent = zl(pool);
-    document.getElementById('prize-note').textContent = `W grze: ${peoplePl(participants.length)}. Kto nie wygra, płaci zwycięzcy ${zl(stake)}.`;
+    document.getElementById('prize-players-count').textContent = participants.length;
+    const players = document.getElementById('prize-players');
+    players.title = `W grze: ${peoplePl(participants.length)}`;
+    players.setAttribute('aria-label', players.title);
     // Baner tylko dla uczestników nagrody pieniężnej (w podglądzie: dla podglądanej osoby)
     const takesPart = participants.some(p => p.id === viewerId());
     document.getElementById('prize-banner').hidden = !pool || !takesPart;
