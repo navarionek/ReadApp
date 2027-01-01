@@ -77,6 +77,41 @@ async function login(button, message) {
 
 const GOOGLE_G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600A14.500 14.500 0 0 1 9.800 24c0-1.600.3-3.200.8-4.600l-8-6.200A24 24 0 0 0 0 24c0 3.900.9 7.500 2.600 10.800l7.900-6.200z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-7.900 6.200C6.500 42.600 14.600 48 24 48z"/></svg>';
 
+/* ----- Funkcje Czytanka ----- */
+// Nazwy jak w apce (krok „Dodaj”, Półka); demo = klasa animacji i jej części
+const THUMB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
+const MEH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 15h8M9 9h.01M15 9h.01"/></svg>';
+const FEATURES = [
+  ['Skończona książka', 'Dodajesz przeczytaną i zgarniasz punkty.', 'points', ['+320']],
+  ['Teraz czytam', 'Inni widzą, jaką książkę masz zaczętą.', 'pages', ['', '', '']],
+  ['Do przeczytania', 'Lista książek na później.', 'queue', ['', '', '', '']],
+  ['Z przeszłości', 'Dawne lektury też trafią na półkę, tylko bez punktów.', 'past', ['2024', '2015', '2008', '1999', '2024']],
+  ['Półka', 'Wszystkie Twoje okładki, rok po roku.', 'shelf', ['', '', '', '', '', '']],
+  ['Oceny i komentarze', 'Fajna, takie se albo słaba. Pod książką można pogadać.', 'rate', [THUMB, MEH, THUMB]],
+  ['Odznaki', 'Za cegły, regularność, pierwsze miejsce i inne wyczyny.', 'badge', ['★']],
+  ['Wrapped', 'Twój rok w książkach, strona po stronie.', 'wrapped', ['', '', '', '', '', '', '']],
+];
+
+function renderFeatures(t) {
+  const title = fit('co tu zrobisz?', { max: 0.24, maxVh: 0.2 });
+  $('features-title').replaceChildren(title);
+  const looks = [t.gold, t.main, t.light, t.deep, t.deep, t.light, t.main, t.gold];
+  $('features-list').replaceChildren(...FEATURES.map(([name, text, kind, parts], i) => {
+    const demo = h('div', `demo ${kind}`, ...parts.map((part, n) => {
+      const piece = h('span');
+      if (part.startsWith('<svg')) piece.innerHTML = part;  // stały rysunek z kodu
+      else piece.textContent = part;
+      piece.style.setProperty('--n', n);
+      return piece;
+    }));
+    demo.setAttribute('aria-hidden', 'true');
+    const tile = h('li', 'feat', demo, h('h3', '', name), h('p', '', text));
+    setTheme(tile, looks[i]);
+    tile.style.setProperty('--n', i);
+    return tile;
+  }));
+}
+
 /* ----- Nagroda: akceptacja stawki ----- */
 const needsConsent = invite => invite.stake > 0 && !invite.accepted;
 const renderAllCta = invite => document.querySelectorAll('.cta').forEach(box => renderCta(box, invite));
@@ -354,6 +389,7 @@ function render(invite) {
   );
   letters($('hero-title'));
   letters($('finale-title'));
+  renderFeatures(t);
   renderPrize(invite);
   renderAllCta(invite);
   return { showShelf, words, colors: [palette.colors.main, palette.colors.deep, palette.colors.light, palette.colors.paper, GOLD] };
@@ -503,12 +539,12 @@ async function start(invite) {
       node.classList.add('seen');
       if (node.id === 'shelf') showShelf();
       if (node.classList.contains('digits')) rollDigits(node.querySelector('.fit > span'));
-      if (node.matches('.band, .finale, .prize')) {
+      if (node.matches('.band, .finale, .prize, .features')) {
         const box = node.getBoundingClientRect();
         top.burst(window.innerWidth / 2, Math.min(window.innerHeight * 0.8, box.top + box.height / 2), 45, 750);
       }
       watcher.unobserve(node);
-    }), { threshold: 0.25 });
+    }), { threshold: 0.2 });
     main.querySelectorAll('section, #shelf').forEach(node => watcher.observe(node));
     // Ruch w tle tylko tam, gdzie go widać
     const live = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('live', e.isIntersecting)));
