@@ -1,5 +1,7 @@
 import { loadPrize, viewerId } from './admin.js';
+import { refreshArchive } from './archive.js';
 import { loadStoredBadges, renderBadgesCard, syncMyBadges } from './badges.js';
+import { loadCommentNews } from './comments.js';
 import { renderStartWall } from './coverwall.js';
 import { avatar, renderRankingViz } from './ranking.js';
 import { applyFinishDefault, daysSince, formatMultiplier, myReadingNow, selectFinishing, updateFormUI } from './form.js';
@@ -14,6 +16,8 @@ import { loadYearGoals, renderYearGoal } from './yeargoal.js';
 import { currentYear, el, friendlyError, icon, refreshIcons } from './ui.js';
 
 /* ----------------- Data loading ----------------- */
+// Komplet pól przeczytanej książki: tyle potrzebują ranking i okno książki
+export const READ_FIELDS = 'id, user_id, title, pages, multiplier, unfinished, rating, created_at, started_at, author, published_year, cover_url, info_url, description, info_checked_at, multiplier_labels, debug, profiles(display_name, in_money_prize, avatar_url, color)';
 
 export function groupByReader(rows) {
   const readers = new Map();
@@ -71,7 +75,7 @@ export async function loadReads() {
   const [readsResult, nowResult, queueResult] = await Promise.all([
     supabaseClient
       .from('reads')
-      .select('id, user_id, title, pages, multiplier, unfinished, rating, created_at, started_at, author, published_year, cover_url, info_url, description, info_checked_at, multiplier_labels, debug, profiles(display_name, in_money_prize, avatar_url, color)')
+      .select(READ_FIELDS)
       .gte('created_at', new Date(year, 0, 1).toISOString())
       .order('created_at', { ascending: true })
       .order('id', { ascending: true }),
@@ -118,6 +122,8 @@ export async function loadReads() {
   renderBookRanking();
   renderStartWall();
   refreshIcons();
+  loadCommentNews();
+  refreshArchive();
 }
 
 /* ----------------- Teraz czytam ----------------- */
@@ -196,10 +202,9 @@ function personBookRow(cover, title, meta, side, onOpen) {
   return el('li', {}, [row]);
 }
 
-export function personBooks(reader) {
-  const year = currentYear();
-
-  const books = [...reader.books].reverse().map(book => {
+// Przeczytane od najnowszej; year: rok rankingu, przy książkach z innego roku widać go w dacie
+export function finishedBooks(reader, year) {
+  return el('ul', { class: 'rb-list' }, [...reader.books].reverse().map(book => {
     const when = new Date(book.created_at);
     const mult = Number(book.multiplier);
     const meta = [
@@ -213,8 +218,10 @@ export function personBooks(reader) {
       el('span', { class: 'rb-score' }, [document.createTextNode(String(bookPoints(book))), el('small', { text: ' pkt' })]),
     ];
     return personBookRow(coverEl(book), book.title, meta, side, cover => openBookModal(book, cover));
-  });
+  }));
+}
 
+export function personBooks(reader) {
   const current = state.readingNow.filter(item => item.user_id === reader.key).map(item => {
     const info = readingCoverOf(item);
     return personBookRow(
@@ -227,6 +234,6 @@ export function personBooks(reader) {
   });
   return [
     ...(current.length ? [el('ul', { class: 'rb-list' }, current)] : []),
-    el('ul', { class: 'rb-list' }, books),
+    finishedBooks(reader, currentYear()),
   ];
 }

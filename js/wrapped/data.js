@@ -388,7 +388,7 @@ export function buildWrapped(data, key, today = new Date()) {
     queueDays: queuePages / perDay,
     goal: me.goal?.books ?? null,
     // Pytanie o cel na kolejny rok: tylko zalogowana osoba we własnym Wrapped i tylko, gdy jeszcze go nie ma
-    askGoal: key === state.currentUser?.id && !!data.goals && !data.goals.some(g => g.user_id === key && g.year === year + 1),
+    askGoal: key === state.currentUser?.id && year + 1 >= new Date().getFullYear() && !!data.goals && !data.goals.some(g => g.user_id === key && g.year === year + 1),
     comments: { written: commentsBy.get(key) || 0, received: data.comments.filter(c => myIds.has(c.read_id) && c.user_id !== key).length },
     words: wordsOf(books),
     longestTitle: maxBy(books, b => (b.title || '').length),

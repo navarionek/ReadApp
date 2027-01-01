@@ -4,6 +4,7 @@ import { playRankingIntro } from './ranking.js';
 import { loadFeedback } from './feedback.js';
 import { resetForm } from './form.js';
 import { refit } from './look.js';
+import { renderArchive } from './archive.js';
 import { hideRaceCard, showRaceCard } from './flight.js';
 import { closeBookModal, loadShelf, replayShelfOrbit } from './shelf.js';
 import { renderSettings } from './settings.js';
@@ -13,7 +14,7 @@ import { renderWrapped, wrappedPicker } from './wrapped.js';
 import { icon, refreshIcons } from './ui.js';
 
 export const AUTH_ONLY_SECTIONS = ['user-panel', 'app-nav', 'app-screens'];
-export const SCREENS = ['start', 'dodaj', 'polka', 'ranking', 'statystyki', 'postepy', 'wrapped', 'ustawienia', 'admin'];
+export const SCREENS = ['start', 'dodaj', 'polka', 'ranking', 'statystyki', 'postepy', 'archiwum', 'wrapped', 'ustawienia', 'admin'];
 /* ----------------- Ekrany (menu) ----------------- */
 // Ekran wynika z #hash w adresie, więc działa przycisk Wstecz.
 // Nieznany hash (np. #access_token po powrocie z logowania Google) = Start; nie nadpisujemy go,
@@ -54,7 +55,7 @@ export function showScreen(name) {
   settingsBtn.setAttribute('aria-label', name === 'ustawienia' ? 'Zamknij ustawienia' : 'Ustawienia');
   settingsBtn.title = settingsBtn.getAttribute('aria-label');
   document.querySelectorAll('.nav-item').forEach(item => {
-    const active = item.dataset.screen === name;
+    const active = item.dataset.screen === (name === 'archiwum' ? 'ranking' : name);  // archiwum należy do Rankingu
     item.classList.toggle('active', active);
     if (active) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
@@ -73,6 +74,7 @@ export function showScreen(name) {
   if (name === 'polka' && state.currentUser) loadShelf();
   if (name === 'polka' && entered) replayShelfOrbit();  // okręgi wyrastają przy każdym wejściu
   if (name === 'ranking') playRankingIntro();
+  if (name === 'archiwum' && state.currentUser) renderArchive();
   if (name === 'wrapped') renderWrapped();
   if (name === 'ustawienia') renderSettings();
   if (name === 'admin') loadFeedback();  // przy każdym wejściu: powiadomienie otwiera panel bez przeładowania apki

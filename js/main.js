@@ -15,7 +15,7 @@ import { handleFinishPick, handleQueuePick, loadMultipliers, resetForm, setEntry
 import { openInstall } from './install.js';
 import { handleNotifyToggle, syncPushSubscription } from './push.js';
 import { initRipple } from './ripple.js';
-import { closeBookModal, loadShelf, openPastEditor } from './shelf.js';
+import { closeBookModal, initShelfSearch, loadShelf, openLinkedBook, openPastEditor } from './shelf.js';
 import { swipeDown } from './swipedown.js';
 import { currentScreen, goTo, setTheme, showScreen, toggleSettings, toggleTheme } from './shell.js';
 import { state } from './state.js';
@@ -48,6 +48,10 @@ window.addEventListener('DOMContentLoaded', () => {
     history.replaceState(null, '', window.location.pathname);
     import('./welcome.js').then(m => m.openWelcome({ name: sampleName.slice(0, 30), done: color => openInstall({ color, preview: true }) }));
   }
+
+  // Powiadomienie o komentarzu otwiera konkretną książkę, ale dopiero po wczytaniu logowania (niżej)
+  let linkedBook = Number(new URLSearchParams(window.location.search).get('ksiazka')) || null;
+  if (linkedBook) history.replaceState(null, '', window.location.pathname + window.location.hash);
 
   document.getElementById('google-login-btn').addEventListener('click', handleGoogleLogin);
   document.getElementById('logout-btn').addEventListener('click', handleLogout);
@@ -113,6 +117,7 @@ window.addEventListener('DOMContentLoaded', () => {
   initPageKeys();
   initViewAs();
   initWrappedLink();
+  initShelfSearch();
   document.getElementById('view-as-exit').addEventListener('click', () => setViewAs(null));
 
   document.querySelectorAll('.current-year').forEach(span => { span.textContent = currentYear(); });
@@ -159,7 +164,9 @@ window.addEventListener('DOMContentLoaded', () => {
         loadProfile();
         loadReads();
         syncPushSubscription();
-        if (currentScreen() === 'polka') loadShelf();
+        if (linkedBook) openLinkedBook(linkedBook);
+        else if (currentScreen() === 'polka') loadShelf();
+        linkedBook = null;
       }, 0);
     }
   });

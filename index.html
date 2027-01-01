@@ -223,6 +223,15 @@
           <i data-lucide="play" aria-hidden="true"></i>
         </a>
 
+        <!-- Nowe komentarze pod moimi książkami i w rozmowach, w których piszę (js/comments.js) -->
+        <div id="comment-news" class="card comment-news t-light" hidden>
+          <div class="card-header">
+            <i data-lucide="message-circle" class="card-icon"></i>
+            <h2>Nowe komentarze</h2>
+          </div>
+          <div id="comment-news-list" class="reading-now-list"></div>
+        </div>
+
         <!-- Cel roku: ile książek chcę przeczytać i jak mi idzie (js/yeargoal.js) -->
         <div id="year-goal-card" class="card year-goal t-pale" hidden></div>
 
@@ -379,6 +388,16 @@
           <div id="ranking-viz" class="ranking-viz"></div>
         </div>
 
+        <!-- Wejście do archiwum: zamknięte lata (js/archive.js). Ukryte, dopóki nie ma żadnego -->
+        <a id="archive-link" href="#archiwum" class="archive-link t-deep" hidden>
+          <i data-lucide="archive" aria-hidden="true"></i>
+          <span>
+            <strong>Archiwum</strong>
+            <span>Poprzednie lata i Wrapped</span>
+          </span>
+          <i data-lucide="chevron-right" aria-hidden="true"></i>
+        </a>
+
         <!-- Książki roku ułożone według ocen (kciuk w górę / w dół) -->
         <div id="book-ranking-card" class="card" hidden>
           <div class="card-header">
@@ -388,6 +407,11 @@
           <p id="book-ranking-hint" class="card-intro"></p>
           <ol id="book-ranking-list" class="book-rank-list"></ol>
         </div>
+      </section>
+
+      <!-- Ekran: Archiwum (zamknięte lata, js/archive.js) -->
+      <section class="screen" data-screen="archiwum" hidden>
+        <div id="archive"></div>
       </section>
 
       <!-- Ekran: Czytanko Wrapped (podsumowanie roku) -->
@@ -406,6 +430,14 @@
         <div id="shelf-hero-shadow" class="shelf-hero-shadow" aria-hidden="true"></div>
         <div id="shelf-hero" class="shelf-hero"></div>
         <div id="shelf-people" class="shelf-people" aria-label="Czyja półka"></div>
+        <!-- Szukanie na tej półce: tytuł, autor i tylko ulubione -->
+        <div id="shelf-search" class="shelf-search" role="search" hidden>
+          <label class="shelf-search-field">
+            <i data-lucide="search" aria-hidden="true"></i>
+            <input id="shelf-query" type="search" class="plain-input" placeholder="Szukaj na półce" aria-label="Szukaj na półce po tytule albo autorze" autocomplete="off" enterkeyhint="search">
+          </label>
+          <button type="button" id="shelf-loved" class="shelf-loved" aria-pressed="false" aria-label="Tylko ulubione" title="Tylko ulubione"><i data-lucide="thumbs-up"></i></button>
+        </div>
         <div id="shelf" class="shelf"></div>
       </section>
 

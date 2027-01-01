@@ -1,6 +1,7 @@
 import { viewerId } from './admin.js';
+import { goTo } from './shell.js';
 import { state } from './state.js';
-import { el, friendlyError, showToast } from './ui.js';
+import { el, friendlyError, icon, showToast } from './ui.js';
 
 /* ----------------- Czytanko Wrapped: wejście (karta na Starcie i ekran z okładkami) ----------------- */
 // Karta od razu otwiera Wrapped tej osoby. Ekran z okładkami ma tylko admin, bo tylko on ma z czego wybierać
@@ -13,10 +14,17 @@ export function wrappedYear(now = new Date()) {
   return now.getMonth() === 11 ? now.getFullYear() : now.getFullYear() - 1;
 }
 
+// Karta na Starcie jest od 1 grudnia do 14 stycznia. Od 15 stycznia ten Wrapped jest w archiwum (js/archive.js)
+const LAST_DAY = 14;
+export function wrappedOnStart(year, now = new Date()) {
+  const season = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= LAST_DAY);
+  return season && year === wrappedYear(now);
+}
+
 export function syncWrappedEntry() {
   const link = document.getElementById('wrapped-link');
-  link.hidden = !state.currentUser;
-  document.querySelectorAll('.wrapped-year').forEach(node => { node.textContent = wrappedYear(); });
+  link.hidden = !state.currentUser || !wrappedOnStart(wrappedYear());
+  link.querySelector('.wrapped-year').textContent = wrappedYear();
 }
 
 let kit = null;
@@ -39,14 +47,13 @@ function loadKit() {
 const noBooks = year => `Nie masz w ${year} żadnej książki na koncie, więc nie ma czego podsumowywać.`;
 
 let opening = false;
-export async function openMyWrapped() {
+export async function openMyWrapped(year, link) {
   if (opening || !state.currentUser) return;
   opening = true;
-  const link = document.getElementById('wrapped-link');
   link.setAttribute('aria-busy', 'true');
   try {
     const app = await loadKit();
-    const data = await app.fetchYear(wrappedYear());
+    const data = await app.fetchYear(year);
     const key = viewerId();
     if (app.peopleOf(data).some(p => p.key === key)) app.openPlayer(app.buildWrapped(data, key));
     else showToast(noBooks(data.year));
@@ -59,12 +66,36 @@ export async function openMyWrapped() {
   }
 }
 
-export function initWrappedLink() {
-  document.getElementById('wrapped-link').addEventListener('click', e => {
-    if (wrappedPicker()) return;  // zwykły link do ekranu z okładkami
+let pickerYear = null;  // rok na ekranie z okładkami; null = bieżący Wrapped
+
+function wire(link, yearOf) {
+  link.addEventListener('click', e => {
     e.preventDefault();
-    openMyWrapped();
+    if (!wrappedPicker()) {
+      openMyWrapped(yearOf(), link);
+      return;
+    }
+    pickerYear = yearOf();
+    goTo('wrapped');
   });
+}
+
+export function initWrappedLink() {
+  wire(document.getElementById('wrapped-link'), () => wrappedYear());
+}
+
+// Ta sama karta dla roku z archiwum
+export function wrappedCard(year) {
+  const link = el('a', { href: '#wrapped', class: 'wrapped-link t-deep' }, [
+    el('span', { class: 'wrapped-link-rays', 'aria-hidden': 'true' }),
+    el('span', { class: 'wrapped-link-text' }, [
+      el('strong', { text: `Wrapped ${year}` }),
+      el('span', { text: 'Rok w książkach, strona po stronie' }),
+    ]),
+    icon('play'),
+  ]);
+  wire(link, () => year);
+  return link;
 }
 
 let seq = 0;
@@ -72,12 +103,15 @@ export async function renderWrapped() {
   const root = document.getElementById('wrapped-content');
   if (!root || !wrappedPicker()) return;
   const mine = ++seq;
+  const year = pickerYear ?? wrappedYear();
+  document.querySelector('.wrapped-head .wrapped-year').textContent = year;
   document.getElementById('wrapped-hint').textContent = 'Wybierz okładkę. Ten ekran ma tylko admin, pozostałym od razu otwiera się ich Wrapped.';
-  if (!root.querySelector('.wr-shelf')) root.replaceChildren(el('div', { class: 'status-box loading', text: 'Składam okładki…' }));
+  if (root.dataset.year !== String(year) || !root.querySelector('.wr-shelf')) root.replaceChildren(el('div', { class: 'status-box loading', text: 'Składam okładki…' }));
   try {
     const app = await loadKit();
-    const data = await app.fetchYear(wrappedYear());
+    const data = await app.fetchYear(year);
     if (mine !== seq) return;
+    root.dataset.year = year;
     const people = app.peopleOf(data);
     if (!people.length) {
       document.getElementById('wrapped-hint').textContent = '';
