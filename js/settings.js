@@ -97,6 +97,8 @@ async function unfold(open) {
   for (let node = hero.nextElementSibling; node; node = node.nextElementSibling) below.push(node);
   moving = [
     hero.animate([{ clipPath: `inset(0 0 ${gap}px 0 round 1.5rem)` }, { clipPath: 'inset(0 0 0 0 round 1.5rem)' }], timing),
+    // Środek promieni leży przy dolnej krawędzi karty (settings.css), więc jedzie razem z nią
+    hero.querySelector('.set-rays').animate([{ translate: `0 ${-gap * 1.05}px` }, { translate: '0 0' }], timing),
     ...below.map(node => node.animate([{ translate: `0 ${-gap}px` }, { translate: '0 0' }], timing)),
   ];
   const main = moving[0];
@@ -115,7 +117,7 @@ async function unfold(open) {
   }
   form.hidden = !open;
   if (!open) moving.forEach(a => a.cancel());
-  else moving.slice(0, 1 + below.length).forEach(a => a.cancel());
+  else moving.slice(0, 2 + below.length).forEach(a => a.cancel());
 }
 
 function edit(on) {

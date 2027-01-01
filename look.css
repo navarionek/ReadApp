@@ -350,7 +350,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .fields-step { padding: clamp(1.1rem, 4vw, 1.75rem); border-radius: 1.5rem; background: var(--bg-card); }
 .type-chip { min-height: 2.9rem; padding: 0 1.1rem; border: 0; background: var(--main-bg); color: var(--main-fg); font-size: 1rem; }
 #read-form[data-mode="started"] .type-chip { background: var(--light-bg); color: var(--light-fg); }
-#read-form[data-mode="queue"] .type-chip { background: var(--pop); color: var(--ink); }
+#read-form[data-mode="queue"] .type-chip { background: var(--pale-bg); color: var(--ink); }
 .type-chip svg, .type-chip-change { color: inherit; }
 .type-chip-change { text-decoration: underline; text-underline-offset: 0.2em; }
 .pages-hint-btn { background: var(--pop); color: var(--ink); box-shadow: none; }
