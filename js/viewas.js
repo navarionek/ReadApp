@@ -32,14 +32,14 @@ export function initViewAs() {
 }
 
 async function openViewAs() {
-  const { data, error } = await supabaseClient.from('profiles').select('id, display_name, color, avatar_url').order('display_name');
+  const { data, error } = await supabaseClient.from('profiles').select('id, display_name, color, pop_color, avatar_url').order('display_name');
   if (error) {
     showToast('Nie udało się wczytać osób. ' + friendlyError(error));
     return;
   }
   if (document.querySelector('.view-as-dialog')) return;
   const me = state.currentUser.id;
-  const people = data.map(p => ({ key: p.id, name: p.display_name, avatarUrl: p.avatar_url, color: p.color || nameColor(p.display_name) }))
+  const people = data.map(p => ({ key: p.id, name: p.display_name, avatarUrl: p.avatar_url, color: p.color || nameColor(p.display_name), pop: p.pop_color }))
     .sort((a, b) => (b.key === me) - (a.key === me));  // ja na początku
   const colors = new Map(people.map(p => [p.key, p.color]));
   const chips = people.map(p => {
@@ -50,7 +50,7 @@ async function openViewAs() {
     ]), p.color);
     chip.addEventListener('click', () => {
       finish();
-      if (!active) setViewAs({ id: p.key, name: p.name, color: p.color });
+      if (!active) setViewAs({ id: p.key, name: p.name, color: p.color, pop: p.pop });
     });
     return chip;
   });

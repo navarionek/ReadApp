@@ -15,6 +15,8 @@
 
   --ink: #15110e;
   --paper: #fff6e4;
+  --pop-ink: #15110e;
+  --pop-inv: #fff6e4;
   --pop: #ffc93c;  /* kolor naprzeciwko koloru osoby (js/look.js); ta wartość tylko, zanim go poda */
   --medal: #ffc93c;
   --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
@@ -67,7 +69,7 @@ body {
 }
 
 button, input, select, textarea { font-family: inherit; }
-::selection { background: var(--pop); color: var(--ink); }
+::selection { background: var(--pop); color: var(--pop-ink); }
 
 /* ----- Motywy kafli ----- */
 /* Wszystko w środku kafla bierze jego barwy, bo zwykłe zmienne apki wskazują tu na kolory kafla */
@@ -76,7 +78,7 @@ button, input, select, textarea { font-family: inherit; }
 .t-light { --bg: var(--light-bg); --fg: var(--light-fg); --a: var(--light-a); --b: var(--light-b); --c: var(--light-c); --inv: #fff6e4; }
 .t-pale { --bg: var(--pale-bg); --fg: var(--pale-fg); --a: var(--pale-a); --b: var(--pale-b); --c: var(--pale-c); --inv: #fff6e4; }
 .t-ink { --bg: #15110e; --fg: #fff6e4; --a: var(--glow); --b: var(--soft); --c: #fff6e4; --inv: #15110e; }
-.t-pop { --bg: var(--pop); --fg: #15110e; --a: #15110e; --b: #fff6e4; --c: color-mix(in srgb, var(--pop) 60%, #fff); --inv: #fff6e4; }
+.t-pop { --bg: var(--pop); --fg: var(--pop-ink); --a: var(--pop-ink); --b: #fff6e4; --c: color-mix(in srgb, var(--pop) 60%, #fff); --inv: var(--pop-inv); }
 .dark-mode .t-ink { --bg: #2b231d; }
 
 .t-main, .t-deep, .t-light, .t-pale, .t-ink, .t-pop, .rank-row {
@@ -134,7 +136,7 @@ header .user-panel { grid-column: 2; }
 .app-nav, .dark-mode .app-nav { border: 0; border-radius: 1.5rem; background: var(--ink); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .dark-mode .app-nav { background: #2b231d; }
 .app-nav { --ind-c: var(--glow); --ind-ink: var(--ink); gap: 0; padding: 0; }
-.app-nav[data-active="dodaj"] { --ind-c: var(--pop); }
+.app-nav[data-active="dodaj"] { --ind-c: var(--pop); --ind-ink: var(--pop-ink); }
 .app-nav[data-active="polka"] { --ind-c: var(--light-bg); }
 .app-nav[data-active="ranking"] { --ind-c: var(--paper); }
 /* Wypełnia całą zakładkę, od krawędzi do krawędzi paska */
@@ -206,7 +208,7 @@ input:focus, select:focus, textarea:focus, input.plain-input:focus, textarea.pla
 .checkbox-label input { width: 1.2rem; height: 1.2rem; accent-color: var(--ink); }
 .hint { font-size: 0.8125rem; }
 .form-msg, .error-msg { border: 0; border-radius: 0.9rem; font-weight: 500; }
-.toast { border-radius: 3rem; background: var(--pop); color: var(--ink); font-size: 1rem; box-shadow: 0 0 0 2px var(--ink); animation: toast-in 0.45s var(--spring); }
+.toast { border-radius: 3rem; background: var(--pop); color: var(--pop-ink); font-size: 1rem; box-shadow: 0 0 0 2px var(--ink); animation: toast-in 0.45s var(--spring); }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 1.5rem) rotate(-3deg) scale(0.9); } }
 
 /* ----------------- Start ----------------- */
@@ -242,7 +244,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .wrapped-link-rays { right: 2.9rem; width: 50rem; height: 50rem; margin: -25rem; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--a) 26%, var(--bg)) 0 11.25deg, transparent 0 22.5deg); }
 .wrapped-link-text > *, .wrapped-link-text strong { margin: 0; padding: 0; background: none; }
 .wrapped-link-text strong { font: 900 clamp(1.75rem, 8vw, 2.5rem)/1.05 'Anybody', 'Arial Black', sans-serif; font-stretch: 105%; text-transform: uppercase; }
-.wrapped-link .lucide { background: var(--pop); color: var(--ink); animation: play-beat 2.4s ease-in-out infinite; }
+.wrapped-link .lucide { background: var(--pop); color: var(--pop-ink); animation: play-beat 2.4s ease-in-out infinite; }
 .wrapped-link[aria-busy] .lucide { animation-duration: 0.5s; }  /* wczytuje się */
 @keyframes play-beat { 0%, 70%, 100% { transform: none; } 80% { transform: scale(1.14); } 90% { transform: scale(0.97); } }
 
@@ -285,7 +287,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .badge-item .badge-icon { display: grid; place-items: center; width: 5.25rem; height: 5.25rem; padding: 0; border-radius: 50%; border: 2px dashed var(--border-focus); background: none; color: var(--border-focus); }
 .badge-item .badge-icon svg { width: 1.9rem; height: 1.9rem; }
 .badge-item.earned .badge-icon { --s: var(--flower); border: 0; border-radius: 0; background: var(--main-bg); color: var(--main-fg); -webkit-clip-path: var(--s); clip-path: var(--s); transform: rotate(-6deg); transition: transform 0.5s var(--spring); }
-.badge-item.earned:nth-child(4n + 2) .badge-icon { --s: var(--cookie); background: var(--pop); color: var(--ink); transform: rotate(5deg); }
+.badge-item.earned:nth-child(4n + 2) .badge-icon { --s: var(--cookie); background: var(--pop); color: var(--pop-ink); transform: rotate(5deg); }
 .badge-item.earned:nth-child(4n + 3) .badge-icon { --s: var(--clover); background: var(--deep-bg); color: var(--deep-fg); }
 .badge-item.earned:nth-child(4n) .badge-icon { --s: var(--seal); background: var(--light-bg); color: var(--light-fg); transform: rotate(8deg); }
 @media (hover: hover) { .badge-item.earned:hover .badge-icon { transform: rotate(0) scale(1.12); } }  /* na telefonie zostawałby po stuknięciu */
@@ -312,7 +314,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 
 /* Skończona: książka się zamyka i dostaje pieczątkę */
 .d-done b { width: 4.2rem; height: 5.9rem; border-radius: 0.3rem 0.7rem 0.7rem 0.3rem; background: linear-gradient(90deg, rgb(0 0 0 / 0.28) 0.5rem, transparent 0.5rem) var(--c); animation: done-book 3.2s var(--spring) infinite; }
-.d-done svg { position: absolute; left: 50%; top: 50%; width: 3.6rem; height: 3.6rem; margin: -0.5rem 0 0 -0.4rem; padding: 0.75rem; stroke-width: 4; background: var(--pop); color: var(--ink); -webkit-clip-path: var(--seal); clip-path: var(--seal); animation: done-stamp 3.2s var(--spring) infinite; }
+.d-done svg { position: absolute; left: 50%; top: 50%; width: 3.6rem; height: 3.6rem; margin: -0.5rem 0 0 -0.4rem; padding: 0.75rem; stroke-width: 4; background: var(--pop); color: var(--pop-ink); -webkit-clip-path: var(--seal); clip-path: var(--seal); animation: done-stamp 3.2s var(--spring) infinite; }
 @keyframes done-book { 0%, 20%, 100% { transform: rotate(-7deg); } 27% { transform: rotate(-10deg) scale(0.92); } 40%, 92% { transform: rotate(-7deg); } }
 @keyframes done-stamp { 0%, 14% { opacity: 0; transform: scale(2.6) rotate(-50deg); } 26%, 92% { opacity: 1; transform: rotate(8deg); } 100% { opacity: 0; transform: rotate(8deg) scale(0.6); } }
 
@@ -347,7 +349,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 #read-form[data-mode="queue"] .type-chip { background: var(--pale-bg); color: var(--ink); }
 .type-chip svg, .type-chip-change { color: inherit; }
 .type-chip-change { text-decoration: underline; text-underline-offset: 0.2em; }
-.pages-hint-btn { background: var(--pop); color: var(--ink); box-shadow: none; }
+.pages-hint-btn { background: var(--pop); color: var(--pop-ink); box-shadow: none; }
 
 /* ----------------- Ranking ----------------- */
 .podium { --fg: #fff6e4; gap: 0.5rem; margin-bottom: 0.75rem; padding: 1.5rem clamp(0.75rem, 3vw, 1.5rem) 0; border-radius: 1.5rem; background: #15110e; color: #fff6e4; }
@@ -404,11 +406,11 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .rb-meta { font-size: 0.8125rem; }
 .rb-score { font: 800 1.0625rem/1 'Anybody', sans-serif; font-stretch: 85%; }
 .rb-mult { color: inherit; }
-.rb-now { background: var(--pop); color: var(--ink); letter-spacing: 0; text-transform: none; font-size: 0.75rem; }
+.rb-now { background: var(--pop); color: var(--pop-ink); letter-spacing: 0; text-transform: none; font-size: 0.75rem; }
 .rank-badges .badge-mini { width: 2.35rem; height: 2.35rem; border-radius: 0; background: var(--fg); color: var(--bg); -webkit-clip-path: var(--flower); clip-path: var(--flower); }
-.rank-badges .badge-mini:nth-child(even) { -webkit-clip-path: var(--cookie); clip-path: var(--cookie); background: var(--pop); color: var(--ink); }
+.rank-badges .badge-mini:nth-child(even) { -webkit-clip-path: var(--cookie); clip-path: var(--cookie); background: var(--pop); color: var(--pop-ink); }
 .rank-badges .badge-mini svg { width: 1.1rem; height: 1.1rem; }
-.badge-pop { border: 2px solid var(--ink); border-radius: 1rem; background: var(--pop); color: var(--ink); }
+.badge-pop { border: 2px solid var(--ink); border-radius: 1rem; background: var(--pop); color: var(--pop-ink); }
 .badge-pop > * { color: inherit; }
 
 /* Książki według ocen */
@@ -438,7 +440,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 :root:not(.eink) .shelf-hero .shelf-hero-avatar { width: 4.5rem; height: 4.5rem; box-shadow: 0 0 0 4px #fff6e4; }
 .shelf-range { top: 0.85rem; right: 0.85rem; padding: 0.25rem; border: 0; background: var(--ink); }
 .shelf-range button { padding: 0.35rem 0.75rem; color: #fff6e4; font-size: 0.875rem; font-weight: 600; }
-.shelf-range button[aria-pressed="true"] { background: var(--pop); color: var(--ink); }
+.shelf-range button[aria-pressed="true"] { background: var(--pop); color: var(--pop-ink); }
 :root:not(.eink) .shelf-hero .shelf-stats { margin-top: 1.5rem; }
 :root:not(.eink) .shelf-hero .shelf-stat { padding: 0.7rem 0.4rem; border: 0; border-radius: 1rem; background: rgb(21 17 14 / 0.62); box-shadow: none; }
 :root:not(.eink) .shelf-hero .shelf-stat strong { color: inherit; font: 900 clamp(1.5rem, 7vw, 2.25rem)/1.1 'Anybody', 'Arial Black', sans-serif; font-stretch: 85%; }
@@ -471,7 +473,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .book-tile-title { font-size: 0.9375rem; font-weight: 600; }
 .book-tile-author { font-size: 0.8125rem; }
 .pub-year { background: var(--ink); color: #fff6e4; font-weight: 600; }
-.unfinished-tag { border: 0; background: var(--pop); color: var(--ink); font-size: 0.75rem; }
+.unfinished-tag { border: 0; background: var(--pop); color: var(--pop-ink); font-size: 0.75rem; }
 
 /* ----------------- Okna ----------------- */
 .modal { background: rgb(21 17 14 / 0.72); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -479,7 +481,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .dark-mode .modal-content:not(.t-main) { box-shadow: 0 0 0 2px var(--border); }
 .modal-title, .be-bar-title { font: 900 1.75rem/1.05 'Anybody', 'Arial Black', sans-serif; font-stretch: 85%; text-transform: uppercase; text-wrap: balance; }
 
-.modal-icon { display: grid; place-items: center; width: 6rem; height: 6rem; margin: 0 auto 1rem; background: var(--pop); color: var(--ink); -webkit-clip-path: var(--flower); clip-path: var(--flower); }
+.modal-icon { display: grid; place-items: center; width: 6rem; height: 6rem; margin: 0 auto 1rem; background: var(--pop); color: var(--pop-ink); -webkit-clip-path: var(--flower); clip-path: var(--flower); }
 .modal-icon svg { width: 2.5rem; height: 2.5rem; }
 .modal-content:not(.book-modal-content) p { margin-bottom: 1.1rem; }
 
@@ -491,7 +493,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .bs-cover .book-cover, .bs-ghost { box-shadow: 0 0 0 4px var(--ink), inset 4px 0 0 rgb(0 0 0 / 0.12); }
 .bs-ghost { box-shadow: none; }
 .book-modal-close, .bs-link, .book-modal-close:hover, .bs-link:hover { border: 0; background: var(--ink); color: #fff6e4; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.bs-kicker { padding: 0.3rem 0.85rem; background: var(--pop); color: var(--ink); font-size: 0.875rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.bs-kicker { padding: 0.3rem 0.85rem; background: var(--pop); color: var(--pop-ink); font-size: 0.875rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .bs-title { font: 900 1.875rem/1.02 'Anybody', 'Arial Black', sans-serif; font-stretch: 82%; text-wrap: balance; }
 .bs-author { font-size: 1.0625rem; }
 .bs-fact { border: 0; border-radius: 1rem; background: var(--bg-body); }
@@ -530,7 +532,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .be-hero::before { content: ''; position: absolute; z-index: -1; left: 4.75rem; top: 50%; width: 50rem; height: 50rem; margin: -25rem; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--light-a) 26%, var(--bg)) 0 9deg, transparent 0 18deg); }
 .be-hero-meta { flex-wrap: wrap; }
 .be-cover .book-cover { box-shadow: 0 0 0 3px var(--ink), inset 3px 0 0 rgb(0 0 0 / 0.12); transform: rotate(-3deg); }
-.be-cover-badge { background: var(--pop); color: var(--ink); font-size: 0.8125rem; box-shadow: none; }
+.be-cover-badge { background: var(--pop); color: var(--pop-ink); font-size: 0.8125rem; box-shadow: none; }
 .be-points { background: var(--main-bg); color: var(--main-fg); box-shadow: none; }
 .be-points-value { font: 900 1.25rem/1.2 'Anybody', sans-serif; }
 .book-editor .be-num { min-height: 0; border: 0; background: var(--bg-body); font-weight: 600; }
@@ -544,9 +546,9 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 
 /* Po dodaniu książki: cały kafel w kolorze osoby, liczba punktów na pieczęci */
 .summary-card { --inv: var(--main-inv); --text-main: var(--main-fg); --bg-card: var(--main-bg); --text-muted: color-mix(in srgb, var(--main-fg) 85%, var(--main-bg)); isolation: isolate; overflow: hidden; background: var(--main-bg); color: var(--main-fg); }
-.summary-gold { --inv: #fff6e4; --text-main: var(--ink); --bg-card: var(--pop); --text-muted: #3d3122; background: var(--pop); color: var(--ink); }
+.summary-gold { --inv: var(--pop-inv); --text-main: var(--pop-ink); --bg-card: var(--pop); --text-muted: color-mix(in srgb, var(--pop-ink) 82%, var(--pop)); background: var(--pop); color: var(--pop-ink); }
 .summary-card::before, .badge-award-card::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 5rem; width: 50rem; height: 50rem; margin: -25rem; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, currentColor 9%, transparent) 0 9deg, transparent 0 18deg); animation: seal-turn 60s linear infinite; }
-.summary-icon, .summary-gold .summary-icon, .summary-up .summary-icon { width: 6.5rem; height: 6.5rem; border-radius: 0; background: var(--ink); color: var(--pop); box-shadow: none; -webkit-clip-path: var(--seal); clip-path: var(--seal); }
+.summary-icon, .summary-gold .summary-icon, .summary-up .summary-icon { width: 6.5rem; height: 6.5rem; border-radius: 0; background: var(--pop-ink); color: var(--pop); box-shadow: none; -webkit-clip-path: var(--seal); clip-path: var(--seal); }
 .summary-icon svg { width: 2.75rem; height: 2.75rem; }
 .summary-title { font: 900 clamp(1.75rem, 8vw, 2.25rem)/1 'Anybody', 'Arial Black', sans-serif; font-stretch: 82%; text-transform: uppercase; text-wrap: balance; }
 .summary-book { margin-top: 0.5rem; color: inherit; font-size: 1.0625rem; font-weight: 600; }
@@ -554,6 +556,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .summary-chip-value, .summary-rank { font: 900 1.625rem/1.1 'Anybody', sans-serif; font-stretch: 85%; }
 .summary-chip-label { color: inherit; font-size: 0.8125rem; }
 .summary-rank-old, .summary-rank-arrow svg { color: inherit; opacity: 0.75; }
+:is(.summary-gold, .summary-up) .summary-chip { background: var(--pop-ink); color: var(--pop-inv); }
 .summary-gold .summary-rank-new, .summary-up .summary-rank-new { color: var(--pop); }
 .summary-details li { border-radius: 1rem; background: color-mix(in srgb, currentColor 12%, transparent); font-weight: 600; }
 .summary-details svg { color: inherit; }
@@ -561,14 +564,14 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 
 /* Nowa odznaka: złoty plakat z naklejką */
 .badge-award-overlay { background: rgb(21 17 14 / 0.82); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.badge-award-card { --inv: #fff6e4; --text-main: var(--ink); --bg-card: var(--pop); isolation: isolate; overflow-x: hidden; background: var(--pop); color: var(--ink); }
+.badge-award-card { --inv: var(--pop-inv); --text-main: var(--pop-ink); --bg-card: var(--pop); isolation: isolate; overflow-x: hidden; background: var(--pop); color: var(--pop-ink); }
 .badge-award-icon { width: 11rem; height: 11rem; border-radius: 0; background: var(--main-bg); color: var(--main-fg); box-shadow: none; -webkit-clip-path: var(--flower); clip-path: var(--flower); }
 .badge-award-icon svg { width: 4.75rem; height: 4.75rem; }
 .badge-award-kicker { color: inherit; font-size: 1.0625rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .badge-award-name { font: 900 clamp(2rem, 10vw, 2.75rem)/0.98 'Anybody', 'Arial Black', sans-serif; font-stretch: 82%; text-transform: uppercase; text-wrap: balance; }
 .badge-award-desc, .badge-award-item-desc { color: inherit; font-size: 1.0625rem; }
 .badge-award-mini { width: 3.25rem; height: 3.25rem; border-radius: 0; background: var(--main-bg); color: var(--main-fg); -webkit-clip-path: var(--cookie); clip-path: var(--cookie); }
-.badge-award-list li:nth-child(even) .badge-award-mini { background: var(--ink); color: var(--pop); -webkit-clip-path: var(--flower); clip-path: var(--flower); }
+.badge-award-list li:nth-child(even) .badge-award-mini { background: var(--pop-ink); color: var(--pop); -webkit-clip-path: var(--flower); clip-path: var(--flower); }
 .badge-award-item-name { font: 800 1.125rem/1.15 'Anybody', sans-serif; font-stretch: 85%; }
 .badge-award-item-desc { font-size: 0.9375rem; }
 
@@ -582,10 +585,10 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 #login-modal p:not(.error-msg) { margin-bottom: 1.75rem; color: inherit; font-size: 1.125rem; }
 
 /* Podgląd jako, żart i reszta drobiazgów */
-.view-as-banner { border: 0; border-radius: 1.5rem; background: var(--pop); color: var(--ink); --text-main: var(--ink); --bg-card: var(--pop); }
+.view-as-banner { border: 0; border-radius: 1.5rem; background: var(--pop); color: var(--pop-ink); --text-main: var(--pop-ink); --bg-card: var(--pop); }
 .view-as-banner svg { color: inherit; }
-.discourage-card { border: 0; border-radius: 1.5rem; background: var(--pop); color: var(--ink); --text-main: var(--ink); --bg-card: var(--pop); }
-.discourage-icon { background: var(--ink); color: var(--pop); }
+.discourage-card { border: 0; border-radius: 1.5rem; background: var(--pop); color: var(--pop-ink); --text-main: var(--pop-ink); --bg-card: var(--pop); }
+.discourage-icon { background: var(--pop-ink); color: var(--pop); }
 .discourage-title { font: 800 1.1875rem/1.1 'Anybody', sans-serif; font-stretch: 85%; }
 .essay-text, .tv-link { border: 2px solid var(--text-main); border-radius: 0.9rem; }
 .cp-hex { font: 800 1.25rem/1 'Anybody', sans-serif; }

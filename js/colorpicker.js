@@ -27,7 +27,7 @@ function hexToHsv(hex) {
   return { h: (h * 60 + 360) % 360, s: max ? d / max : 0, v: max };
 }
 
-export function openColorPicker(initial) {
+export function openColorPicker(initial, title = 'Mój kolor', sample = 'Twój pasek w rankingu') {
   return new Promise(resolve => {
     let { h, s, v } = hexToHsv(initial);
 
@@ -83,12 +83,12 @@ export function openColorPicker(initial) {
 
     const overlay = el('div', { class: 'modal color-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cp-title' }, [
       el('div', { class: 'modal-content color-picker' }, [
-        el('h2', { id: 'cp-title', class: 'modal-title', text: 'Mój kolor' }),
+        el('h2', { id: 'cp-title', class: 'modal-title', text: title }),
         area,
         hue,
         el('div', { class: 'cp-preview' }, [
           swatch,
-          el('span', { class: 'cp-preview-text' }, [hexText, el('span', { class: 'cp-sample' }, [el('span', { text: 'Twój pasek w rankingu' }), bar])]),
+          el('span', { class: 'cp-preview-text' }, [hexText, el('span', { class: 'cp-sample' }, [el('span', { text: sample }), bar])]),
         ]),
         el('div', { class: 'oath-actions' }, [cancel, ok]),
       ]),

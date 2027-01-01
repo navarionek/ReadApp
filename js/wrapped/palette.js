@@ -43,10 +43,10 @@ export const inkOn = bg => (contrast(bg, INK) >= contrast(bg, PAPER) ? INK : PAP
 
 // Drugi kolor apki: z naprzeciwka kręgu barw (pomarańcz do niebieskiego itd.), zawsze na tyle jasny, że pisze się
 // na nim czernią. Żółcie są jaśniejsze, bo ciemne wychodzą brudne; do szarości bez odcienia pasuje złoty.
-export function popOf(color) {
+export function popOf(color, turn = 180) {
   const base = toLch(resolveColor(color));
-  if (base.C < 0.025) return '#ffc93c';
-  const H = (base.H + 180) % 360;
+  if (base.C < 0.025 && turn === 180) return '#ffc93c';
+  const H = (base.H + turn) % 360;
   const yellow = Math.max(0, 1 - Math.abs(H - 95) / 50);
   return toHex(0.72 + 0.17 * yellow, 0.17, H);
 }

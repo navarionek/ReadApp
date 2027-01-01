@@ -15,7 +15,8 @@ export const state = {
   readingNow: [],          // zaczęte książki wszystkich: [{ id, user_id, title, started_at, profiles }]
   myQueue: [],             // moja lista „Do przeczytania”: [{ id, title, author }]
   startingFromQueue: null, // { id, title, author } gdy zaczynamy książkę z listy „Do przeczytania”
-  viewAs: null,            // { id, name, color } albo null (podgląd jako inna osoba, admin)
+  myPop: null,             // mój kolor kontrastowy; null = dobierany automatycznie
+  viewAs: null,            // { id, name, color, pop } albo null (podgląd jako inna osoba, admin)
 
   // Półka
   shelfUserId: null,       // czyja półka; null = moja (albo podglądanej osoby)

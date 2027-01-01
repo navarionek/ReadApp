@@ -57,7 +57,9 @@ export async function showSampleRanking() {
   me.color = mine || '#6366f1';
   state.currentUser = { id: ME };
   state.statsRows = readers.flatMap(r => r.books);
-  paintLook(me.color);
+  let pop = null;
+  try { pop = JSON.parse(localStorage.getItem('look') || '{}')['--pop']; } catch { /* dobierze się sam */ }
+  paintLook(me.color, false, pop);
 
   document.querySelectorAll('.current-year').forEach(span => { span.textContent = currentYear(); });
   const exit = el('button', { type: 'button', class: 'btn btn-outline btn-sm', text: 'Zamknij' });

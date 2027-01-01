@@ -1,4 +1,4 @@
-import { saveMyColor, saveName } from './admin.js';
+import { saveMyColor, saveMyPop, saveName } from './admin.js';
 import { openColorPicker } from './colorpicker.js';
 import { fit, fitAll, nameColor } from './cover.js';
 import { paintLook } from './look.js';
@@ -6,7 +6,7 @@ import { currentScreen } from './shell.js';
 import { state } from './state.js';
 import { el, friendlyError, showToast } from './ui.js';
 import { freeColors } from './welcome.js';
-import { paletteOf } from './wrapped/palette.js';
+import { paletteOf, popOf } from './wrapped/palette.js';
 
 /* ----------------- Ekran ustawień ----------------- */
 // Góra to karta osoby: nick wielkimi literami na tle jej koloru. Kafle niżej biorą odcienie tego samego koloru
@@ -17,6 +17,7 @@ const myName = () => $('display-name').textContent;
 const myColor = () => $('color-swatch').dataset.color || nameColor(myName());
 const still = () => calm || document.documentElement.classList.contains('eink');
 
+const POP_TURNS = [130, 230, 90, 280];  // o ile stopni od mojego koloru leżą propozycje kontrastowego
 let choices = [];
 let choicesFor = null;  // dla kogo pobrane; zajęte kolory innych osób sprawdzamy raz na sesję
 
@@ -39,16 +40,30 @@ function paint(color) {
   document.querySelectorAll('.set-tile').forEach(tile => set(tile, themes[tile.dataset.theme] || {}));
 }
 
-function drawColors() {
-  const current = myColor().toLowerCase();
-  $('set-swatches').replaceChildren(...choices.map((color, i) => {
-    const radio = el('input', { type: 'radio', name: 'set-color', value: color, 'aria-label': `Kolor ${i + 1}` });
+function swatches(box, name, colors, current, pick) {
+  box.replaceChildren(...colors.map((color, i) => {
+    const radio = el('input', { type: 'radio', name, value: color, 'aria-label': `Kolor ${i + 1}` });
     radio.checked = color === current;
     radio.style.setProperty('--c', color);
-    radio.addEventListener('change', () => changeColor(color, radio));
+    radio.addEventListener('change', () => pick(color, radio));
     return radio;
   }));
+}
+
+function drawColors() {
+  const current = myColor().toLowerCase();
+  swatches($('set-swatches'), 'set-color', choices, current, changeColor);
   $('color-btn').classList.toggle('on', !choices.includes(current));
+
+  // Kontrastowy: domyślnie z naprzeciwka kręgu barw, obok inne pasujące do mojego koloru
+  const pops = POP_TURNS.map(turn => popOf(current, turn));
+  const auto = !state.myPop;
+  swatches($('pop-swatches'), 'set-pop', pops, state.myPop, color => saveMyPop(color));
+  $('pop-auto').classList.toggle('on', auto);
+  $('pop-auto').setAttribute('aria-pressed', String(auto));
+  $('pop-auto').style.setProperty('--c', popOf(current));
+  $('pop-btn').classList.toggle('on', !auto && !pops.includes(state.myPop));
+  $('pop-swatch').style.background = state.myPop || '';
 }
 
 // Nowy kolor rozlewa się kołem od klikniętego miejsca
@@ -71,6 +86,7 @@ async function changeColor(color, from) {
 
 // Ołówek otwiera edycję pseudonimu i koloru. Kolor maluje się od razu, a „Anuluj” wraca do tego sprzed edycji.
 let colorBefore = null;
+let popBefore = null;
 
 // Karta rozwija się i zwija płynnie. Układ zmienia się raz, a ruch to przycięcie karty i przesunięcie tego,
 // co pod nią: animowanie samej wysokości liczyłoby układ całej strony co klatkę.
@@ -104,7 +120,7 @@ async function unfold(open) {
   const main = moving[0];
   if (open) {
     // Pola i kolory wskakują jedno po drugim
-    const parts = [$('rename-input'), ...$('set-swatches').children, $('color-btn'), $('rename-save'), $('rename-cancel')];
+    const parts = [$('rename-input'), ...$('set-swatches').children, $('color-btn'), $('pop-auto'), ...$('pop-swatches').children, $('pop-btn'), $('rename-save'), $('rename-cancel')];
     parts.forEach((node, i) => moving.push(node.animate(
       [{ opacity: 0, translate: '0 0.9rem', scale: '0.8' }, { opacity: 1, translate: '0 0', scale: '1' }],
       { duration: 380, delay: 60 + i * 22, easing: 'cubic-bezier(0.3, 1.5, 0.5, 1)', fill: 'backwards' },
@@ -127,6 +143,7 @@ function edit(on) {
   $('rename-error').hidden = true;
   if (on) {
     colorBefore = $('color-swatch').dataset.color || null;
+    popBefore = state.myPop;
     $('rename-input').value = myName();
     // Na telefonie bez fokusu: klawiatura zasłoniłaby kolory
     if (window.matchMedia('(hover: hover)').matches) $('rename-input').focus({ preventScroll: true });
@@ -164,7 +181,8 @@ async function submitName(e) {
 export async function renderSettings() {
   if (!state.currentUser || !myName()) return;
   // Reszta apki; w podglądzie w kolorach tej osoby, ale bez zapamiętywania ich na następne uruchomienie
-  paintLook(state.viewAs?.color || myColor(), !state.viewAs);
+  const who = state.viewAs || { color: myColor(), pop: state.myPop };
+  paintLook(who.color, !state.viewAs, who.pop);
   if (currentScreen() !== 'ustawienia') return;
   paint(myColor());
   drawColors();
@@ -184,6 +202,7 @@ export function initSettings() {
   $('rename-cancel').addEventListener('click', () => {
     edit(false);
     if (($('color-swatch').dataset.color || null) !== colorBefore) saveMyColor(colorBefore);
+    if (state.myPop !== popBefore) saveMyPop(popBefore);
     $('rename-btn').focus({ preventScroll: true });
   });
   $('rename-form').addEventListener('submit', submitName);
@@ -193,6 +212,11 @@ export function initSettings() {
   $('color-btn').addEventListener('click', async () => {
     const color = await openColorPicker(myColor());
     if (color) changeColor(color, $('color-btn'));
+  });
+  $('pop-auto').addEventListener('click', () => { if (state.myPop) saveMyPop(null); });
+  $('pop-btn').addEventListener('click', async () => {
+    const color = await openColorPicker(state.myPop || popOf(myColor()), 'Kolor kontrastowy', 'Przyciski i dodatki');
+    if (color) saveMyPop(color);
   });
   let width = window.innerWidth;
   window.addEventListener('resize', () => {

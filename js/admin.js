@@ -56,6 +56,18 @@ export async function saveMyColor(color) {
   await loadReads();
 }
 
+// Kolor kontrastowy; null = dobierany automatycznie z naprzeciwka kręgu barw
+export async function saveMyPop(pop) {
+  const before = state.myPop;
+  state.myPop = pop;
+  renderSettings();
+  const { error } = await supabaseClient.from('profiles').update({ pop_color: pop }).eq('id', state.currentUser.id);
+  if (!error) return;
+  state.myPop = before;
+  renderSettings();
+  alert('Nie udało się zapisać koloru: ' + friendlyError(error));
+}
+
 // Pierwsze logowanie: nick i kolor (js/welcome.js). Zapis w jednym zapytaniu, błąd zostaje na ekranie powitania.
 async function welcome(profile) {
   const { openWelcome } = await import('./welcome.js');
@@ -86,7 +98,7 @@ async function welcome(profile) {
 export async function loadProfile() {
   const { data, error } = await supabaseClient
     .from('profiles')
-    .select('display_name, is_admin, avatar_url, color, welcomed, in_money_prize')
+    .select('display_name, is_admin, avatar_url, color, pop_color, welcomed, in_money_prize')
     .eq('id', state.currentUser.id)
     .maybeSingle();
 
@@ -99,6 +111,7 @@ export async function loadProfile() {
   setHeaderName(data.display_name);
   maybeShowDiscouragement(data.display_name);
   syncAvatar(data.avatar_url);
+  state.myPop = data.pop_color;
   showMyColor(data.color);
   state.isAdmin = data.is_admin;
   if (!data.welcomed) welcome(data);
