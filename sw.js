@@ -1,5 +1,5 @@
 // Podbij wersję przy zmianie listy ASSETS; zwykłe deploye i tak łapie network-first
-const CACHE_NAME = 'czytanko-v178';
+const CACHE_NAME = 'czytanko-v179';
 const ASSETS = [
   './',
   './index.html',
@@ -35,6 +35,7 @@ const ASSETS = [
   './js/colorpicker.js',
   './js/badges.js',
   './js/ranking.js',
+  './js/sample.js',
   './js/insights.js',
   './js/confetti.js',
   './js/summary.js',

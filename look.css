@@ -592,6 +592,7 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 
 /* Podgląd jako, żart i reszta drobiazgów */
 .view-as-banner { border: 0; border-radius: 1.5rem; background: var(--gold); color: var(--ink); --text-main: var(--ink); --bg-card: var(--gold); }
+.view-as-banner svg { color: inherit; }
 .discourage-card { border: 0; border-radius: 1.5rem; background: var(--gold); color: var(--ink); --text-main: var(--ink); --bg-card: var(--gold); }
 .discourage-icon { background: var(--ink); color: var(--gold); }
 .discourage-title { font: 800 1.1875rem/1.1 'Anybody', sans-serif; font-stretch: 85%; }

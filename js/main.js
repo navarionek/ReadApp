@@ -31,6 +31,12 @@ window.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
+  // Podgląd rankingu na zmyślonych danych: też bez logowania i bazy
+  if (new URLSearchParams(window.location.search).get('podglad') === 'ranking') {
+    import('./sample.js').then(m => m.showSampleRanking());
+    return;
+  }
+
   // Podgląd powitania nowej osoby (z podglądu zaproszenia): niczego nie zapisuje
   const sampleName = new URLSearchParams(window.location.search).get('powitanie');
   if (sampleName) {
