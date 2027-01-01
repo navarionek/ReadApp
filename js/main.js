@@ -15,6 +15,7 @@ import { closeSettings, currentScreen, goTo, setTheme, showScreen, toggleSetting
 import { state } from './state.js';
 import { playRace } from './stats.js';
 import { supabaseClient } from './supabase.js';
+import { openBulkDialog } from './bulk.js';
 import { openTvLinkDialog, startTv } from './tv.js';
 import { currentYear } from './ui.js';
 
@@ -40,6 +41,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const color = await openColorPicker(document.getElementById('color-swatch').dataset.color);
     if (color) saveMyColor(color);
   });
+  document.getElementById('bulk-btn').addEventListener('click', openBulkDialog);
   document.getElementById('tv-link-btn').addEventListener('click', openTvLinkDialog);
   document.getElementById('settings-admin').addEventListener('click', () => {
     closeSettings();

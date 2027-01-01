@@ -1,0 +1,85 @@
+CZYTANKO: MASOWE DODAWANIE KSIĄŻEK
+Dla ludzi i dla Claude'a.
+
+Potrzebny jest Node 18 lub nowszy i klucz z aplikacji:
+Czytanko -> Ustawienia -> "Dodaj wiele książek".
+Klucz działa najwyżej godzinę. Kto go ma, może w tym czasie zmieniać Twoje książki i profil w Czytanku,
+więc nie wrzucaj go na czat grupowy ani do repozytorium.
+
+
+1. SZYBKI START
+
+  curl -O https://czytanko.com/cli/czytanko.mjs
+  node czytanko.mjs szablon > ksiazki.csv       przykładowy plik, wpisz do niego swoje książki
+  node czytanko.mjs sprawdz ksiazki.csv         pokazuje, co zostanie dodane; nic nie zapisuje
+  node czytanko.mjs dodaj ksiazki.csv           pyta o zgodę i dodaje
+
+Program sam zapyta o klucz. Można go też podać w zmiennej CZYTANKO_KLUCZ.
+
+Inne polecenia:
+  node czytanko.mjs lista 2026                  Twoje książki z danego roku
+  node czytanko.mjs mnozniki                    dostępne mnożniki
+Opcje:
+  --historia    książki sprzed Czytanka: bez punktów i bez rankingu
+  --tak         dodaje bez pytania
+  --duplikaty   dodaje też książki, które już masz w tym samym roku
+
+
+2. PLIK
+
+CSV (średnik, przecinek albo tabulator, pierwszy wiersz to nazwy kolumn) albo JSON (lista obiektów).
+
+  tytul          wymagany
+  autor          opcjonalny, kilka osób po przecinku (w CSV z przecinkami weź pole w cudzysłów)
+  strony         wymagane, 1-5000; przy niedokończonej: tyle, ile przeczytano
+  skonczona      wymagana data RRRR-MM-DD; decyduje, do którego roku liczą się punkty
+  zaczeta        opcjonalna data RRRR-MM-DD
+  mnozniki       opcjonalne, nazwy połączone plusem, np. Angielski+Naukowa
+  niedokonczona  tak / nie (puste = nie)
+  ocena          fajna / taka se / słaba (puste = bez oceny)
+
+  [{"tytul": "Lalka", "autor": "Bolesław Prus", "strony": 680, "skonczona": "2026-03-14", "ocena": "fajna"}]
+
+Z opcją --historia są tylko kolumny: tytul, autor, rok (rok przeczytania, może być pusty), niedokonczona.
+
+
+3. CO WARTO WIEDZIEĆ
+
+- Błąd w choć jednej książce zatrzymuje całość, zanim cokolwiek się doda.
+- Książka o tym samym tytule w tym samym roku jest pomijana, więc polecenie można bezpiecznie powtórzyć.
+- Książki z datą wcześniejszą niż dziś zwykle nie wysyłają powiadomień do ekipy. Dzisiejsze wysyłają, jak w aplikacji.
+- Książka dodana w ten sposób nie znika z "Teraz czytam"; usuń ją stamtąd w aplikacji.
+- Okładki uzupełniają się same po wejściu na Półkę.
+
+
+4. DLA CLAUDE'A
+
+- Użyj czytanko.mjs, a klucz podaj w zmiennej CZYTANKO_KLUCZ. Nie zapisuj go w plikach.
+- Nie zgaduj dat skończenia, mnożników ani ocen. Gdy czegoś brakuje, zapytaj.
+- Liczba stron daje punkty w rywalizacji. Jeśli osoba jej nie poda, możesz ją znaleźć,
+  ale zaznacz przy książce, że to liczba znaleziona, i poproś o potwierdzenie.
+- Najpierw uruchom "sprawdz" i pokaż wynik. Dopiero po zgodzie uruchom "dodaj" z opcją --tak.
+- Jeśli Twoje środowisko nie ma dostępu do sieci, przygotuj plik CSV i podaj polecenia do uruchomienia.
+
+
+5. SAMO API (bez programu)
+
+To REST API bazy (PostgREST), to samo, z którego korzysta aplikacja.
+Adres: https://ipqjdqvfyfgggykaazug.supabase.co/rest/v1
+Nagłówki:
+  apikey: sb_publishable_lYoZG-uKAFWKMzyu4YV45Q_64jU7CBW     (publiczny, taki sam dla każdego)
+  Authorization: Bearer KLUCZ
+  Content-Type: application/json
+  Prefer: return=representation
+
+  GET    /multipliers?select=label,value
+  GET    /reads?select=id,title,pages,created_at&user_id=eq.TWOJE_ID       (TWOJE_ID = pole "sub" z klucza)
+  POST   /reads?select=id          {"title": "Lalka", "author": "Bolesław Prus", "pages": 680, "multiplier": 1,
+                                    "multiplier_labels": [], "unfinished": false, "started_at": null}
+  PATCH  /reads?id=eq.ID           {"created_at": "2026-03-14T11:00:00Z", "rating": 1}
+  DELETE /reads?id=eq.ID
+  POST   /past_reads?select=id     {"title": "Hobbit", "author": "J.R.R. Tolkien", "read_year": 2009, "unfinished": false}
+
+Nowy wpis w reads zawsze dostaje dzisiejszą datę, więc prawdziwą datę skończenia (created_at) ustaw od razu po dodaniu.
+multiplier to iloczyn wybranych mnożników, a multiplier_labels to ich nazwy. rating: 1 fajna, 0 taka se, -1 słaba.
+Zmieniać i usuwać można tylko własne książki; pilnuje tego baza.
