@@ -718,12 +718,8 @@ a.btn {
   text-decoration: none;
 }
 
-/* Pasek menu. Pod aktywną zakładką jest stonowana, półprzezroczysta pigułka (js/navbar.js), która przeskakuje do
-   nowej zakładki, a barwa zakładki to tylko mały świecący pasek na jej górze i kolor ikony. Ruch to tylko
-   transformacje (lekkie dla telefonu). */
 .app-nav {
   --ind-c: #6366f1;
-  --ind-c2: #a855f7;
   --ind-ink: var(--text-main);
   position: relative;
   isolation: isolate;
@@ -737,60 +733,20 @@ a.btn {
   box-shadow: var(--shadow-sm);
 }
 
-/* Każda zakładka ma parę barw: główną i drugą, w którą poświata przechodzi na brzegach */
-.app-nav[data-active="dodaj"] { --ind-c: #059669; --ind-c2: #0d9488; }
-.app-nav[data-active="polka"] { --ind-c: #c026d3; --ind-c2: #7c3aed; }
-.app-nav[data-active="ranking"] { --ind-c: #ea580c; --ind-c2: #e11d48; }
-.app-nav[data-active="statystyki"] { --ind-c: #0284c7; --ind-c2: #4f46e5; }
+/* Barwa ikony aktywnej zakładki (używa jej czytnik, look.css ma własne) */
+.app-nav[data-active="dodaj"] { --ind-c: #059669; }
+.app-nav[data-active="polka"] { --ind-c: #c026d3; }
+.app-nav[data-active="ranking"] { --ind-c: #ea580c; }
 
+/* Pigułka pod aktywną zakładką: miejsce z numeru zakładki, lot w js/navbar.js, kolory w look.css */
 .nav-indicator {
   position: absolute;
   top: 0;
-  left: 0;
+  bottom: 0;
+  left: calc(100% / var(--n, 4) * var(--i, 0));
   z-index: -1;
-  transform: translate(var(--x, 0), var(--y, 0));
+  width: calc(100% / var(--n, 4));
   pointer-events: none;
-}
-
-.app-nav.ready .nav-indicator {
-  transition: transform 0.55s cubic-bezier(0.34, 1.32, 0.5, 1);
-}
-
-/* Pigułka pod aktywną zakładką: matowa, w kolorze tekstu (bez barw), z cienką ramką */
-.nav-indicator::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--text-main) 9%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-main) 9%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.05);
-}
-
-/* Barwa zakładki: krótki, lekko świecący pasek na górze pigułki */
-.nav-indicator::after {
-  content: "";
-  position: absolute;
-  top: 0.2rem;
-  left: 50%;
-  width: 1.1rem;
-  height: 3px;
-  margin-left: -0.55rem;
-  border-radius: 3px;
-  background: var(--ind-c);
-  box-shadow: 0 0 9px 1px color-mix(in srgb, var(--ind-c) 70%, transparent);
-}
-
-.app-nav.ready .nav-indicator::after {
-  transition: background-color 0.6s ease, box-shadow 0.6s ease;
-}
-
-.nav-indicator.stretch::before {
-  animation: nav-stretch 0.5s cubic-bezier(0.3, 0.7, 0.4, 1);
-}
-
-@keyframes nav-stretch {
-  35% { transform: scale(1.08, 0.94); }
-  70% { transform: scale(0.99, 1.02); }
 }
 
 .nav-item {
@@ -944,11 +900,6 @@ a.btn {
     font-size: 0.6875rem;
   }
 
-  /* Pigułka współśrodkowa z rogami paska (1,5rem minus 0,35rem odstępu) */
-  .nav-indicator::before {
-    border-radius: 1.15rem;
-  }
-
   .toast {
     bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
@@ -970,12 +921,6 @@ a.btn {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-nav.ready .nav-indicator,
-  .app-nav.ready .nav-indicator::after {
-    transition: none;
-  }
-
-  .nav-indicator.stretch::before,
   .app-nav.ready .nav-item.pop svg {
     animation: none;
   }

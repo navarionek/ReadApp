@@ -133,25 +133,23 @@ header .user-panel { grid-column: 2; }
 /* ----- Menu ----- */
 .app-nav, .dark-mode .app-nav { border: 0; border-radius: 1.5rem; background: var(--ink); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .dark-mode .app-nav { background: #2b231d; }
-.app-nav { --ind-c: var(--glow); --ind-ink: var(--ink); padding: 0.4rem; }
+.app-nav { --ind-c: var(--glow); --ind-ink: var(--ink); gap: 0; padding: 0; overflow: hidden; }
 .app-nav[data-active="dodaj"] { --ind-c: var(--gold); }
 .app-nav[data-active="polka"] { --ind-c: var(--light-bg); }
 .app-nav[data-active="ranking"] { --ind-c: var(--paper); }
-.nav-indicator::before { border-radius: 1.15rem; background: var(--ind-c); box-shadow: none; }
-.app-nav.ready .nav-indicator::before { transition: background-color 0.4s ease; }
-.nav-indicator::after { display: none; }
-.app-nav.ready .nav-indicator { transition: transform 0.5s cubic-bezier(0.34, 1.5, 0.5, 1); }
-@keyframes nav-stretch { 35% { transform: scale(1.14, 0.86); } 70% { transform: scale(0.97, 1.05); } }
+/* Wypełnia całą zakładkę, od krawędzi do krawędzi paska */
+.nav-indicator { border-radius: 1.5rem; background: var(--ind-c); }
+.app-nav.ready .nav-indicator { transition: background-color 0.35s ease; }
 @keyframes nav-pop { 0% { transform: scale(0.6) rotate(-18deg); } 60% { transform: scale(1.2) rotate(8deg); } }
-.nav-item { color: rgb(255 246 228 / 0.78); font: 800 0.95rem/1 'Anybody', sans-serif; font-stretch: 85%; }
+.nav-item { min-width: 0; padding: 1rem 0.5rem; border-radius: 1.5rem; color: rgb(255 246 228 / 0.78); font: 800 0.95rem/1 'Anybody', sans-serif; font-stretch: 85%; }
 .nav-item:hover { color: var(--paper); }
 .nav-item.active span { font-weight: 800; }
 .nav-item.active svg { color: inherit; }
-.nav-item:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.nav-item:focus-visible { outline: 3px solid var(--gold); outline-offset: -5px; }
 
 @media (max-width: 700px) {
   .app-nav { box-shadow: 0 6px 22px -6px rgb(21 17 14 / 0.45); }
-  .nav-item { gap: 0.3rem; padding: 0.5rem 0.2rem; font-size: 0.75rem; }
+  .nav-item { gap: 0.3rem; padding: 0.9rem 0.2rem; font-size: 0.75rem; }
   .nav-item svg { width: 1.3rem; height: 1.3rem; }
 }
 

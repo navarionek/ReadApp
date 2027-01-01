@@ -1,43 +1,58 @@
 /* ----------------- Pasek menu: wskaźnik aktywnej zakładki ----------------- */
-// Kolorowa pigułka pod aktywną zakładką. Przy zmianie zakładki przeskakuje do niej (sprężyście, z lekkim
-// rozciągnięciem w locie), a jej kolor płynnie przechodzi w kolor nowej zakładki (kolory w style.css,
-// po data-active na pasku). Ruch to wyłącznie transformacje, więc telefon składa go na karcie graficznej.
+// Kolorowa pigułka wypełnia całą aktywną zakładkę. Miejsce i szerokość liczy sam CSS z numeru zakładki
+// (--i z --n, look.css), bez mierzenia pikseli. Lot do nowej zakładki to osobna animacja z jawnym punktem
+// startu: przejście CSS na transform ze zmiennymi na części telefonów ruszało zawsze od lewej krawędzi.
+const FLIGHT = 520;  // ms
+const STEPS = 26;
+const still = matchMedia('(prefers-reduced-motion: reduce)');
 let indicator = null;
-let ready = false;
+let index = null;   // numer zakładki, na której stoi pigułka (null: ekran spoza menu)
+let flight = null;  // { from, to, last, start, animation }
 
-function place(animate) {
-  const nav = document.getElementById('app-nav');
-  const active = nav?.querySelector('.nav-item.active');
-  if (!indicator || !active || !nav.offsetWidth) return;
-  nav.dataset.active = active.dataset.screen;
-  // Dokładne (ułamkowe) położenie zamiast offsetLeft/offsetWidth: te zaokrąglają do pikseli, a zakładki mają
-  // szerokości typu 72,8 px, więc pigułka wychodziła o pół piksela w bok i na telefonie było widać krzywiznę.
-  // Dzielimy przez skalę paska, gdyby akurat był w trakcie animacji z transform.
-  const navRect = nav.getBoundingClientRect();
-  const rect = active.getBoundingClientRect();
-  const scale = navRect.width / nav.offsetWidth || 1;
-  // Ramka paska bywa ułamkowa (1px na ekranie o gęstości 1,5 to 0,67 px), clientLeft by ją zaokrąglił
-  const style = getComputedStyle(nav);
-  const x = `${((rect.left - navRect.left) / scale - parseFloat(style.borderLeftWidth)).toFixed(2)}px`;
-  const moved = indicator.style.getPropertyValue('--x') !== x;
-  indicator.style.setProperty('--x', x);
-  indicator.style.setProperty('--y', `${((rect.top - navRect.top) / scale - parseFloat(style.borderTopWidth)).toFixed(2)}px`);
-  indicator.style.width = `${(rect.width / scale).toFixed(2)}px`;
-  indicator.style.height = `${(rect.height / scale).toFixed(2)}px`;
-  if (!ready) {
-    // Pierwsze ustawienie bez przejazdu; przejścia włączamy klatkę później
-    requestAnimationFrame(() => requestAnimationFrame(() => { nav.classList.add('ready'); ready = true; }));
-    return;
-  }
-  if (animate && moved) {
-    indicator.classList.remove('stretch');
-    void indicator.offsetWidth;  // od nowa, także przy szybkim przeklikiwaniu
-    indicator.classList.add('stretch');
-  }
+// Sprężyna: 0 na starcie, lekko ponad 1 po drodze, 1 na końcu
+function spring(t) {
+  const decay = Math.exp(-6.2 * t);
+  return t >= 1 ? 1 : 1 - decay * (Math.cos(7.4 * t) + 0.84 * Math.sin(7.4 * t)) * (1 - t ** 6);
+}
+
+// Przy krawędzi paska sprężyna nie wyjeżdża poza niego
+const clamp = (value, last) => Math.min(last, Math.max(0, value));
+const positionAt = ({ from, to, last }, t) => clamp(from + (to - from) * spring(t), last);
+
+function fly(from, to, last) {
+  flight = { from, to, last, start: performance.now() };
+  const frames = Array.from({ length: STEPS + 1 }, (_, k) => {
+    const t = k / STEPS;
+    const at = positionAt(flight, t);
+    // W pędzie pigułka się rozciąga i spłaszcza, na postoju ma dokładnie rozmiar zakładki
+    const speed = k === STEPS ? 0 : Math.min(1, Math.abs(positionAt(flight, t + 1 / STEPS) - at) * 4);
+    return { transform: `translateX(${((at - to) * 100).toFixed(2)}%) scale(${(1 + 0.2 * speed).toFixed(3)}, ${(1 - 0.16 * speed).toFixed(3)})` };
+  });
+  // Rozciąga się tylko w kierunku lotu, tył pigułki nie cofa się na starcie
+  indicator.style.transformOrigin = to > from ? 'left' : 'right';
+  flight.animation = indicator.animate(frames, { duration: FLIGHT, easing: 'linear' });
 }
 
 export function moveNavIndicator() {
-  place(true);
+  const nav = document.getElementById('app-nav');
+  if (!indicator || !nav) return;
+  const items = [...nav.querySelectorAll('.nav-item:not([hidden])')];
+  const next = items.findIndex(item => item.classList.contains('active'));
+  if (next < 0) {
+    index = null;
+    return;
+  }
+  nav.dataset.active = items[next].dataset.screen;
+  if (next === index) return;
+  // Szybkie przeklikiwanie: kolejny lot rusza z miejsca, w którym pigułka właśnie jest
+  const t = flight ? (performance.now() - flight.start) / FLIGHT : 1;
+  const from = index === null ? next : t < 1 ? positionAt(flight, t) : index;
+  flight?.animation.cancel();
+  flight = null;
+  index = next;
+  nav.style.setProperty('--n', items.length);
+  nav.style.setProperty('--i', next);
+  if (from !== next && !still.matches) fly(from, next, items.length - 1);
 }
 
 export function initNavIndicator() {
@@ -47,7 +62,7 @@ export function initNavIndicator() {
   indicator.className = 'nav-indicator';
   indicator.setAttribute('aria-hidden', 'true');
   nav.prepend(indicator);
-  // Pasek bywa ukryty (przed zalogowaniem) albo zmienia szerokość (obrót telefonu): wtedy ustawiamy od nowa
-  new ResizeObserver(() => place(false)).observe(nav);
-  place(false);
+  moveNavIndicator();
+  // Pierwsze ustawienie bez podskoku ikony i przejścia koloru
+  requestAnimationFrame(() => requestAnimationFrame(() => nav.classList.add('ready')));
 }
