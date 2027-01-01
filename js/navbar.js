@@ -26,7 +26,8 @@ function fly(from, to, last) {
     const at = positionAt(flight, t);
     // W pędzie pigułka się rozciąga i spłaszcza, na postoju ma dokładnie rozmiar zakładki
     const speed = k === STEPS ? 0 : Math.min(1, Math.abs(positionAt(flight, t + 1 / STEPS) - at) * 4);
-    return { transform: `translateX(${((at - to) * 100).toFixed(2)}%) scale(${(1 + 0.2 * speed).toFixed(3)}, ${(1 - 0.16 * speed).toFixed(3)})` };
+    const room = to > from ? last - at : at;  // rozciągnięta nie wystaje poza pasek
+    return { transform: `translateX(${((at - to) * 100).toFixed(2)}%) scale(${(1 + Math.min(room, 0.2 * speed)).toFixed(3)}, ${(1 - 0.16 * speed).toFixed(3)})` };
   });
   // Rozciąga się tylko w kierunku lotu, tył pigułki nie cofa się na starcie
   indicator.style.transformOrigin = to > from ? 'left' : 'right';
