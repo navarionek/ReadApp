@@ -13,7 +13,8 @@ import { el, friendlyError, icon, refreshIcons, showToast } from './ui.js';
 // strony, mnożniki, „niedokończona” i data skończenia. Książki z przeszłości (past_reads) mają rok
 // przeczytania i „niedokończona”; ten sam ekran je też dodaje (create). Zmiany zapisują się dopiero przyciskiem
 // „Zapisz”, a usuwanie też jest tutaj, więc nigdzie indziej nie trzeba tego szukać.
-// Ekran ma własny wpis w historii: „Wstecz” na telefonie go zamyka.
+// Ekran ma własny wpis w historii: „Wstecz” na telefonie go zamyka. Wybór okładki ma drugi, więc z niego
+// „Wstecz” wraca do edycji.
 
 const KINDS = {
   reads: { heading: 'Edytuj książkę', remove: 'Usuń z przeczytanych' },
@@ -24,7 +25,7 @@ const KINDS = {
 const MAX_PAGES = 5000;
 const MAX_BCE_YEAR = 5000;  // najwcześniejszy rok wydania: 5000 p.n.e. (baza: −5000)
 
-let editor = null;  // { root, close } otwartego edytora
+let editor = null;  // { root, close, hidePicker } otwartego edytora
 
 // Data lokalna jako wartość pola <input type="date"> (RRRR-MM-DD)
 function dayInputValue(value) {
@@ -70,7 +71,10 @@ export function closeBookEditor() {
   });
 }
 
-window.addEventListener('popstate', () => editor?.close());
+window.addEventListener('popstate', () => {
+  if (!history.state?.bookEditor) editor?.close();
+  else if (!history.state.coverPicker) editor?.hidePicker();  // z wyboru okładki z powrotem do edycji
+});
 
 // kind: 'reads' | 'reading_now' | 'reading_queue' | 'past_reads'; onSaved / onRemoved: odświeżenie miejsca,
 // z którego otwarto. create: nowy wpis (tylko past_reads), onNext: „Zapisz i dodaj następną”.
@@ -397,14 +401,20 @@ export function openBookEditor(kind, row, { onSaved, onRemoved, create = false, 
     el('header', { class: 'be-bar' }, [pickerBack, el('h2', { class: 'be-bar-title', text: 'Okładka' }), el('span')]),
     el('div', { class: 'be-picker-body' }, [pickerBody]),
   ]);
-  const closePicker = () => {
+  const hidePicker = () => {
     picker.hidden = true;
     main.hidden = false;
+  };
+  const closePicker = () => {
+    if (picker.hidden) return;  // własne zdjęcie mogło się wysłać już po wyjściu z wyboru
+    hidePicker();
+    if (history.state?.coverPicker) history.back();
   };
   pickerBack.addEventListener('click', closePicker);
   coverBtn.addEventListener('click', () => {
     main.hidden = true;
     picker.hidden = false;
+    history.pushState({ bookEditor: true, coverPicker: true }, '');
     // Zdjęcie własnej okładki zachowuje to, co już wpisano w polach
     const current = { ...row, title: title.value.trim() || row.title, author: author.value.trim() || null, published_year: readPublishedYear() };
     renderCoverPicker(pickerBody, current, [current.title, current.author].filter(Boolean).join(' '), (_, info) => {
@@ -449,7 +459,7 @@ export function openBookEditor(kind, row, { onSaved, onRemoved, create = false, 
   title.addEventListener('change', drawCover);
 
   const onKey = e => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || document.querySelector('.crop-overlay')) return;  // kadrowanie zamyka się pierwsze
     if (!picker.hidden) closePicker();
     else closeBookEditor();
   };
@@ -459,6 +469,7 @@ export function openBookEditor(kind, row, { onSaved, onRemoved, create = false, 
   history.pushState({ bookEditor: true }, '');
   editor = {
     root,
+    hidePicker,
     close() {
       document.removeEventListener('keydown', onKey);
       document.body.classList.remove('be-lock');
