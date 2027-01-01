@@ -17,7 +17,7 @@ function palette(color) {
 // Pierwszy odcień, którym da się pisać na danym tle
 const readable = (shades, bg, min = 4.5) => shades.find(c => contrast(c, bg) >= min) || shades[shades.length - 1];
 
-export function paintLook(color) {
+export function paintLook(color, remember = true) {
   const { themes, colors } = palette(color);
   const vars = {};
   for (const name of ['main', 'deep', 'light', 'pale']) {
@@ -30,6 +30,7 @@ export function paintLook(color) {
   vars['--accent-day'] = readable([colors.main, colors.mid, colors.deep, colors.dark], PAPER);
   vars['--accent-night'] = readable([colors.main, colors.soft, colors.light], NIGHT);
   for (const [key, value] of Object.entries(vars)) document.documentElement.style.setProperty(key, value);
+  if (!remember) return;
   try {
     localStorage.setItem('look', JSON.stringify(vars));  // index.html ustawia je przed pierwszą klatką
   } catch { /* bez pamięci kolory dojdą po wczytaniu profilu */ }

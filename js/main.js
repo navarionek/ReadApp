@@ -1,5 +1,5 @@
 import './back.js';  // pierwszy: jego popstate ma ruszyć przed innymi
-import { handleAllowedEmailAdd, handleMultiplierAdd, handlePrizeSubmit, handleViewAs, loadPrizeIntoForm, loadProfile, setViewAs, updatePrizeSum } from './admin.js';
+import { handleAllowedEmailAdd, handleMultiplierAdd, handlePrizeSubmit, loadPrizeIntoForm, loadProfile, setViewAs, updatePrizeSum } from './admin.js';
 import { handleGoogleLogin, handleLogout, showLoginRejection, updateUI } from './auth.js';
 import { openFeedbackDialog } from './feedback.js';
 import { initSettings } from './settings.js';
@@ -23,6 +23,7 @@ import { supabaseClient } from './supabase.js';
 import { openBulkDialog } from './bulk.js';
 import { openTvLinkDialog, startTv } from './tv.js';
 import { currentYear } from './ui.js';
+import { initViewAs } from './viewas.js';
 
 /* ----------------- Init ----------------- */
 window.addEventListener('DOMContentLoaded', () => {
@@ -106,7 +107,7 @@ window.addEventListener('DOMContentLoaded', () => {
   syncEinkToggle();
   syncCoverDither();
   initPageKeys();
-  document.getElementById('view-as-btn').addEventListener('click', handleViewAs);
+  initViewAs();
   document.getElementById('view-as-exit').addEventListener('click', () => setViewAs(null));
 
   document.querySelectorAll('.current-year').forEach(span => { span.textContent = currentYear(); });

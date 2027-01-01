@@ -23,13 +23,19 @@ async function syncAvatar(saved) {
 }
 
 /* ----------------- Własny kolor ----------------- */
+// Akcenty ze style.css; w podglądzie jako ktoś inny zostaje kolor tej osoby
+function paintMe(mine) {
+  const color = state.viewAs?.color || mine;
+  if (color) document.documentElement.style.setProperty('--me', color);
+  else document.documentElement.style.removeProperty('--me');
+}
+
 function showMyColor(color) {
   const swatch = document.getElementById('color-swatch');
   swatch.style.background = color || '';
   swatch.dataset.color = color || '';  // od tego koloru startuje wybierak
   // Kolor idzie też do reszty apki (--me w style.css) i do pamięci, żeby był od pierwszej klatki
-  if (color) document.documentElement.style.setProperty('--me', color);
-  else document.documentElement.style.removeProperty('--me');
+  paintMe(color);
   try {
     if (color) localStorage.setItem('myColor', color);
     else localStorage.removeItem('myColor');
@@ -107,7 +113,6 @@ export async function loadProfile() {
   }
   if (state.isAdmin) {
     loadMoneyPrizeList();
-    loadViewAsOptions();
     renderMultiplierAdmin();
     loadAllowedEmails();
     refreshIcons();
@@ -520,27 +525,8 @@ export function setViewAs(profile) {
   const banner = document.getElementById('view-as-banner');
   banner.hidden = !state.viewAs;
   document.getElementById('view-as-name').textContent = state.viewAs ? state.viewAs.name : '';
+  paintMe(document.getElementById('color-swatch').dataset.color);
+  renderSettings();  // kolory całej apki
   loadReads();
   if (state.viewAs) goTo('start');
-}
-
-export async function loadViewAsOptions() {
-  const select = document.getElementById('view-as-select');
-  const { data, error } = await supabaseClient.from('profiles').select('id, display_name').order('display_name');
-  if (error) {
-    console.error('Error loading profiles:', error);
-    return;
-  }
-  select.replaceChildren(...data.map(p => {
-    const option = el('option', { value: p.id, text: p.id === state.currentUser.id ? `${p.display_name} (ja)` : p.display_name });
-    option.selected = p.id === viewerId();
-    return option;
-  }));
-}
-
-export function handleViewAs() {
-  const select = document.getElementById('view-as-select');
-  const option = select.selectedOptions[0];
-  if (!option) return;
-  setViewAs({ id: option.value, name: option.textContent.replace(/ \(ja\)$/, '') });
 }

@@ -161,7 +161,8 @@ async function submitName(e) {
 // Wołane przy wejściu na ekran i po każdej zmianie nicku albo koloru; poza tym ekranem tylko przemalowuje apkę
 export async function renderSettings() {
   if (!state.currentUser || !myName()) return;
-  paintLook(myColor());  // reszta apki
+  // Reszta apki; w podglądzie w kolorach tej osoby, ale bez zapamiętywania ich na następne uruchomienie
+  paintLook(state.viewAs?.color || myColor(), !state.viewAs);
   if (currentScreen() !== 'ustawienia') return;
   paint(myColor());
   drawColors();
