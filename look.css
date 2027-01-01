@@ -214,6 +214,9 @@ input:focus, select:focus, textarea:focus, input.plain-input:focus, textarea.pla
 /* Okładki w tle: karty są pełne, więc ściana może być trochę mocniejsza */
 body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-card, .prize-banner) { background: var(--bg, var(--bg-card)); -webkit-backdrop-filter: none; backdrop-filter: none; }
 
+/* Ciemny motyw: odznaki i plan na tle w przygaszonym kolorze osoby zamiast brązu */
+.dark-mode .screen[data-screen="start"] :is(.card:not(.t-light), .goal-card) { --bg: var(--dusk); --bg-card: var(--dusk); --border-focus: color-mix(in srgb, var(--dusk) 65%, #fff6e4); --border: color-mix(in srgb, var(--dusk) 82%, #fff6e4); --text-muted: color-mix(in srgb, var(--dusk) 32%, #fff6e4); }
+
 /* Punkty: niska karta z liczbą, obok pieczęć z miejscem, na dole pasek nagrody */
 .stats-grid { margin-bottom: 0.75rem; }
 .stat-hero { display: block; margin: 0; padding: 0.9rem 7.5rem 1.1rem 1.1rem; }

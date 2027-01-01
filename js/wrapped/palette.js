@@ -51,6 +51,12 @@ export function popOf(color) {
   return toHex(0.72 + 0.17 * yellow, 0.17, H);
 }
 
+// Tło kart w ciemnym motywie: bardzo ciemny, przygaszony odcień koloru osoby. Szary zostaje szary.
+export function duskOf(color) {
+  const { C, H } = toLch(resolveColor(color));
+  return toHex(0.265, Math.min(C, 0.04), H);
+}
+
 export function paletteOf(color) {
   const base = toLch(resolveColor(color));
   // Szary, czarny i biały zostają szarościami; blade kolory w ciemnych odcieniach trochę nasycamy

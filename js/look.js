@@ -1,5 +1,5 @@
 import { fitAll } from './cover.js';
-import { contrast, inkOn, paletteOf, popOf } from './wrapped/palette.js';
+import { contrast, duskOf, inkOn, paletteOf, popOf } from './wrapped/palette.js';
 
 /* ----------------- Wygląd apki w kolorze osoby (look.css) ----------------- */
 // Ta sama paleta co we Wrapped i ustawieniach: każdy motyw (main, deep, light, pale) to tło, napis i trzy
@@ -25,6 +25,7 @@ export function paintLook(color, remember = true) {
   }
   vars['--main-inv'] = inkOn(themes.main.fg);
   vars['--pop'] = popOf(color);
+  vars['--dusk'] = duskOf(color);
   vars['--soft'] = colors.soft;
   vars['--glow'] = readable([colors.main, colors.glow, colors.soft], '#15110e', 4);
   vars['--accent-day'] = readable([colors.main, colors.mid, colors.deep, colors.dark], PAPER);
