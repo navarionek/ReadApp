@@ -47,10 +47,18 @@ export async function saveMyColor(color) {
 // Pierwsze logowanie: nick i kolor (js/welcome.js). Zapis w jednym zapytaniu, błąd zostaje na ekranie powitania.
 async function welcome(profile) {
   const { openWelcome } = await import('./welcome.js');
+  // Kto wszedł bez akceptacji stawki w zaproszeniu, akceptuje ją tutaj
+  const stake = profile.in_money_prize ? 0 : await fetchStake(currentYear());
   openWelcome({
     name: profile.display_name,
     color: profile.color,
+    stake,
     save: async ({ name, color }) => {
+      if (stake) {
+        const { data: joined, error: stakeError } = await supabaseClient.rpc('accept_money_prize', { p_stake: stake });
+        if (stakeError) throw stakeError;
+        if (!joined) throw new Error('Stawka zmieniła się w międzyczasie. Odśwież stronę.');
+      }
       const { error } = await supabaseClient.from('profiles')
         .update({ display_name: name, color, welcomed: true }).eq('id', state.currentUser.id);
       if (error) throw error;
@@ -65,7 +73,7 @@ async function welcome(profile) {
 export async function loadProfile() {
   const { data, error } = await supabaseClient
     .from('profiles')
-    .select('display_name, is_admin, avatar_url, color, welcomed')
+    .select('display_name, is_admin, avatar_url, color, welcomed, in_money_prize')
     .eq('id', state.currentUser.id)
     .maybeSingle();
 
@@ -124,6 +132,7 @@ export async function loadMoneyPrizeList() {
     checkbox.addEventListener('change', () => handleMoneyPrizeToggle(profile, checkbox));
     return el('label', { class: 'checkbox-label' }, [checkbox, el('span', { text: profile.display_name })]);
   }));
+  updatePrizeSum();
 }
 
 export async function handleMoneyPrizeToggle(profile, checkbox) {
@@ -141,6 +150,7 @@ export async function handleMoneyPrizeToggle(profile, checkbox) {
     return;
   }
   showMoneyPrizeMessage(`${profile.display_name}: ${participates ? 'bierze udział' : 'nie bierze udziału'} w nagrodzie pieniężnej.`);
+  updatePrizeSum();
   await loadReads();
 }
 
@@ -246,7 +256,7 @@ export function showAllowedEmailMessage(text, isError = false) {
 
 export async function loadAllowedEmails() {
   const list = document.getElementById('allowed-email-list');
-  const { data, error } = await supabaseClient.from('allowed_emails').select('email, invite_name, invite_token').order('email');
+  const { data, error } = await supabaseClient.from('allowed_emails').select('email, invite_name, invite_token, prize_accepted_stake').order('email');
   if (error) {
     list.replaceChildren(el('div', { class: 'status-box', text: 'Nie udało się wczytać listy. ' + friendlyError(error) }));
     return;
@@ -255,6 +265,7 @@ export async function loadAllowedEmails() {
     el('div', { class: 'invite-who' }, [
       ...(row.invite_name ? [el('strong', { text: row.invite_name })] : []),
       el('span', { text: row.email }),
+      ...(row.prize_accepted_stake ? [el('span', { text: `Zgoda na ${zl(row.prize_accepted_stake)}` })] : []),
     ]),
     actionButton('send', row.invite_token ? 'Pokaż zaproszenie' : 'Zrób zaproszenie', () => openInvite(row)),
     actionButton('trash-2', 'Usuń adres', () => handleAllowedEmailDelete(row.email)),
@@ -360,14 +371,15 @@ export async function handleAllowedEmailDelete(email) {
 }
 
 /* ----------------- Prize (nagroda roku) ----------------- */
-export async function fetchPrize(year) {
+// Każda osoba, która nie wygra, płaci zwycięzcy stawkę, więc pula = stawka × (grający − 1)
+export async function fetchStake(year) {
   const { data, error } = await supabaseClient
     .from('prizes')
-    .select('description')
+    .select('stake')
     .eq('year', year)
     .maybeSingle();
   if (error) throw error;
-  return data?.description || '';
+  return data?.stake || 0;
 }
 
 export async function fetchMoneyPrizeParticipants() {
@@ -380,17 +392,32 @@ export async function fetchMoneyPrizeParticipants() {
   return data;
 }
 
+const poolOf = (stake, players) => stake * Math.max(0, players - 1);
+const peoplePl = n => (n === 1 ? '1 osoba' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? `${n} osoby` : `${n} osób`);
+const zl = n => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')}\u00a0zł`;
+
 export async function loadPrize() {
   try {
-    const [description, participants] = await Promise.all([fetchPrize(currentYear()), fetchMoneyPrizeParticipants()]);
-    document.getElementById('prize-text').textContent = description;
+    const [stake, participants] = await Promise.all([fetchStake(currentYear()), fetchMoneyPrizeParticipants()]);
+    const pool = poolOf(stake, participants.length);
+    document.getElementById('prize-text').textContent = zl(pool);
+    document.getElementById('prize-note').textContent = `W grze: ${peoplePl(participants.length)}. Kto nie wygra, płaci zwycięzcy ${zl(stake)}.`;
     // Baner tylko dla uczestników nagrody pieniężnej (w podglądzie: dla podglądanej osoby)
     const takesPart = participants.some(p => p.id === viewerId());
-    document.getElementById('prize-banner').hidden = !description || !takesPart;
+    document.getElementById('prize-banner').hidden = !pool || !takesPart;
   } catch (err) {
     // Baner zostaje taki, jaki był; nagroda nie jest krytyczna
     console.error('Error loading prize:', err);
   }
+}
+
+// Podgląd puli pod polem ze stawką, przeliczany podczas pisania i po zmianie listy grających
+export function updatePrizeSum() {
+  const stake = parseInt(document.getElementById('prize-stake').value, 10) || 0;
+  const players = document.querySelectorAll('#money-prize-list input:checked').length;
+  document.getElementById('prize-sum').textContent = stake > 0
+    ? `W grze: ${peoplePl(players)}. Zwycięzca dostanie ${zl(poolOf(stake, players))}.`
+    : '';
 }
 
 export function showPrizeMessage(text, isError = false) {
@@ -405,7 +432,8 @@ export async function loadPrizeIntoForm() {
   if (!year) return;
   document.getElementById('prize-message').hidden = true;
   try {
-    document.getElementById('prize-description').value = await fetchPrize(year);
+    document.getElementById('prize-stake').value = (await fetchStake(year)) || '';
+    updatePrizeSum();
   } catch (err) {
     showPrizeMessage('Nie udało się wczytać nagrody: ' + friendlyError(err), true);
   }
@@ -416,19 +444,19 @@ export async function handlePrizeSubmit(e) {
   if (!state.isAdmin) return;
 
   const year = parseInt(document.getElementById('prize-year').value, 10);
-  const description = document.getElementById('prize-description').value.trim();
+  const stake = parseInt(document.getElementById('prize-stake').value, 10) || 0;
   const btn = document.getElementById('prize-submit-btn');
 
   btn.disabled = true;
   try {
     // Puste pole = brak nagrody na ten rok
-    const { data, error } = description
-      ? await supabaseClient.from('prizes').upsert({ year, description }, { onConflict: 'year' }).select('year')
+    const { data, error } = stake
+      ? await supabaseClient.from('prizes').upsert({ year, stake }, { onConflict: 'year' }).select('year')
       : await supabaseClient.from('prizes').delete().eq('year', year).select('year');
     if (error) throw error;
-    if (description && !data?.length) throw new Error('Brak uprawnień admina.');
+    if (stake && !data?.length) throw new Error('Brak uprawnień admina.');
 
-    showPrizeMessage(description ? `Zapisano nagrodę na ${year}.` : `Usunięto nagrodę na ${year}.`);
+    showPrizeMessage(stake ? `Zapisano stawkę na ${year}: ${zl(stake)}.` : `Usunięto nagrodę na ${year}.`);
     await loadPrize();
   } catch (err) {
     console.error('Error saving prize:', err);

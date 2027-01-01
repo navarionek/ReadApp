@@ -28,7 +28,8 @@ async function takenColors(name) {
   return (data || []).filter(p => p.color && p.display_name !== name).map(p => p.color);
 }
 
-export async function openWelcome({ name, color, save }) {
+// stake > 0: najpierw trzeba zaakceptować, że przegrani płacą zwycięzcy tyle złotych
+export async function openWelcome({ name, color, stake = 0, save }) {
   if (document.getElementById('welcome')) return;
   const [taken] = await Promise.all([takenColors(name).catch(() => []), loadStyles()]);
   if (document.getElementById('welcome')) return;
@@ -57,6 +58,10 @@ export async function openWelcome({ name, color, save }) {
   });
   swatches.append(...radios, own);
 
+  const agree = h('input');
+  Object.assign(agree, { type: 'checkbox', required: true });
+  const terms = stake ? [h('label', 'wl-agree', agree, h('span', '', `Gramy o pieniądze. Akceptuję: jeśli nie wygram, płacę zwycięzcy ${stake} zł.`))] : [];
+
   const error = h('p', 'wl-error');
   error.hidden = true;
   error.setAttribute('role', 'alert');
@@ -68,6 +73,7 @@ export async function openWelcome({ name, color, save }) {
   const form = h('form', 'wl-form',
     title, input,
     h('fieldset', '', legend, swatches),
+    ...terms,
     error, submit,
     h('p', 'wl-note', save ? 'Pseudonim i kolor zmienisz potem w ustawieniach.' : 'To podgląd. Nic się nie zapisze.'));
   const overlay = h('div', 'welcome', big, form);

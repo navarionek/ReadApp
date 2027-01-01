@@ -14,6 +14,7 @@ const SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2
 const preview = new URLSearchParams(window.location.search).has('podglad');
 const SAMPLE = {
   name: 'Ania', year: new Date().getFullYear(), from: 'Kuba', email: 'a•••a@gmail.com', books: 40, pages: 12000, people: 4,
+  stake: 200, players: 3, accepted: false,
   multipliers: [{ label: 'Angielski', value: 1.2 }, { label: 'Obrazkowa', value: 0.5 }],
 };
 
@@ -76,11 +77,82 @@ async function login(button, message) {
 
 const GOOGLE_G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600A14.500 14.500 0 0 1 9.800 24c0-1.600.3-3.200.8-4.600l-8-6.200A24 24 0 0 0 0 24c0 3.900.9 7.500 2.600 10.800l7.900-6.200z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-7.900 6.200C6.500 42.600 14.600 48 24 48z"/></svg>';
 
+/* ----- Nagroda: akceptacja stawki ----- */
+const needsConsent = invite => invite.stake > 0 && !invite.accepted;
+const renderAllCta = invite => document.querySelectorAll('.cta').forEach(box => renderCta(box, invite));
+
+function renderPrize(invite) {
+  const { stake, players, year } = invite;
+  if (!stake) return;
+  $('prize').hidden = false;
+  // Z nową osobą gra players + 1 osób, więc zwycięzcy płaci dokładnie players
+  const pool = stake * Math.max(1, players);
+  $('prize-title').replaceChildren(fit('gramy o', { max: 0.2, maxVh: 0.16 }), ' ', fit(`${num(pool)} zł`, { max: 0.4, maxVh: 0.3 }));
+  letters($('prize-title'));
+  const notes = Array.from({ length: Math.max(1, players) }, (_, i) => {
+    const note = h('span', 'note-pln', h('b', '', num(stake)), ' zł');
+    note.style.setProperty('--n', i);
+    return note;
+  });
+  $('prize-sum').replaceChildren(...notes);
+  $('prize-text').textContent = `Kto zbierze najwięcej punktów w ${year}, wygrywa. Każda z pozostałych osób płaci zwycięzcy ${num(stake)} zł. Z Tobą w grze: ${players + 1} ${pl(players + 1, 'osoba', 'osoby', 'osób')}.`;
+  renderConsent(invite);
+}
+
+function renderConsent(invite, celebrate) {
+  const box = $('prize-accept');
+  if (invite.accepted) {
+    const stamp = h('p', 'stamp', 'Zaakceptowane');
+    stamp.setAttribute('role', 'status');
+    const cta = h('div', 'cta');
+    box.replaceChildren(stamp, cta);
+    if (celebrate) renderAllCta(invite); // wszystkie przyciski zmieniają się na logowanie
+    return;
+  }
+  const error = h('p', 'cta-error');
+  error.hidden = true;
+  error.setAttribute('role', 'alert');
+  const button = h('button', 'login', `Akceptuję: jeśli nie wygram, płacę ${num(invite.stake)} zł`);
+  button.type = 'button';
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    error.hidden = true;
+    try {
+      if (!preview) {
+        const supabase = await client();
+        const token = window.location.hash.slice(1).trim().toLowerCase();
+        const { data, error: failed } = await supabase.rpc('accept_invite_prize', { p_token: token, p_stake: invite.stake });
+        if (failed) throw failed;
+        // NULL: admin zmienił stawkę, odkąd ta strona się wczytała
+        if (!data) { window.location.reload(); return; }
+      }
+      invite.accepted = true;
+      renderConsent(invite, true);
+      celebrateConsent?.();
+      box.querySelector('.login')?.focus({ preventScroll: true });
+    } catch {
+      error.textContent = 'Nie udało się zapisać. Sprawdź internet i spróbuj ponownie.';
+      error.hidden = false;
+      button.disabled = false;
+    }
+  });
+  box.replaceChildren(button, h('p', 'hint', 'Bez akceptacji nie można dołączyć.'), error);
+}
+let celebrateConsent = null;  // wybuch konfetti; podpina go start()
+
 function renderCta(box, invite) {
   if (loggedIn() && !preview) {
     const enter = h('a', 'login', 'Wejdź do Czytanka');
     enter.href = '../';
     box.replaceChildren(enter);
+    return;
+  }
+  // Najpierw zgoda na stawkę: przycisk prowadzi do karty z nagrodą
+  if (needsConsent(invite)) {
+    const join = h('button', 'login', 'Dołącz');
+    join.type = 'button';
+    join.addEventListener('click', () => $('prize-accept').scrollIntoView({ block: 'end', behavior: calm ? 'auto' : 'smooth' }));
+    box.replaceChildren(join);
     return;
   }
   const message = h('p', 'cta-error');
@@ -237,7 +309,7 @@ function renderPlan(invite, palette) {
 
 function render(invite) {
   const palette = paletteOf(nameColor(invite.name));
-  const t = palette.themes;
+  const t = { ...palette.themes, gold: { bg: GOLD, fg: palette.colors.ink, a: palette.colors.mid, b: palette.colors.deep, c: palette.colors.paper } };
   const root = document.documentElement;
   setTheme(root, t.main, t.main.b);
   root.style.setProperty('--desk', palette.colors.light);
@@ -282,7 +354,8 @@ function render(invite) {
   );
   letters($('hero-title'));
   letters($('finale-title'));
-  document.querySelectorAll('.cta').forEach(box => renderCta(box, invite));
+  renderPrize(invite);
+  renderAllCta(invite);
   return { showShelf, words, colors: [palette.colors.main, palette.colors.deep, palette.colors.light, palette.colors.paper, GOLD] };
 }
 
@@ -391,6 +464,12 @@ async function start(invite) {
   });
   document.fonts.addEventListener?.('loadingdone', () => fitAll());
 
+  celebrateConsent = () => {
+    const box = $('prize-accept').getBoundingClientRect();
+    top.burst(window.innerWidth / 2, box.top, 170, 1150);
+    navigator.vibrate?.(30);
+  };
+
   // Iskry za palcem i kursorem
   let trailAt = 0;
   window.addEventListener('pointermove', e => {
@@ -424,7 +503,7 @@ async function start(invite) {
       node.classList.add('seen');
       if (node.id === 'shelf') showShelf();
       if (node.classList.contains('digits')) rollDigits(node.querySelector('.fit > span'));
-      if (node.matches('.band, .finale')) {
+      if (node.matches('.band, .finale, .prize')) {
         const box = node.getBoundingClientRect();
         top.burst(window.innerWidth / 2, Math.min(window.innerHeight * 0.8, box.top + box.height / 2), 45, 750);
       }

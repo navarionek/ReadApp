@@ -264,6 +264,7 @@
           <div class="prize-info">
             <span class="stat-label">Nagroda <span class="current-year"></span></span>
             <span id="prize-text" class="prize-text"></span>
+            <span id="prize-note" class="prize-note"></span>
           </div>
         </div>
 
@@ -573,8 +574,9 @@
             <input type="number" id="prize-year" class="plain-input" min="2000" max="2100" required />
           </div>
           <div class="form-group">
-            <label for="prize-description">Nagroda</label>
-            <textarea id="prize-description" class="plain-input" rows="3" maxlength="500" placeholder="Np. kolacja stawiana przez resztę"></textarea>
+            <label for="prize-stake">Ile płaci każda osoba, która nie wygra (zł)</label>
+            <input type="number" id="prize-stake" class="plain-input" min="1" max="10000" step="1" inputmode="numeric" placeholder="200" />
+            <small id="prize-sum" class="hint"></small>
             <small class="hint">Puste pole usuwa nagrodę na ten rok.</small>
           </div>
           <button type="submit" id="prize-submit-btn" class="btn btn-primary btn-block">
@@ -587,9 +589,9 @@
         <div class="card">
           <div class="card-header">
             <i data-lucide="coins" class="card-icon"></i>
-            <h2>Nagroda pieniężna</h2>
+            <h2>Kto gra o nagrodę</h2>
           </div>
-          <p class="card-intro">Kto bierze udział. Zmiana zapisuje się od razu.</p>
+          <p class="card-intro">Nowe osoby trafiają tu same, gdy zaakceptują stawkę w zaproszeniu. Zmiana zapisuje się od razu.</p>
           <div id="money-prize-list" class="participants-list"></div>
           <div id="money-prize-message" class="form-msg" hidden></div>
         </div>

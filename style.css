@@ -489,6 +489,11 @@ th {
   overflow-wrap: anywhere;
 }
 
+.prize-note {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
 /* Plan na 1. miejsce: duża liczba stron dziennie + krótkie fakty pod spodem */
 .goal-card {
   flex-direction: column;
@@ -4443,7 +4448,8 @@ label .hint {
 }
 
 .prize-text {
-  font-size: 0.9375rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
   font-weight: 600;
 }
 

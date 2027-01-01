@@ -1,4 +1,4 @@
-import { handleAllowedEmailAdd, handleMultiplierAdd, handlePrizeSubmit, handleRename, handleViewAs, loadPrizeIntoForm, loadProfile, saveMyColor, setViewAs } from './admin.js';
+import { handleAllowedEmailAdd, handleMultiplierAdd, handlePrizeSubmit, handleRename, handleViewAs, loadPrizeIntoForm, loadProfile, saveMyColor, setViewAs, updatePrizeSum } from './admin.js';
 import { handleGoogleLogin, handleLogout, showLoginRejection, updateUI } from './auth.js';
 import { openColorPicker } from './colorpicker.js';
 import { playStartIntro, renderStartWall, syncStartWallToggle, toggleStartWall } from './coverwall.js';
@@ -98,6 +98,7 @@ window.addEventListener('DOMContentLoaded', () => {
   flickerLogoSoon();
   showScreen(currentScreen());
   document.getElementById('prize-form').addEventListener('submit', handlePrizeSubmit);
+  document.getElementById('prize-stake').addEventListener('input', updatePrizeSum);
   document.getElementById('prize-year').addEventListener('change', loadPrizeIntoForm);
   document.getElementById('multiplier-add-form').addEventListener('submit', handleMultiplierAdd);
   document.getElementById('allowed-email-form').addEventListener('submit', handleAllowedEmailAdd);
