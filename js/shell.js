@@ -1,6 +1,7 @@
 import { onScreenShown } from './wallpause.js';
 import { moveNavIndicator } from './navbar.js';
 import { playRankingIntro } from './ranking.js';
+import { loadFeedback } from './feedback.js';
 import { resetForm } from './form.js';
 import { refit } from './look.js';
 import { hideRaceCard, showRaceCard } from './flight.js';
@@ -74,6 +75,7 @@ export function showScreen(name) {
   if (name === 'ranking') playRankingIntro();
   if (name === 'wrapped') renderWrapped();
   if (name === 'ustawienia') renderSettings();
+  if (name === 'admin') loadFeedback();  // przy każdym wejściu: powiadomienie otwiera panel bez przeładowania apki
   if (name !== 'polka') closeBookModal();
 
   // Wyścig odpala się przy każdym wejściu na Statystyki (po wczytaniu danych)

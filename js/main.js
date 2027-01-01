@@ -1,5 +1,6 @@
 import { handleAllowedEmailAdd, handleMultiplierAdd, handlePrizeSubmit, handleViewAs, loadPrizeIntoForm, loadProfile, setViewAs, updatePrizeSum } from './admin.js';
 import { handleGoogleLogin, handleLogout, showLoginRejection, updateUI } from './auth.js';
+import { openFeedbackDialog } from './feedback.js';
 import { initSettings } from './settings.js';
 import { playStartIntro, renderStartWall, syncStartWallToggle, toggleStartWall } from './coverwall.js';
 import { loadReads } from './data.js';
@@ -41,6 +42,7 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('logout-btn').addEventListener('click', handleLogout);
   document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
   initSettings();
+  document.getElementById('feedback-btn').addEventListener('click', openFeedbackDialog);
   document.getElementById('bulk-btn').addEventListener('click', openBulkDialog);
   document.getElementById('tv-link-btn').addEventListener('click', openTvLinkDialog);
   document.getElementById('settings-admin').addEventListener('click', () => goTo('admin'));

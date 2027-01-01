@@ -12,6 +12,7 @@ const ASSETS = [
   './js/auth.js',
   './js/form.js',
   './js/admin.js',
+  './js/feedback.js',
   './js/data.js',
   './js/stats.js',
   './js/race3d.js',
