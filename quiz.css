@@ -28,6 +28,7 @@
 .qz-progress i { flex: 1; height: 0.5rem; border-radius: 1rem; background: color-mix(in srgb, var(--fg) 22%, transparent); transition: background-color 0.3s; }
 .qz-progress .now { background: color-mix(in srgb, var(--fg) 60%, transparent); }
 .qz-progress .good { background: var(--fg); }
+.qz-progress .skipped { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 50%, transparent); }
 .qz-progress .bad { background: none; box-shadow: inset 0 0 0 2px var(--fg); }
 .qz-close { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; border: 0; border-radius: 50%; background: #15110e; color: #fff6e4; cursor: pointer; }
 .qz-close svg { width: 1.3rem; height: 1.3rem; }
@@ -70,10 +71,10 @@ button.qz-option:active:not(:disabled) { transform: scale(0.98); }
 
 .qz-open { display: grid; gap: 0.75rem; }
 .qz-input { width: 100%; padding: 1rem; border: 0; border-radius: 1.1rem; background: #fffdf8; color: #15110e; font: inherit; resize: vertical; }
-.qz-model { padding: 1rem 1.1rem; border-radius: 1.1rem; background: #15110e; color: #fff6e4; }
-.qz-model p { margin-top: 0.35rem; }
-.qz-rate { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-.qz-rate p { grid-column: 1 / -1; font-weight: 600; }
+
+.qz-note { font-weight: 600; }
+.qz-open .qz-feedback { gap: 0.4rem; }
+.qz-open .qz-feedback strong { margin: 0; }
 
 /* ----- Dół: sprawdzenie i wyjaśnienie ----- */
 .qz-foot { display: flex; flex-wrap: wrap; gap: 0.6rem; padding-top: 0.5rem; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
@@ -107,6 +108,15 @@ button.qz-option:active:not(:disabled) { transform: scale(0.98); }
 @keyframes qz-sticker { 0%, 60%, 100% { transform: rotate(-8deg); } 30% { transform: rotate(14deg) scale(1.15); } }
 .qz-lead { max-width: 24rem; font-size: 1.1875rem; font-weight: 600; text-wrap: balance; }
 .qz-small { max-width: 30rem; font-size: 0.9375rem; text-wrap: pretty; }
+
+/* ----- Wybór trybu ----- */
+.qz-wait-cover:has(~ .qz-picks) { width: 6.5rem; margin: 0; }
+.qz-picks { display: grid; gap: 0.75rem; width: 100%; margin-top: 0.5rem; }
+.qz-pick { display: flex; align-items: center; gap: 0.9rem; width: 100%; padding: 1rem; border: 0; border-radius: 1.5rem; background: #fffdf8; color: #15110e; font: inherit; text-align: left; cursor: pointer; transition: transform 0.15s; }
+.qz-pick:active { transform: scale(0.98); }
+.qz-pick strong { display: block; font: 900 1.375rem/1.1 'Anybody', sans-serif; font-stretch: 85%; }
+.qz-pick b { display: block; margin-top: 0.3rem; font-size: 0.9375rem; }
+.qz-pick > svg { flex: none; width: 1.4rem; height: 1.4rem; }
 
 /* ----- Wynik ----- */
 .qz-result { margin-bottom: 1.5rem; text-align: center; }
@@ -152,8 +162,8 @@ button.qz-option:active:not(:disabled) { transform: scale(0.98); }
 :root.eink .qz-option.good { border-width: 4px; }
 :root.eink .qz-option.bad { border-style: dashed; }
 :root.eink .qz-option.faded { opacity: 1; }
-:root.eink :is(.qz-btn, .qz-left, .qz-model, .qz-feedback) { border-radius: 0.25rem; }
-:root.eink :is(.qz-feedback, .qz-model) { border: 2px solid #000; background: #fff; color: #000; }
+:root.eink :is(.qz-btn, .qz-left, .qz-pick, .qz-feedback) { border-radius: 0.25rem; }
+:root.eink :is(.qz-feedback, .qz-pick) { border: 2px solid #000; background: #fff; color: #000; }
 :root.eink .qz-feedback strong { color: #000; }
 :root.eink .qz-feedback .qz-btn { border-color: #000; background: #000; color: #fff; }
 :root.eink .qz-pills li::before, :root.eink .quiz-tile-icon { border-radius: 50%; background: #000; color: #fff; -webkit-clip-path: none; clip-path: none; }

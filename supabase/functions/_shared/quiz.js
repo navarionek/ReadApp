@@ -8,11 +8,11 @@ Najpierw ustal, co to za książka. Tytuł wpisał człowiek, więc może mieć 
 Pytaj wyłącznie o to, co na pewno jest w tej książce. Jeśli po szukaniu znasz tylko opis z okładki, ustaw known na false, questions i pills zostaw puste, a w gist napisz jednym zdaniem, czego zabrakło. Uczciwe „nie znam jej wystarczająco” jest lepsze niż pytanie oparte na domyśle.
 
 Dziesięć pytań, w kolejności, w jakiej książka prowadzi czytelnika:
-- pięć typu choice: jedna bezsprzecznie dobra odpowiedź i trzy błędne, wiarygodne i podobnej długości co dobra,
+- trzy typu choice: jedna bezsprzecznie dobra odpowiedź i trzy błędne, wiarygodne i podobnej długości co dobra,
 - dwa typu truth: zdanie, które jest prawdą albo popularnym nieporozumieniem co do tej książki (raz prawda, raz fałsz),
 - jedno typu order: cztery wydarzenia albo kroki rozumowania, podane we właściwej kolejności, która wynika z książki,
 - jedno typu match: cztery pary, np. pojęcie i jego znaczenie albo postać i to, co nią kieruje,
-- na końcu jedno typu open: prośba o wytłumaczenie własnymi słowami najważniejszej myśli książki, z wzorcową odpowiedzią w dwóch lub trzech zdaniach.
+- na końcu trzy typu open, na które odpowiada się własnymi słowami, w dwóch lub trzech zdaniach. Każde dotyczy czegoś innego: pierwsze najważniejszej myśli książki, drugie tego, dlaczego coś się w niej dzieje albo jak łączą się dwie jej myśli, a trzecie prosi o własne zdanie lub przykład z życia, oparte na książce. W answer podaj wzorcową odpowiedź w dwóch lub trzech zdaniach, a przy trzecim pytaniu to, co powinna zawierać każda dobra odpowiedź. Czytelnik nie zobaczy answer: służy do oceny. Explain przy tych pytaniach ma naprowadzać na odpowiedź, a nie ją podawać.
 
 W literaturze faktu pytaj o tezę, argumenty, pojęcia i o to, co autor powiedziałby o nowej sytuacji. W powieści pytaj o motywy postaci, przełomowe decyzje, zasady świata i sens zakończenia; czytelnik zna całość, więc zdradzanie fabuły nie przeszkadza. Pomijaj numery stron, daty wydania, nazwiska z drugiego planu i inne drobiazgi, których nikt nie zapamiętuje.
 
@@ -91,13 +91,15 @@ function cleanQuestion(q) {
   return null;
 }
 
+// Pytania otwarte idą na koniec: można też zrobić quiz z nich samych.
 // Zwraca { status: 'ready' | 'unknown' | 'failed', content }. Zepsute pytanie wypada, a quiz bez sześciu dobrych się nie liczy.
 export function checkQuiz(raw) {
   const gist = str(raw?.gist, 600);
   const book = str(raw?.book, 300);
   if (raw?.known === false) return { status: 'unknown', content: { gist, book } };
-  const questions = (Array.isArray(raw?.questions) ? raw.questions : []).map(cleanQuestion).filter(Boolean).slice(0, 12);
+  const questions = (Array.isArray(raw?.questions) ? raw.questions : []).map(cleanQuestion).filter(Boolean).slice(0, 12)
+    .sort((a, b) => (a.type === 'open') - (b.type === 'open'));
   const pills = list(raw?.pills, 500).filter(Boolean).slice(0, 7);
-  if (!gist || questions.length < 6 || pills.length < 3) return { status: 'failed', content: null };
+  if (!gist || questions.length < 6 || !questions.some(q => q.type === 'open') || pills.length < 3) return { status: 'failed', content: null };
   return { status: 'ready', content: { book, gist, questions, pills } };
 }

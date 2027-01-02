@@ -13,6 +13,7 @@ import { el, friendlyError, icon, refreshIcons, showToast } from './ui.js';
 // skończył. Apka tylko zamawia quiz (request_quiz, tam są limity), czeka na niego i go pokazuje.
 // Wynik nie daje punktów do rankingu.
 const WAIT_MS = 4 * 60 * 1000;  // tyle samo czeka baza, zanim pozwoli zamówić jeszcze raz
+const MAX_TRIES = 5;             // ile razy Claude sprawdzi jedną odpowiedź otwartą
 const THEMES = ['t-main', 't-pale', 't-pop', 't-deep', 't-light'];
 const KINDS = {
   choice: 'Wybierz odpowiedź',
@@ -30,9 +31,9 @@ const WAITING = [
 ];
 
 let quizzes = [];              // [{ id, title_key, author, status, requested_at }], bez treści
-let results = [];              // [{ quiz_id, user_id, score, total, profiles }]
+let results = [];              // [{ quiz_id, user_id, mode: 'all' | 'open', score, total, profiles }]
 const contents = new Map();    // id → treść quizu (wczytywana przy otwarciu)
-const sessions = new Map();    // id → przerwane podejście; wraca się do tego samego pytania
+const sessions = new Map();    // `${id}:${mode}` → przerwane podejście; wraca się do tego samego pytania
 const waiting = new Map();     // id → obietnica gotowego quizu
 
 const changed = () => document.dispatchEvent(new Event('quizzes-changed'));
@@ -43,7 +44,7 @@ const isMaking = quiz => ['pending', 'working'].includes(quiz?.status) && !stale
 export async function loadQuizzes() {
   const [list, scores] = await Promise.all([
     supabaseClient.from('book_quizzes').select('id, title_key, author, status, requested_at').order('id'),
-    supabaseClient.from('quiz_results').select('quiz_id, user_id, score, total, profiles(display_name)').order('id'),
+    supabaseClient.from('quiz_results').select('quiz_id, user_id, mode, score, total, profiles(display_name)').order('id'),
   ]);
   if (list.error || scores.error) {
     console.error('Error loading quizzes:', list.error || scores.error);
@@ -66,11 +67,11 @@ function quizOf(book) {
 }
 
 const better = (a, b) => (!a || b.score / b.total > a.score / a.total ? b : a);
-const bestOf = (id, who) => results.filter(r => r.quiz_id === id && r.user_id === who).reduce(better, null);
+const bestOf = (id, who, mode) => results.filter(r => r.quiz_id === id && r.user_id === who && r.mode === mode).reduce(better, null);
 
-function othersOf(id) {
+function othersOf(id, mode) {
   const best = new Map();
-  results.filter(r => r.quiz_id === id && r.user_id !== viewerId()).forEach(r => best.set(r.user_id, better(best.get(r.user_id), r)));
+  results.filter(r => r.quiz_id === id && r.mode === mode && r.user_id !== viewerId()).forEach(r => best.set(r.user_id, better(best.get(r.user_id), r)));
   return [...best.values()].sort((a, b) => b.score / b.total - a.score / a.total);
 }
 
@@ -80,11 +81,11 @@ const canQuiz = book => !!book?.id && !book.unfinished && !book.debug && book.us
 function invitation(quiz) {
   if (isMaking(quiz)) return 'Pytania właśnie się układają…';
   if (quiz?.status === 'unknown') return 'Claude nie zna tej książki na tyle dobrze.';
-  if (quiz?.status !== 'ready') return 'Claude ułoży 10 pytań. Zajmie to około minuty.';
-  if (sessions.has(quiz.id)) return 'Masz zaczęty quiz. Dokończ go.';
-  const mine = bestOf(quiz.id, viewerId());
+  if (quiz?.status !== 'ready') return 'Claude ułoży 10 pytań, w tym 3 otwarte. Zajmie to około minuty.';
+  if (sessions.has(`${quiz.id}:all`) || sessions.has(`${quiz.id}:open`)) return 'Masz zaczęty quiz. Dokończ go.';
+  const mine = bestOf(quiz.id, viewerId(), 'all') || bestOf(quiz.id, viewerId(), 'open');
   if (mine) return `Twój najlepszy wynik: ${mine.score} z ${mine.total}`;
-  const [rival] = othersOf(quiz.id);
+  const [rival] = othersOf(quiz.id, 'all');
   return rival ? `${firstName(rival.profiles?.display_name)} ma ${rival.score} z ${rival.total}. Przebijesz?` : 'Gotowy. Zajmie ci kilka minut.';
 }
 
@@ -279,57 +280,82 @@ const KIND_VIEWS = {
     return [el('p', { class: 'qz-hint', text: 'Stuknij opis, który pasuje do zaznaczonego hasła.' }), box];
   },
 
-  // Napisaną odpowiedź ocenia Claude (funkcja grade-answer). Kto odpowiedział na głos, ocenia się sam; tak samo,
-  // gdy oceny nie ma (limit, brak internetu, podgląd jako inna osoba).
-  open(q, done, check, grade) {
-    const input = el('textarea', { class: 'qz-input', rows: '4', maxlength: '1500', placeholder: 'Napisz albo powiedz na głos…', 'aria-label': 'Twoja odpowiedź' });
-    const box = el('div', { class: 'qz-open' }, [input]);
-    const label = () => { check.textContent = input.value.trim() ? 'Sprawdź' : 'Pokaż odpowiedź'; };
-    input.addEventListener('input', label);
-    check.disabled = false;
-    label();
-    const model = () => el('div', { class: 'qz-model' }, [el('strong', { text: 'Przykładowa odpowiedź' }), el('p', { text: q.answer })]);
+  // Odpowiedź ocenia Claude (funkcja grade-answer). Po ocenie można pisać dalej i sprawdzić jeszcze raz, do MAX_TRIES
+  // prób; raz zdobyty punkt zostaje. Gdy Claude nie może ocenić (limit, brak internetu, podgląd jako inna osoba),
+  // pytanie da się pominąć i nie liczy się do wyniku. draft żyje w podejściu, więc przetrwa zamknięcie quizu.
+  open(q, done, check, { skip, grade, draft, last }) {
+    const input = el('textarea', { class: 'qz-input', rows: '5', maxlength: '1500', placeholder: 'Napisz własnymi słowami…', 'aria-label': 'Twoja odpowiedź' });
+    const verdict = el('div', { role: 'status' });
+    const box = el('div', { class: 'qz-open' }, [input, verdict]);
+    let busy = false;
+    let failed = null;  // powód, dla którego ostatniej oceny nie ma
+    input.value = draft.text;
 
-    const rateSelf = note => {
-      const yes = el('button', { type: 'button', class: 'qz-btn', text: 'Tak' });
-      const no = el('button', { type: 'button', class: 'qz-btn plain', text: 'Nie do końca' });
-      const rate = el('div', { class: 'qz-rate' }, [el('p', { text: `${note}Twoja odpowiedź była o tym samym?` }), yes, no]);
-      box.append(model(), rate);
-      check.hidden = true;
-      const finish = good => {
-        rate.remove();
-        done(good);
-      };
-      yes.addEventListener('click', () => finish(true));
-      no.addEventListener('click', () => finish(false));
-      rate.scrollIntoView({ block: 'end' });
+    const buttons = () => {
+      const left = MAX_TRIES - draft.tries;
+      const text = input.value.trim();
+      input.readOnly = busy || left <= 0;
+      check.hidden = left <= 0 || failed === 'limit';
+      check.disabled = busy || !text || text === draft.checked;
+      check.textContent = busy ? 'Claude czyta…' : failed ? 'Spróbuj jeszcze raz' : draft.tries ? 'Sprawdź ponownie' : 'Sprawdź';
+      skip.disabled = busy;
+      skip.textContent = draft.tries ? (last ? 'Zobacz wynik' : 'Dalej') : failed ? 'Pomiń' : 'Nie wiem';
+      // Wyróżniony jest przycisk, który teraz ma największy sens
+      const goOn = draft.earned || check.hidden;
+      skip.classList.toggle('plain', !goOn);
+      check.classList.toggle('plain', !!goOn);
+    };
+    const draw = () => {
+      const left = MAX_TRIES - draft.tries;
+      const parts = [];
+      if (draft.tries) {
+        const title = draft.good ? 'Dobrze!' : draft.earned ? 'Punkt już masz' : 'Jeszcze nie to';
+        const tries = left > 1 ? `Możesz pisać dalej. Zostały ${left} próby.` : left ? 'Możesz pisać dalej. Została 1 próba.' : 'To była ostatnia próba.';
+        parts.push(el('div', { class: `qz-feedback ${draft.earned ? 'good' : 'bad'}` }, [
+          el('strong', {}, [icon(draft.earned ? 'check' : 'pencil'), el('span', { text: title })]),
+          el('p', { text: draft.comment }),
+          el('p', { class: 'qz-small', text: tries }),
+        ]));
+      }
+      if (failed) {
+        parts.push(el('p', { class: 'qz-note', text: (failed === 'limit' ? 'Limit ocen na dziś się skończył.' : 'Claude nie może teraz tego ocenić.') + (draft.tries ? '' : ' Pominięte pytanie nie liczy się do wyniku.') }));
+      }
+      verdict.replaceChildren(...parts);
+      refreshIcons();
+      buttons();
     };
 
-    check.addEventListener('click', async () => {
-      const answer = input.value.trim();
-      input.readOnly = true;
-      if (!answer) {
-        input.remove();
-        rateSelf('');
-        return;
-      }
-      check.disabled = true;
-      check.textContent = 'Claude czyta…';
-      const result = await grade(answer);
-      if (!box.isConnected) return;  // quiz zamknięty w trakcie: pytanie czeka na powrót
-      if (typeof result?.good !== 'boolean') {
-        rateSelf(result?.reason === 'limit' ? 'Limit ocen na dziś się skończył, więc oceń to po swojemu. ' : 'Claude nie może teraz tego ocenić. ');
-        return;
-      }
-      box.append(model());
-      done(result.good, result.comment);
+    input.addEventListener('input', () => {
+      draft.text = input.value;
+      buttons();
     });
+    skip.addEventListener('click', () => {
+      if (draft.tries) done(draft.earned, draft.comment, true);
+      else done(failed ? null : false);
+    });
+    check.addEventListener('click', async () => {
+      const text = input.value.trim();
+      busy = true;
+      buttons();
+      const result = await grade(text, draft.comment);
+      busy = false;
+      if (typeof result?.good === 'boolean') {
+        failed = null;
+        Object.assign(draft, { tries: draft.tries + 1, checked: text, good: result.good, earned: draft.earned || result.good, comment: result.comment });
+      } else {
+        failed = result?.reason === 'limit' ? 'limit' : 'error';
+      }
+      if (!box.isConnected) return;  // quiz zamknięty w trakcie: ocena czeka w draft
+      draw();
+      verdict.scrollIntoView({ block: 'nearest' });
+    });
+    draw();
     return [box];
   },
 };
 
-async function gradeAnswer(id, question, answer) {
-  const { data, error } = await supabaseClient.functions.invoke('grade-answer', { body: { quiz_id: id, question, answer } });
+async function gradeAnswer(id, question, answer, previous) {
+  const { data, error } = await supabaseClient.functions.invoke('grade-answer', { body: { quiz_id: id, question, answer, previous } });
   if (error) console.error('Grading failed:', error);
   return data;
 }
@@ -340,7 +366,7 @@ function answerOf(q) {
   if (q.type === 'truth') return q.correct ? 'Prawda' : 'Mit';
   if (q.type === 'order') return q.items.map((text, i) => `${i + 1}. ${text}`).join('\n');
   if (q.type === 'match') return q.pairs.map(p => `${p.left}: ${p.right}`).join('\n');
-  return q.answer;
+  return '';
 }
 
 /* ----- Ekran quizu ----- */
@@ -446,7 +472,7 @@ export async function openQuiz(book, table = 'reads') {
         showMessage('Tej nie znam', `Claude nie zna tej książki na tyle, żeby uczciwie o nią pytać. ${content?.gist || ''}`.trim());
         return;
       }
-      play(id, content, sessions.get(id));
+      choose(id, content);
     } catch (err) {
       console.error('Quiz failed:', err);
       // P0001: odmowa z request_quiz (limit, nie ta książka), więc ponawianie nic nie da; w podglądzie tak samo
@@ -455,30 +481,69 @@ export async function openQuiz(book, table = 'reads') {
     }
   }
 
-  // session: { ids: numery pytań, at, good: [], repeat: powtórka błędnych, bez zapisu wyniku }
-  function play(id, content, session = { ids: content.questions.map((_, i) => i), at: 0, good: [], repeat: false }) {
-    sessions.set(id, session);
+  // Wybór: cały quiz albo same pytania otwarte. Każdy tryb pamięta swoje przerwane podejście i swój wynik.
+  function choose(id, content) {
+    progress.replaceChildren();
+    const all = content.questions.map((_, i) => i);
+    const open = all.filter(i => content.questions[i].type === 'open');
+    const option = (mode, ids, mark, name, about) => {
+      const begun = sessions.get(`${id}:${mode}`);
+      const best = bestOf(id, viewerId(), mode);
+      const status = begun ? `Dokończ: ${begun.at + 1} z ${begun.ids.length}` : best ? `Twój najlepszy wynik: ${best.score} z ${best.total}` : '';
+      const node = el('button', { type: 'button', class: 'qz-pick' }, [
+        el('span', { class: 'quiz-tile-icon', 'aria-hidden': 'true' }, [icon(mark)]),
+        el('span', { class: 'quiz-tile-text' }, [el('strong', { text: name }), el('span', { class: 'quiz-tile-note', text: about }), status && el('b', { text: status })].filter(Boolean)),
+        icon('chevron-right'),
+      ]);
+      node.addEventListener('click', () => play(id, content, begun || newSession(mode, ids)));
+      return node;
+    };
+    show('t-main', [el('div', { class: 'qz-wait' }, [
+      el('div', { class: 'qz-wait-cover' }, [coverEl(book, 'large')]),
+      heading('Jak gramy?', 'qz-title'),
+      el('div', { class: 'qz-picks' }, [
+        option('all', all, 'list-checks', 'Cały quiz', `${all.length} pytań, w tym otwarte: ${open.length}`),
+        option('open', open, 'pencil', 'Tylko otwarte', `Pytania: ${open.length}. Piszesz własnymi słowami, a Claude ocenia.`),
+      ]),
+    ])], [], true);
+  }
+
+  // good: true, false albo null (pominięte, poza wynikiem). notes: komentarze Claude do odpowiedzi otwartych.
+  // repeat: powtórka błędnych, bez zapisu wyniku.
+  const newSession = (mode, ids, repeat = false) => ({ mode, ids, at: 0, good: [], notes: [], drafts: {}, repeat });
+
+  function play(id, content, session) {
+    sessions.set(`${id}:${session.mode}`, session);
     if (session.at >= session.ids.length) {
       finish(id, content, session);
       return;
     }
-    const q = content.questions[session.ids[session.at]];
-    progress.replaceChildren(...session.ids.map((_, i) => el('i', { class: i < session.at ? (session.good[i] ? 'good' : 'bad') : i === session.at ? 'now' : '' })));
+    const markOf = good => (good === null ? 'skipped' : good ? 'good' : 'bad');
+    const index = session.ids[session.at];
+    const q = content.questions[index];
+    progress.replaceChildren(...session.ids.map((_, i) => el('i', { class: i < session.at ? markOf(session.good[i]) : i === session.at ? 'now' : '' })));
     const check = el('button', { type: 'button', class: 'qz-btn', text: 'Sprawdź' });
     check.disabled = true;
+    const skip = el('button', { type: 'button', class: 'qz-btn plain', text: 'Nie wiem' });
 
-    // comment: ocena własnej odpowiedzi, zamiast wyjaśnienia do pytania
-    const done = (good, comment) => {
+    const last = session.at + 1 >= session.ids.length;
+    // comment: co Claude napisał o odpowiedzi otwartej; seen: już to widać, więc od razu następne pytanie
+    const done = (good, comment, seen = false) => {
       session.good[session.at] = good;
+      session.notes[session.at] = comment;
       main.querySelector('.qz-hint')?.remove();
+      main.querySelector('.qz-input')?.setAttribute('readonly', '');
       session.at += 1;  // zamknięcie po odpowiedzi nie pozwala poprawić tego samego pytania
-      progress.children[session.at - 1].className = good ? 'good' : 'bad';
-      const last = session.at >= session.ids.length;
+      if (seen) {
+        play(id, content, session);
+        return;
+      }
+      progress.children[session.at - 1].className = markOf(good);
       const next = button(last ? 'Zobacz wynik' : 'Dalej', () => play(id, content, session));
-      foot.replaceChildren(el('div', { class: `qz-feedback ${good ? 'good' : 'bad'}` }, [
+      foot.replaceChildren(el('div', { class: `qz-feedback ${markOf(good)}` }, [
         el('div', { role: 'status' }, [
-          el('strong', {}, [icon(good ? 'check' : 'x'), el('span', { text: good ? 'Dobrze!' : q.type === 'open' ? 'Jeszcze nie to' : 'Nie tym razem' })]),
-          el('p', { text: comment || q.explain }),
+          el('strong', {}, [icon(good === null ? 'skip-forward' : good ? 'check' : 'x'), el('span', { text: good === null ? 'Pominięte' : good ? 'Dobrze!' : q.type === 'open' ? 'Jeszcze nie to' : 'Nie tym razem' })]),
+          el('p', { text: good === null ? 'To pytanie nie liczy się do wyniku.' : comment || q.explain }),
         ]),
         next,
       ]));
@@ -490,24 +555,36 @@ export async function openQuiz(book, table = 'reads') {
     show(THEMES[session.at % THEMES.length], [
       el('p', { class: 'qz-kind' }, [el('span', { text: KINDS[q.type] }), el('span', { class: 'qz-count', text: `${session.at + 1} z ${session.ids.length}` })]),
       heading(q.question),
-      ...KIND_VIEWS[q.type](q, done, check, answer => gradeAnswer(id, session.ids[session.at], answer)),
-    ], ['order', 'match', 'open'].includes(q.type) ? [check] : []);
+      ...KIND_VIEWS[q.type](q, done, check, {
+        skip,
+        last,
+        grade: (answer, previous) => gradeAnswer(id, index, answer, previous),
+        draft: session.drafts[session.at] ??= { text: '', tries: 0, checked: '', good: false, earned: false, comment: '' },
+      }),
+    ], q.type === 'open' ? [check, skip] : ['order', 'match'].includes(q.type) ? [check] : []);
   }
 
   async function finish(id, content, session) {
-    sessions.delete(id);
+    const { mode } = session;
+    sessions.delete(`${id}:${mode}`);
     progress.replaceChildren();
-    const total = session.ids.length;
+    const total = session.good.filter(g => g !== null).length;
+    if (!total) {
+      showMessage('Bez wyniku', 'Tym razem żadna odpowiedź nie została oceniona.');
+      return;
+    }
     const score = session.good.filter(Boolean).length;
     const share = score / total;
-    const before = bestOf(id, viewerId());
+    const before = bestOf(id, viewerId(), mode);
     const record = !session.repeat && before && share > before.score / before.total;
     const title = share === 1 ? 'Komplet!' : record ? 'Nowy rekord!' : share >= 0.8 ? 'Świetnie!' : share >= 0.5 ? 'Nieźle!' : 'Jest co odświeżyć';
-    const wrong = session.ids.filter((_, i) => !session.good[i]);
+    const wrong = session.ids.filter((_, i) => session.good[i] === false);
+    // Przy pytaniu otwartym to, co napisał Claude: wzorcowej odpowiedzi nie pokazujemy
+    const review = i => (content.questions[i].type === 'open' ? session.notes[session.ids.indexOf(i)] || content.questions[i].explain : answerOf(content.questions[i]));
 
     const friends = el('div', { class: 'qz-friends' });
     const drawFriends = () => {
-      const list = othersOf(id);
+      const list = othersOf(id, mode);
       friends.hidden = !list.length;
       friends.replaceChildren(el('h3', { text: 'Inni, którzy to czytali' }), ...list.map(r => el('p', {}, [
         el('span', { text: firstName(r.profiles?.display_name) }), el('b', { text: `${r.score} z ${r.total}` }),
@@ -517,7 +594,7 @@ export async function openQuiz(book, table = 'reads') {
 
     const number = el('p', { class: 'qz-score' }, [el('b', { text: String(score) }), el('span', { text: ` z ${total}` })]);
     show(share >= 0.8 ? 't-pop' : 't-main', [
-      el('div', { class: 'qz-result' }, [el('p', { class: 'qz-kind' }, [el('span', { text: session.repeat ? 'Powtórka' : 'Twój wynik' })]), number, heading(title, 'qz-title')]),
+      el('div', { class: 'qz-result' }, [el('p', { class: 'qz-kind' }, [el('span', { text: session.repeat ? 'Powtórka' : mode === 'open' ? 'Pytania otwarte' : 'Twój wynik' })]), number, heading(title, 'qz-title')]),
       el('section', { class: 'qz-card' }, [
         el('h3', { text: 'Książka w pigułce' }),
         el('p', { class: 'qz-gist', text: content.gist }),
@@ -527,14 +604,14 @@ export async function openQuiz(book, table = 'reads') {
         el('h3', { text: 'Warto wrócić do' }),
         ...wrong.map(i => el('div', { class: 'qz-review' }, [
           el('p', { text: content.questions[i].question }),
-          el('p', { class: 'qz-review-answer', text: answerOf(content.questions[i]) }),
+          el('p', { class: 'qz-review-answer', text: review(i) }),
         ])),
       ])] : []),
       friends,
       el('p', { class: 'qz-small', text: `Pytania do „${content.book || book.title}” ułożyła AI, więc mogą trafić się pomyłki. Quiz nie daje punktów w rankingu.` }),
     ], [
-      ...(wrong.length ? [button('Powtórz błędne', () => play(id, content, { ids: wrong, at: 0, good: [], repeat: true }))] : []),
-      button('Od nowa', () => play(id, content), wrong.length ? 'plain' : ''),
+      ...(wrong.length ? [button('Powtórz błędne', () => play(id, content, newSession(mode, wrong, true)))] : []),
+      button('Zagraj znowu', () => choose(id, content), wrong.length ? 'plain' : ''),
       button('Gotowe', close, 'plain'),
     ], true);
 
@@ -544,7 +621,7 @@ export async function openQuiz(book, table = 'reads') {
       if (share === 1) confettiRain(2500);
     }
     if (session.repeat || state.viewAs) return;
-    const { error } = await supabaseClient.from('quiz_results').insert({ quiz_id: id, score, total });
+    const { error } = await supabaseClient.from('quiz_results').insert({ quiz_id: id, score, total, mode });
     if (error) {
       showToast('Nie udało się zapisać wyniku. ' + friendlyError(error));
       return;
