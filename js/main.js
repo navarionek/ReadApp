@@ -1,6 +1,7 @@
 import './back.js';  // pierwszy: jego popstate ma ruszyć przed innymi
 import { handleAllowedEmailAdd, handleMultiplierAdd, handlePrizeSubmit, loadPrizeIntoForm, loadProfile, setViewAs, updatePrizeSum } from './admin.js';
 import { handleGoogleLogin, handleLogout, showLoginRejection, updateUI } from './auth.js';
+import { toggleTeam } from './coreteam.js';
 import { openFeedbackDialog } from './feedback.js';
 import { initSettings } from './settings.js';
 import { playStartIntro, renderStartWall } from './coverwall.js';
@@ -114,6 +115,7 @@ window.addEventListener('DOMContentLoaded', () => {
     renderStartWall();
     syncCoverDither();
   }));
+  document.getElementById('team-toggle').addEventListener('click', toggleTeam);
   syncEinkToggle();
   syncCoverDither();
   initPageKeys();

@@ -214,14 +214,14 @@ export function rankingParts(ranked, booksOf, { opened = openRows, badgesOf = sh
   return [...(ranked.length > 1 ? [renderPodium(ranked, colors)] : []), bars];
 }
 
-export function renderRankingViz(ranked, booksOf) {
+export function renderRankingViz(ranked, booksOf, options) {
   const container = document.getElementById('ranking-viz');
   viewerIsFirst = ranked.length > 0 && ranked[0].key === viewerId();
   if (!ranked.length) {
     container.replaceChildren(el('div', { class: 'status-box', text: `Brak wpisów w ${currentYear()} roku. Dodaj pierwszy!` }));
     return;
   }
-  container.replaceChildren(...rankingParts(ranked, booksOf));
+  container.replaceChildren(...rankingParts(ranked, booksOf, options));
   refreshIcons();
   // Pierwsze wczytanie danych, gdy ktoś już czeka na ekranie rankingu: odpal wejście teraz
   if (introWanted && currentScreen() === 'ranking') playRankingIntro();

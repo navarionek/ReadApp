@@ -1,8 +1,9 @@
 import { loadPrize, viewerId } from './admin.js';
 import { ask } from './ask.js';
 import { refreshArchive } from './archive.js';
-import { loadStoredBadges, renderBadgesCard, syncMyBadges } from './badges.js';
+import { loadStoredBadges, renderBadgesCard, shownBadges, syncMyBadges } from './badges.js';
 import { loadCommentNews } from './comments.js';
+import { isHidden, loadTeam } from './coreteam.js';
 import { renderStartWall } from './coverwall.js';
 import { avatar, renderRankingViz } from './ranking.js';
 import { applyFinishDefault, daysSince, formatMultiplier, myReadingNow, selectFinishing, updateFormUI } from './form.js';
@@ -92,6 +93,7 @@ export async function loadReads() {
       .order('id', { ascending: true }),
     loadStoredBadges(),  // wynik trafia do state.badges, błąd nie blokuje reszty
     loadYearGoals(),     // tak samo state.yearGoals
+    loadTeam(),          // kogo chować w rankingu (js/coreteam.js)
   ]);
   const { data: rows, error } = readsResult;
   if (seq !== readsSeq) return;
@@ -117,7 +119,7 @@ export async function loadReads() {
   readers.forEach(r => { r.goal = state.yearGoals?.get(r.key); });  // odznaki za cel roku
   renderYearGoal(readers);
   renderLeaderboard(readers);
-  renderSpecial(readers);
+  renderSpecial(readers.filter(r => !isHidden(r.key)));
   renderReadingNow();
   renderStats(readers, rows || []);
   renderBookRanking();
@@ -167,11 +169,13 @@ export async function handleDropReading(item) {
 }
 
 export function renderLeaderboard(readers) {
-  const ranked = [...readers].sort((a, b) => b.points - a.points);
+  const all = [...readers].sort((a, b) => b.points - a.points);
+  const ranked = all.filter(r => !isHidden(r.key));
   state.lastRanked = ranked.map(r => ({ key: r.key, name: r.name, points: r.points }));
-  renderRankingViz(ranked, personBooks);
-  renderBadgesCard(ranked);
-  syncMyBadges(ranked);
+  // Odznaki liczą się zawsze wśród wszystkich, bo zapisują się na stałe
+  renderRankingViz(ranked, personBooks, { badgesOf: reader => shownBadges(reader, all.indexOf(reader) + 1, all) });
+  renderBadgesCard(all);
+  syncMyBadges(all);
 
   if (state.currentUser) {
     const rankIndex = ranked.findIndex(r => r.key === viewerId());

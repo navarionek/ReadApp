@@ -1,6 +1,7 @@
 import { openBookEditor } from './bookeditor.js';
 import { createAura, inkFor, setAuraColor, setOrbit, holdOrbit, replayOrbit } from './aura.js';
 import { commentsSection } from './comments.js';
+import { isHidden, rememberTeam, TEAM_FIELDS } from './coreteam.js';
 import { cropImage } from './cropper.js';
 import { viewerId } from './admin.js';
 import { loadReads, READ_FIELDS, renderReadingNow } from './data.js';
@@ -374,9 +375,10 @@ const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 
 let shelfPeople = [];    // [{ key, name, avatarUrl, color }] z profili
 
 export async function loadShelfPeople() {
-  const { data, error } = await supabaseClient.from('profiles').select('id, display_name, avatar_url, color').order('display_name');
+  const { data, error } = await supabaseClient.from('profiles').select(`display_name, avatar_url, color, ${TEAM_FIELDS}`).order('display_name');
   if (error) return;
-  shelfPeople = data.map(p => ({ key: p.id, name: p.display_name || '?', avatarUrl: p.avatar_url, color: p.color }));
+  rememberTeam(data);
+  shelfPeople = data.filter(p => !isHidden(p.id) || p.id === state.shelfUserId).map(p => ({ key: p.id, name: p.display_name || '?', avatarUrl: p.avatar_url, color: p.color }));
   renderShelfPeople();
   renderShelfHero();
 }
