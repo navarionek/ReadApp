@@ -279,19 +279,22 @@ const KIND_VIEWS = {
     return [el('p', { class: 'qz-hint', text: 'Stuknij opis, który pasuje do zaznaczonego hasła.' }), box];
   },
 
-  // Własna odpowiedź nigdzie nie leci: porównuje się ją samemu, więc nie kosztuje kolejnego zapytania
-  open(q, done, check) {
-    const input = el('textarea', { class: 'qz-input', rows: '4', maxlength: '2000', placeholder: 'Napisz albo powiedz na głos…', 'aria-label': 'Twoja odpowiedź' });
-    check.disabled = false;
-    check.textContent = 'Pokaż odpowiedź';
+  // Napisaną odpowiedź ocenia Claude (funkcja grade-answer). Kto odpowiedział na głos, ocenia się sam; tak samo,
+  // gdy oceny nie ma (limit, brak internetu, podgląd jako inna osoba).
+  open(q, done, check, grade) {
+    const input = el('textarea', { class: 'qz-input', rows: '4', maxlength: '1500', placeholder: 'Napisz albo powiedz na głos…', 'aria-label': 'Twoja odpowiedź' });
     const box = el('div', { class: 'qz-open' }, [input]);
-    check.addEventListener('click', () => {
-      input.readOnly = true;
-      if (!input.value.trim()) input.remove();
+    const label = () => { check.textContent = input.value.trim() ? 'Sprawdź' : 'Pokaż odpowiedź'; };
+    input.addEventListener('input', label);
+    check.disabled = false;
+    label();
+    const model = () => el('div', { class: 'qz-model' }, [el('strong', { text: 'Przykładowa odpowiedź' }), el('p', { text: q.answer })]);
+
+    const rateSelf = note => {
       const yes = el('button', { type: 'button', class: 'qz-btn', text: 'Tak' });
       const no = el('button', { type: 'button', class: 'qz-btn plain', text: 'Nie do końca' });
-      const rate = el('div', { class: 'qz-rate' }, [el('p', { text: 'Twoja odpowiedź była o tym samym?' }), yes, no]);
-      box.append(el('div', { class: 'qz-model' }, [el('strong', { text: 'Wzorcowa odpowiedź' }), el('p', { text: q.answer })]), rate);
+      const rate = el('div', { class: 'qz-rate' }, [el('p', { text: `${note}Twoja odpowiedź była o tym samym?` }), yes, no]);
+      box.append(model(), rate);
       check.hidden = true;
       const finish = good => {
         rate.remove();
@@ -300,10 +303,36 @@ const KIND_VIEWS = {
       yes.addEventListener('click', () => finish(true));
       no.addEventListener('click', () => finish(false));
       rate.scrollIntoView({ block: 'end' });
+    };
+
+    check.addEventListener('click', async () => {
+      const answer = input.value.trim();
+      input.readOnly = true;
+      if (!answer) {
+        input.remove();
+        rateSelf('');
+        return;
+      }
+      check.disabled = true;
+      check.textContent = 'Claude czyta…';
+      const result = await grade(answer);
+      if (!box.isConnected) return;  // quiz zamknięty w trakcie: pytanie czeka na powrót
+      if (typeof result?.good !== 'boolean') {
+        rateSelf(result?.reason === 'limit' ? 'Limit ocen na dziś się skończył, więc oceń to po swojemu. ' : 'Claude nie może teraz tego ocenić. ');
+        return;
+      }
+      box.append(model());
+      done(result.good, result.comment);
     });
     return [box];
   },
 };
+
+async function gradeAnswer(id, question, answer) {
+  const { data, error } = await supabaseClient.functions.invoke('grade-answer', { body: { quiz_id: id, question, answer } });
+  if (error) console.error('Grading failed:', error);
+  return data;
+}
 
 // Dobra odpowiedź słowami, na liście do powtórki
 function answerOf(q) {
@@ -438,7 +467,8 @@ export async function openQuiz(book, table = 'reads') {
     const check = el('button', { type: 'button', class: 'qz-btn', text: 'Sprawdź' });
     check.disabled = true;
 
-    const done = good => {
+    // comment: ocena własnej odpowiedzi, zamiast wyjaśnienia do pytania
+    const done = (good, comment) => {
       session.good[session.at] = good;
       main.querySelector('.qz-hint')?.remove();
       session.at += 1;  // zamknięcie po odpowiedzi nie pozwala poprawić tego samego pytania
@@ -447,8 +477,8 @@ export async function openQuiz(book, table = 'reads') {
       const next = button(last ? 'Zobacz wynik' : 'Dalej', () => play(id, content, session));
       foot.replaceChildren(el('div', { class: `qz-feedback ${good ? 'good' : 'bad'}` }, [
         el('div', { role: 'status' }, [
-          el('strong', {}, [icon(good ? 'check' : 'x'), el('span', { text: good ? 'Dobrze!' : q.type === 'open' ? 'Do przemyślenia' : 'Nie tym razem' })]),
-          el('p', { text: q.explain }),
+          el('strong', {}, [icon(good ? 'check' : 'x'), el('span', { text: good ? 'Dobrze!' : q.type === 'open' ? 'Jeszcze nie to' : 'Nie tym razem' })]),
+          el('p', { text: comment || q.explain }),
         ]),
         next,
       ]));
@@ -460,7 +490,7 @@ export async function openQuiz(book, table = 'reads') {
     show(THEMES[session.at % THEMES.length], [
       el('p', { class: 'qz-kind' }, [el('span', { text: KINDS[q.type] }), el('span', { class: 'qz-count', text: `${session.at + 1} z ${session.ids.length}` })]),
       heading(q.question),
-      ...KIND_VIEWS[q.type](q, done, check),
+      ...KIND_VIEWS[q.type](q, done, check, answer => gradeAnswer(id, session.ids[session.at], answer)),
     ], ['order', 'match', 'open'].includes(q.type) ? [check] : []);
   }
 
