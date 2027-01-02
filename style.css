@@ -1510,8 +1510,9 @@ a.btn {
   transform: rotate(180deg);
 }
 
-.badges-rest[open] summary {
-  margin-bottom: 1rem;
+/* Odstęp w zwijanej części, nie pod paskiem: tam znikałby skokiem przed animacją */
+.badges-rest .badges-grid {
+  padding-top: 1rem;
 }
 
 .badges-grid:not(:empty) + .badges-rest {
