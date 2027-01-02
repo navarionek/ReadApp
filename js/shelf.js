@@ -310,10 +310,12 @@ export async function loadShelf() {
       loadedOwner = userId;
       renderShelf();
     });
-  } else if (!state.shelfRows.length || state.shelfRows[0]?.user_id !== userId) {
+  } else if (loadedOwner !== userId) {
     // Przy zmianie osoby stara półka przygasa, zamiast znikać pod napisem „Ładowanie”
     if (shownOwner && shownOwner !== userId && shelf.querySelector('.shelf-section, .status-box:not(.loading)')) shelf.classList.add('switching');
     else shelf.replaceChildren(el('div', { class: 'status-box loading', text: 'Ładowanie półki…' }));
+  } else {
+    shelf.classList.remove('switching');  // powrót do tej samej osoby, zanim wczytała się inna
   }
   loadShelfPeople();
 
@@ -345,15 +347,15 @@ export async function loadShelf() {
 
   if (seq !== shelfSeq) return;  // w międzyczasie ktoś przełączył półkę albo odświeżył ją ponownie
   if (error) {
+    shelfSignature = loadedOwner = null;  // po błędzie następna próba rysuje wszystko od nowa
+    shelf.classList.remove('switching');
     shelf.replaceChildren(el('div', { class: 'status-box', text: 'Nie udało się wczytać półki. ' + friendlyError(error) }));
     return;
   }
   const signature = shelfSig(userId, data || [], queueRows, pastRows);
   // Nic się nie zmieniło od ostatniej wizyty: zostawiamy półkę w spokoju, żeby okładki nie mrugały
-  if (signature === shelfSignature && state.shelfRows[0]?.user_id === userId) {
-    loadedOwner = userId;
-    return;
-  }
+  // (pusta półka też się liczy: bez tego wjeżdżała drugi raz)
+  if (signature === shelfSignature && loadedOwner === userId) return;
   shelfSignature = signature;
   state.shelfRows = data || [];
   state.shelfQueue = queueRows;
@@ -782,6 +784,8 @@ export function renderShelf() {
     void shelf.offsetWidth;
     shelf.classList.add('enter');
     shownOwner = userId;
+  } else {
+    shelf.classList.remove('enter');  // ta sama półka narysowana jeszcze raz nie wjeżdża od nowa
   }
   refreshIcons();
 }
