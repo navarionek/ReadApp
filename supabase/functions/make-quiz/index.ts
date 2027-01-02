@@ -5,7 +5,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.117.2';
 import { bookPrompt, checkQuiz, SCHEMA, SYSTEM } from '../_shared/quiz.js';
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-const MODEL = 'claude-opus-5-6';
+const MODEL = 'claude-sonnet-5-6';
 const TIME_LIMIT = 140_000;  // Supabase kończy funkcję po 150 s
 
 type Quiz = { id: number; title: string; author: string | null; published_year: number | null };
