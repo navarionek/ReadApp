@@ -2593,13 +2593,14 @@ select.plain-input {
   z-index: 1;
 }
 
-/* Półka pod kartą: przy zmianie osoby przygasa, a nowa wjeżdża sekcja po sekcji */
+/* Półka pod kartą: przy zmianie osoby gaśnie do zera (przygaszone książki wyglądały na należące do nowej osoby),
+   a nowa wjeżdża sekcja po sekcji */
 .shelf {
   transition: opacity 0.25s ease;
 }
 
 .shelf.switching {
-  opacity: 0.4;
+  opacity: 0;
   pointer-events: none;
 }
 

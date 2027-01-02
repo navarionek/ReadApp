@@ -389,6 +389,21 @@ function shelfOwner() {
   return shelfPeople.find(p => p.key === id) || { key: id, name: '' };
 }
 
+// Zaznaczona osoba ma być widoczna na pasku: gdy ktoś na nim dochodzi (np. po wyłączeniu Core Teamu), wypychał ją
+// za ekran i książki pod spodem wyglądały na cudze. Tylko po zmianie, żeby nie przerywać przewijania palcem.
+let peopleShown = '';
+function keepActiveInView(box) {
+  const chip = box.querySelector('.shelf-person.active');
+  if (!chip || !box.clientWidth) return;
+  const shown = [chip.dataset.id, ...shelfPeople.map(p => p.key)].join();
+  if (shown === peopleShown) return;
+  const left = chip.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft;
+  const edge = 24;
+  const target = Math.max(Math.min(box.scrollLeft, left - edge), left + chip.offsetWidth + edge - box.clientWidth);
+  box.scrollTo({ left: target, behavior: peopleShown && !calmMotion() ? 'smooth' : 'auto' });
+  peopleShown = shown;
+}
+
 // Wybór osoby: okrągłe zdjęcia z imionami, przewijane w bok
 function renderShelfPeople() {
   const box = document.getElementById('shelf-people');
@@ -402,7 +417,7 @@ function renderShelfPeople() {
   const people = [...shelfPeople].sort((a, b) => (b.key === me) - (a.key === me));  // ja na początku, reszta alfabetycznie
   box.replaceChildren(...people.map(p => {
     const active = p.key === current;
-    const chip = el('button', { type: 'button', class: `shelf-person${active ? ' active' : ''}`, 'aria-pressed': String(active) }, [
+    const chip = el('button', { type: 'button', class: `shelf-person${active ? ' active' : ''}`, 'aria-pressed': String(active), 'data-id': p.key }, [
       avatar(p, colors),
       el('span', { text: p.key === me ? 'Ty' : firstName(p.name) }),
     ]);
@@ -418,6 +433,7 @@ function renderShelfPeople() {
     });
     return chip;
   }));
+  keepActiveInView(box);
 }
 
 // Karta zostaje między przełączeniami osób; zmienia się to, co trzeba (płynnie, patrz js/aura.js).
@@ -651,6 +667,7 @@ export function renderShelf() {
   renderShelfPeople();
   renderShelfHero();
   const userId = state.shelfUserId || viewerId();
+  if (loadedOwner !== userId) return;  // w pamięci są książki kogoś innego: te właściwe zaraz wczyta loadShelf
   const isOwn = userId === viewerId();
   const sections = [];
   const heading = (text, count) => el('h3', { class: 'shelf-heading' }, [
