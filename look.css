@@ -584,7 +584,6 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 .be-chip b { color: var(--accent); }
 .be-chip[aria-pressed="true"] { border-color: var(--main-bg); background: var(--main-bg); color: var(--main-fg); box-shadow: none; }
 .be-chip[aria-pressed="true"] b { color: inherit; }
-.mode-btn.active, .race-mode-btn.active { background: var(--text-main); color: var(--bg-body); box-shadow: none; }
 .switch.on { background: var(--main-bg); }
 
 /* Po dodaniu książki: cały kafel w kolorze osoby, liczba punktów na pieczęci */

@@ -94,7 +94,6 @@ export function createTron(container, { maxScale = 1 } = {}) {
   let events = [];
   let loopDays = 30;        // długość jednego przelotu przez rok (do dziś + ogon)
   let todayDay = 0;
-  let year = currentYear();
   let t0 = 0;
   let heatNorm = 1;
   let travel = -4;          // ile dni przelecieliśmy od początku (rośnie bez końca)
@@ -131,12 +130,10 @@ export function createTron(container, { maxScale = 1 } = {}) {
     ctx.fillRect(0, 0, fx.width, fx.height);
   }
 
-  function setData(readers, rows, shownYear = currentYear()) {
+  function setData(readers, rows) {
     const colors = seriesColors(readers);
-    year = shownYear;
-    t0 = new Date(year, 0, 1).getTime();
-    // Zamknięty rok kończy się 31 grudnia, bieżący dziś
-    todayDay = Math.max(0, (Math.min(Date.now(), new Date(year + 1, 0, 1).getTime() - 1) - t0) / DAY_MS);
+    t0 = new Date(currentYear(), 0, 1).getTime();
+    todayDay = Math.max(0, (Date.now() - t0) / DAY_MS);
     loopDays = Math.floor(todayDay) + 1 + TAIL_DAYS;
     const sorted = [...readers].sort((a, b) => a.name.localeCompare(b.name, 'pl'));
     racers = sorted.map((r, i) => ({
@@ -388,7 +385,7 @@ export function createTron(container, { maxScale = 1 } = {}) {
     const hi = (camZ + FAR) / DAY;
     for (let k = Math.floor(lo / loopDays); k <= Math.floor(hi / loopDays); k++) {
       for (let m = 0; m < 12; m++) {
-        const d = (new Date(year, m, 1).getTime() - t0) / DAY_MS;
+        const d = (new Date(currentYear(), m, 1).getTime() - t0) / DAY_MS;
         if (d >= loopDays) break;
         const wd = k * loopDays + d;
         if (wd >= lo && wd <= hi) fn(m, wd * DAY);
@@ -421,7 +418,7 @@ export function createTron(container, { maxScale = 1 } = {}) {
       if (!project(pathX(wz), pathY(wz) - RING_R, wz)) return;
       const a = clamp((34 - z) / 8, 0, 1) * clamp((z - 3) / 3, 0, 1);
       const size = clamp(ps * 0.32, Math.max(H * 0.02, 11), H * 0.09);
-      const name = m === 0 ? String(year) : new Intl.DateTimeFormat('pl', { month: 'long' }).format(new Date(year, m, 1)).toUpperCase();
+      const name = m === 0 ? String(currentYear()) : new Intl.DateTimeFormat('pl', { month: 'long' }).format(new Date(currentYear(), m, 1)).toUpperCase();
       tx.font = `600 ${Math.round(size)}px ${FONT}`;
       tx.fillStyle = `rgba(210, 230, 255, ${a * 0.55})`;
       tx.fillText(name, px, py - size * 0.3);
@@ -621,7 +618,7 @@ export function createTron(container, { maxScale = 1 } = {}) {
 
   // Data i ranking w rogach (DOM: ostre litery, zmienia się rzadko)
   function updateHud(day) {
-    const text = day >= todayDay ? (year === currentYear() ? 'DZIŚ' : '31 GRU') : formatDay(new Date(t0 + day * DAY_MS)).toUpperCase();
+    const text = day >= todayDay ? 'DZIŚ' : formatDay(new Date(t0 + day * DAY_MS)).toUpperCase();
     if (text !== dateText) {
       dateText = text;
       date.textContent = text;

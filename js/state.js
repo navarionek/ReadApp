@@ -28,7 +28,7 @@ export const state = {
   // Statystyki i wyścig
   statsReaders: [],
   statsRows: [],
-  statsView: null,         // rok pokazywany na Statystykach (js/statsview.js): { year, isPast, rows, readers, reading, t0, t1 }
+  statsView: null,         // rok pokazywany na Statystykach (js/statsview.js): { year, rows, readers, reading, t0, t1 }
   lastRanked: [],          // ostatni ranking: [{ key, name, points }] (do podsumowania po dodaniu książki)
   race: null,              // narysowany wykres: skale, elementy, serie
   raceFrame: null,         // id requestAnimationFrame

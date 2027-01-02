@@ -5,7 +5,6 @@ import { loadFeedback } from './feedback.js';
 import { resetForm } from './form.js';
 import { refit } from './look.js';
 import { renderArchive } from './archive.js';
-import { hideRaceCard } from './flight.js';
 import { closeBookModal, loadShelf, replayShelfOrbit } from './shelf.js';
 import { renderSettings } from './settings.js';
 import { state } from './state.js';
@@ -82,12 +81,9 @@ export function showScreen(name) {
   // Wyścig odpala się przy każdym wejściu na Statystyki (po wczytaniu danych)
   if (name === 'statystyki') {
     enterStats();
-  } else {
-    hideRaceCard();
-    if (state.raceFrame !== null) {
-      cancelAnimationFrame(state.raceFrame);
-      state.raceFrame = null;
-    }
+  } else if (state.raceFrame !== null) {
+    cancelAnimationFrame(state.raceFrame);
+    state.raceFrame = null;
   }
 }
 

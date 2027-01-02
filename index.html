@@ -108,15 +108,6 @@
   <script>
     if (document.documentElement.classList.contains('eink') || /[?&]tv=/.test(location.search)) document.getElementById('look').media = 'not all';
   </script>
-  <!-- Three.js dla wyścigu 3D (ładowany dopiero na Statystykach); musi być przed skryptami-modułami -->
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-      }
-    }
-  </script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@1.52.0/dist/umd/lucide.min.js"></script>
 </head>
@@ -478,19 +469,6 @@
               <button type="button" id="race-play" class="st-round" aria-label="Odtwórz od stycznia" title="Odtwórz od stycznia"><i data-lucide="rotate-ccw"></i></button>
             </div>
             <div id="race-chart" class="race-chart"></div>
-          </div>
-
-          <!-- Wyścig na żywo: neonowy lot (js/tron.js) albo tor przez bibliotekę 3D (js/race3d.js) -->
-          <div class="card t-ink">
-            <div class="card-header">
-              <h2>Wyścig na żywo</h2>
-            </div>
-            <div class="mode-toggle race-mode" role="group" aria-label="Rodzaj wyścigu">
-              <button type="button" class="race-mode-btn active" data-mode="neon" aria-pressed="true">Neonowy</button>
-              <button type="button" class="race-mode-btn" data-mode="books" aria-pressed="false">Książkowy 3D</button>
-            </div>
-            <div id="flight" class="flight" data-race-mode="neon"></div>
-            <div id="race3d" class="race3d" data-race-mode="books" hidden></div>
           </div>
 
           <div class="st-section">

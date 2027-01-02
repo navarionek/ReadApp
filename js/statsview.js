@@ -1,7 +1,6 @@
 import { closedYears, yearReads } from './archive.js';
 import { isHidden } from './coreteam.js';
 import { groupByReader } from './data.js';
-import { showRaceCard } from './flight.js';
 import { renderInsights } from './insights.js';
 import { refit, tint } from './look.js';
 import { coverEl } from './shelf.js';
@@ -53,7 +52,7 @@ async function drawStats(replay) {
     const rows = (isPast ? pastRows.get(year) : state.statsRows).filter(r => r.user_id && !isHidden(r.user_id));
     const t0 = new Date(year, 0, 1).getTime();
     state.statsView = {
-      year, isPast, rows, t0,
+      year, rows, t0,
       readers: groupByReader(rows),
       reading: isPast ? [] : state.readingNow.filter(r => !isHidden(r.user_id)),
       t1: isPast ? new Date(year + 1, 0, 1).getTime() - 1 : Math.max(Date.now(), t0 + DAY_MS),
@@ -92,7 +91,6 @@ function renderView(replay) {
   renderBooks(readers, colors);
   renderInsights(readers, rows, colors);
   drawTimeline();
-  showRaceCard(replay);
   if (replay) playRace();
   else if (state.raceFrame === null) {
     // W tle (np. po powrocie do apki) tylko przerysuj; animacja startuje przy wejściu na ekran

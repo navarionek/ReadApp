@@ -16,7 +16,7 @@ function blocked(e) {
   const t = e.target;
   if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return true;
   // Okno książki, edytor i inne pełnoekranowe widoki mają własną obsługę
-  if (document.body.classList.contains('be-lock') || document.body.classList.contains('r3d-lock')) return true;
+  if (document.body.classList.contains('be-lock')) return true;
   if (!document.getElementById('book-modal').hidden) return true;
   return document.getElementById('app-screens').hidden;
 }
