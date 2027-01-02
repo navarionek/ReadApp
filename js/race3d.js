@@ -1,7 +1,7 @@
 import { bookPoints } from '../supabase/functions/_shared/logic.js';
 import { state } from './state.js';
 import { buildRaceSeries, compactNumber, formatDay, niceMax } from './stats.js';
-import { currentYear, DAY_MS, el, icon, refreshIcons } from './ui.js';
+import { DAY_MS, el, icon, refreshIcons } from './ui.js';
 
 /* ----------------- Wyścig 3D (eksperyment, Three.js) ----------------- */
 // Te same punkty co na wykresie wyścigu, tylko jako lot książek przez bibliotekę:
@@ -134,10 +134,11 @@ function resolveColor(color) {
 }
 
 function syncData() {
-  const series = buildRaceSeries(state.statsReaders, state.statsRows);
-  const rows = state.statsRows;
+  const { readers, rows, year } = state.statsView;
+  const series = buildRaceSeries(readers, rows, year);
+  r3.dateYear.textContent = String(year);
   const sig = [
-    currentYear(), rows.length, rows.at(-1)?.created_at,
+    year, rows.length, rows.at(-1)?.created_at,
     ...series.map(s => `${s.key}:${s.total}:${s.name}:${s.color}`),
   ].join('|');
   if (world?.sig === sig) return;
@@ -387,13 +388,14 @@ function buildHud() {
   r3.replayBtn = el('button', { type: 'button', class: 'r3d-replay', hidden: '' }, [icon('rotate-ccw'), el('span', { text: 'Powtórz' })]);
   r3.dateDay = el('strong', { text: '' });
   r3.labels = el('div', { class: 'r3d-labels', 'aria-hidden': 'true' });
+  r3.dateYear = el('span');
   r3.board = el('ol', { class: 'r3d-board', 'aria-label': 'Kolejność' });
   r3.status = el('div', { class: 'r3d-status', hidden: '' });
 
   r3.host.replaceChildren(
     r3.canvas,
     r3.labels,
-    el('div', { class: 'r3d-date' }, [r3.dateDay, el('span', { text: String(currentYear()) })]),
+    el('div', { class: 'r3d-date' }, [r3.dateDay, r3.dateYear]),
     r3.board,
     r3.replayBtn,
     r3.status,
@@ -932,8 +934,7 @@ function makeRacer(s, i, n, group) {
 
 function buildWorld(series, rows, sig) {
   clearWorld();
-  const t0 = new Date(currentYear(), 0, 1).getTime();
-  const t1 = Math.max(Date.now(), t0 + DAY_MS);
+  const { t0, t1, isPast } = state.statsView;
   // Książka bez daty rozpoczęcia na wykresie wskakuje w całości w dniu dodania. Tu rozkładamy ją
   // na kilka–kilkanaście dni przed końcem (więcej punktów = dłużej), żeby książka leciała, a nie skakała.
   // Wynik w dniu skończenia jest ten sam.
@@ -984,7 +985,7 @@ function buildWorld(series, rows, sig) {
   const finishZ = -TRACK_LEN;
   const finishFloor = flat(new THREE.PlaneGeometry(halfW * 2, 1.2), mats.checker, 0, 0.028, finishZ);
   group.add(finishFloor);
-  group.add(arch(halfW, finishZ, 'META · DZIŚ', true));
+  group.add(arch(halfW, finishZ, isPast ? 'META · 31 GRU' : 'META · DZIŚ', true));
 
   const b = batcher();
   buildWalls(b, wallX, zNear, zFar);
@@ -1620,6 +1621,6 @@ function updateOverlay() {
     }
   }
 
-  const day = view.p >= 1 ? 'dziś' : formatDay(new Date(world.t));
+  const day = view.p >= 1 && !state.statsView.isPast ? 'dziś' : formatDay(new Date(world.t));
   if (r3.dateDay.textContent !== day) r3.dateDay.textContent = day;
 }

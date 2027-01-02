@@ -1345,10 +1345,6 @@ a.btn {
   --series-8: #e66767;
 }
 
-.race-header .race-play {
-  margin-left: auto;
-}
-
 .race-date {
   font-weight: 700;
   color: var(--text-main);
@@ -1487,18 +1483,6 @@ a.btn {
 
 /* ----------------- Wyścig 3D ----------------- */
 /* HUD to ciemne „szkło” jak w transmisji TV: ten sam wygląd w obu motywach, bo leży na scenie, nie na karcie */
-.exp-badge {
-  margin-left: auto;
-  padding: 0.125rem 0.5rem;
-  border-radius: 999px;
-  background: var(--primary-light);
-  color: var(--primary);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
 .race3d {
   --r3d-glass: rgb(10 14 28 / 0.62);
   position: relative;
@@ -1783,69 +1767,6 @@ body.r3d-lock {
   /* Sześć torów na 340 px: same kółka z miejscem, imiona są w tabeli i na dywanie */
   .r3d-tag { padding: 0.125rem; }
   .r3d-tag span { display: none; }
-}
-
-/* Kafelki statystyk */
-.stats-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-}
-
-@media (min-width: 701px) {
-  .stats-tiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.stats-tiles .stat-info {
-  min-width: 0;
-}
-
-.stat-value-sm {
-  font-size: 0.9375rem;
-  overflow-wrap: anywhere;
-}
-
-/* Słupki: max 16px grubości, zaokrąglony koniec, wartość na końcu słupka */
-.bars-chart {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.bar-row {
-  display: grid;
-  grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
-  gap: 0.75rem;
-  align-items: center;
-  font-size: 0.875rem;
-}
-
-.bar-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bar-track {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  padding-right: 2rem;
-}
-
-.bar {
-  display: block;
-  height: 16px;
-  min-width: 4px;
-  border-radius: 0 4px 4px 0;
-}
-
-.bar-value {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 /* ----------------- Odznaki ----------------- */
@@ -4057,6 +3978,7 @@ header {
   position: absolute;
   box-sizing: border-box;
   border: 2px solid #fff;
+  border-radius: 4px 8px 8px 4px;  /* jak .book-cover */
   box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
 }
 
@@ -5237,85 +5159,6 @@ img.rank-avatar {
   .discourage-card { animation: none; }
 }
 
-/* ----------------- Statystyki: tempo, rekordy, rozkład długości ----------------- */
-.insight-item {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.insight-item + .insight-item {
-  margin-top: 0.75rem;
-}
-
-.insight-meta {
-  padding-left: calc(min(8rem, 30%) + 0.75rem);
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.record-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: 0.75rem;
-}
-
-.record {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  min-width: 0;
-  padding: 0.875rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-body);
-}
-
-.record-icon {
-  display: inline-flex;
-  width: 2rem;
-  height: 2rem;
-  margin-bottom: 0.25rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--primary-light);
-  color: var(--primary);
-}
-
-.record-icon svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-.record-label {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.record-main {
-  font-size: 1.0625rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.record-sub {
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-}
-
-.length-fill {
-  display: flex;
-  gap: 2px;
-  height: 16px;
-  border-radius: 0 4px 4px 0;
-  overflow: hidden;
-}
-
-.length-seg {
-  display: block;
-  min-width: 4px;
-}
-
 /* Dymek odznaki w rankingu */
 .badge-pop {
   position: fixed;
@@ -5774,7 +5617,8 @@ input[type="date"].plain-input::-webkit-calendar-picker-indicator {
 /* ----- Szukanie na półce ----- */
 .shelf-search {
   display: flex;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.25rem;
   margin-bottom: 1.25rem;
 }
 
@@ -5802,27 +5646,49 @@ input[type="search"].plain-input#shelf-query {
   padding-left: 2.7rem;
 }
 
-.shelf-loved {
+.shelf-search-btn {
   display: grid;
   place-items: center;
-  flex: 0 0 3rem;
-  height: 3rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  color: var(--text-main);
+  flex: 0 0 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
   cursor: pointer;
 }
 
-.shelf-loved[aria-pressed="true"] {
-  border-color: var(--text-main);
-  background: var(--text-main);
-  color: var(--bg-body);
+.shelf-search-btn:hover {
+  color: var(--text-main);
 }
 
-.shelf-loved:focus-visible {
-  outline: 3px solid var(--text-main);
-  outline-offset: 2px;
+.shelf-search-btn svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.shelf-search-btn[aria-expanded="true"] .when-closed,
+.shelf-search-btn[aria-expanded="false"] .when-open {
+  display: none;
+}
+
+/* Zamknięte szukanie nie zajmuje miejsca: lupka leży na końcu linii pierwszego nagłówka półki */
+.shelf-search:has([aria-expanded="false"]) {
+  position: relative;
+  z-index: 1;
+  align-items: flex-start;
+  justify-content: flex-end;
+  height: 0;
+  margin: 0;
+}
+
+.shelf-search-btn[aria-expanded="false"] {
+  margin: -0.55rem -0.6rem 0 0;
+}
+
+/* Czyści i zamyka krzyżyk obok pola, drugi w środku tylko mylił */
+#shelf-query::-webkit-search-cancel-button {
+  display: none;
 }
 
 /* Krótka lista wyników nie skraca strony, więc pole szukania nie ucieka spod palca */
@@ -7430,7 +7296,6 @@ body.be-lock {
 
 :root.eink label,
 :root.eink .stat-label,
-:root.eink .record-label,
 :root.eink .be-group-title {
   color: #000;
   font-size: 0.8125rem;
@@ -7710,10 +7575,6 @@ body.be-lock {
   font-weight: 700;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
-}
-
-:root.eink .stat-value-sm {
-  font-size: 1.25rem;
 }
 
 :root.eink .prize-banner {
@@ -8356,61 +8217,6 @@ body.be-lock {
 }
 
 /* ----- Statystyki ----- */
-:root.eink .stats-tiles {
-  gap: 0;
-  border: 2px solid #000;
-  border-radius: 0.25rem;
-  overflow: hidden;
-}
-
-:root.eink .stats-tiles .stat-card {
-  border-bottom: 2px solid #000;
-}
-
-:root.eink .stats-tiles .stat-card:nth-last-child(-n + 2) {
-  border-bottom: 0;
-}
-
-:root.eink .stats-tiles .stat-card:nth-child(even) {
-  border-left: 2px solid #000;
-}
-
-:root.eink .stats-tiles .stat-value {
-  font-size: 2.5rem;
-}
-
-:root.eink .stats-tiles .stat-value-sm {
-  font-size: 1.25rem;
-}
-
-:root.eink .bar {
-  min-height: 16px;
-  border: 2px solid #000;
-  border-radius: 0;
-  background: #000 !important;
-}
-
-:root.eink .bar-value {
-  font-family: var(--eink-serif);
-  font-size: 1.0625rem;
-}
-
-:root.eink .length-fill {
-  height: 18px;
-  gap: 2px;
-  border: 2px solid #000;
-  border-radius: 0;
-  background: #fff;
-}
-
-:root.eink .length-seg {
-  background: #000 !important;
-}
-
-:root.eink .length-seg:nth-child(even) {
-  background: #6b6b6b !important;
-}
-
 :root.eink .race-svg,
 :root.eink .timeline-svg {
   filter: grayscale(1) contrast(1.8);
@@ -8421,29 +8227,6 @@ body.be-lock {
 }
 
 :root.eink .chart-legend {
-  color: #000;
-}
-
-:root.eink .record {
-  padding: 0.75rem 0;
-  border: 0;
-  border-bottom: 2px solid #000;
-  border-radius: 0;
-  background: #fff;
-}
-
-:root.eink .record-icon {
-  border: 2px solid #000;
-  background: #fff;
-  color: #000;
-}
-
-:root.eink .record-main {
-  font-family: var(--eink-serif);
-  font-size: 1.25rem;
-}
-
-:root.eink .record-sub {
   color: #000;
 }
 
@@ -8461,8 +8244,7 @@ body.be-lock {
   color: #000;
 }
 
-:root.eink .archive-link,
-:root.eink .shelf-loved {
+:root.eink .archive-link {
   border: 2px solid #000;
   background: #fff;
   color: #000;
@@ -8473,8 +8255,7 @@ body.be-lock {
   color: #000;
 }
 
-:root.eink .archive-years button[aria-pressed="true"],
-:root.eink .shelf-loved[aria-pressed="true"] {
+:root.eink .archive-years button[aria-pressed="true"] {
   background: #000;
   color: #fff;
 }

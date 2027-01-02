@@ -5,6 +5,7 @@ import { invalidateReads } from './data.js';
 import { closeBookModal, resetShelfCaches } from './shelf.js';
 import { AUTH_ONLY_SECTIONS, goTo } from './shell.js';
 import { state } from './state.js';
+import { resetStats } from './statsview.js';
 import { supabaseClient } from './supabase.js';
 import { displayNameOf, friendlyError, setHeaderName, showToast } from './ui.js';
 
@@ -72,11 +73,13 @@ export function updateUI(user) {
     invalidateReads();
     resetShelfCaches();
     closeBookModal();
-    ['settings-admin', 'prize-banner', 'goal-card', 'view-as-banner', 'comment-news'].forEach(id => {
+    ['settings-admin', 'prize-banner', 'goal-card', 'view-as-banner', 'comment-news', 'wrapped-link'].forEach(id => {
       document.getElementById(id).hidden = true;
     });
     resetForm();
     document.getElementById('ranking-viz').replaceChildren();
     resetArchive();
+    resetStats();
+    document.querySelector('.nav-item[data-screen="statystyki"]').hidden = true;
   }
 }

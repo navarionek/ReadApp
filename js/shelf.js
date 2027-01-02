@@ -593,20 +593,18 @@ function renderShelfHero() {
 }
 
 /* ----- Szukanie na półce ----- */
-// Każde słowo musi być w tytule albo autorze (bez wielkości liter i polskich znaków). „Tylko ulubione” zostawia
-// przeczytane z oceną „Fajna”. Filtr zostaje przy zmianie osoby, więc można sprawdzić, kto ma daną książkę.
+// Każde słowo musi być w tytule albo autorze (bez wielkości liter i polskich znaków). Filtr zostaje przy
+// zmianie osoby, więc można sprawdzić, kto ma daną książkę.
 let shelfWords = [];
-let onlyLoved = false;
 
 const matchesWords = row => {
   const text = normalizeTitle(`${row.title || ''} ${row.author || ''}`);
   return shelfWords.every(word => text.includes(word));
 };
-const filtering = () => onlyLoved || shelfWords.length > 0;
+const filtering = () => shelfWords.length > 0;
 
 export function initShelfSearch() {
   const input = document.getElementById('shelf-query');
-  const loved = document.getElementById('shelf-loved');
   let timer = null;
   const apply = () => {
     shelfWords = normalizeTitle(input.value).split(' ').filter(Boolean);
@@ -617,18 +615,32 @@ export function initShelfSearch() {
     timer = setTimeout(apply, 120);
   });
   input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });  // chowa klawiaturę
-  loved.addEventListener('click', () => {
-    onlyLoved = !onlyLoved;
-    loved.setAttribute('aria-pressed', String(onlyLoved));
-    if (loadedOwner) renderShelf();
+  // Lupka otwiera pole, krzyżyk je chowa i czyści szukanie
+  document.getElementById('shelf-search-btn').addEventListener('click', () => {
+    const open = document.getElementById('shelf-search-field').hidden;
+    showSearchField(open);
+    if (open) {
+      input.focus({ preventScroll: true });
+      return;
+    }
+    clearTimeout(timer);
+    input.value = '';
+    if (filtering()) apply();
   });
+}
+
+function showSearchField(open) {
+  const button = document.getElementById('shelf-search-btn');
+  document.getElementById('shelf-search-field').hidden = !open;
+  button.setAttribute('aria-expanded', String(open));
+  button.title = open ? 'Zamknij szukanie' : 'Szukaj na półce';
+  button.setAttribute('aria-label', button.title);
 }
 
 function resetShelfSearch() {
   shelfWords = [];
-  onlyLoved = false;
   document.getElementById('shelf-query').value = '';
-  document.getElementById('shelf-loved').setAttribute('aria-pressed', 'false');
+  showSearchField(false);
   document.getElementById('shelf-search').hidden = true;
 }
 
@@ -645,11 +657,10 @@ export function renderShelf() {
 
   // Czytam teraz: karty z okładką i licznikiem dni
   const filtered = filtering();
-  const unread = item => !onlyLoved && matchesWords(item);  // zaczęte, czekające i z przeszłości nie mają ocen
-  const current = state.readingNow.filter(item => item.user_id === userId && unread(item));
-  const queue = state.shelfQueue.filter(unread);
-  const rows = state.shelfRows.filter(r => matchesWords(r) && (!onlyLoved || r.rating === 1));
-  const past = state.shelfPast.filter(unread);
+  const current = state.readingNow.filter(item => item.user_id === userId && matchesWords(item));
+  const queue = state.shelfQueue.filter(matchesWords);
+  const rows = state.shelfRows.filter(matchesWords);
+  const past = state.shelfPast.filter(matchesWords);
   document.getElementById('shelf-search').hidden = !filtered && !state.shelfRows.length && !state.shelfPast.length && !state.shelfQueue.length;
   document.getElementById('shelf').classList.toggle('filtered', filtered);
   if (current.length) {
@@ -716,7 +727,7 @@ export function renderShelf() {
     ]));
   }
   if (filtered) {
-    if (!sections.length) sections.push(el('div', { class: 'status-box', text: shelfWords.length ? 'Nie ma tu takiej książki.' : 'Nie ma tu jeszcze ulubionych książek.' }));
+    if (!sections.length) sections.push(el('div', { class: 'status-box', text: 'Nie ma tu takiej książki.' }));
   } else if (!current.length && !byYear.size && !undated.length) {
     sections.push(el('div', { class: 'status-box', text: isOwn ? 'Pusto na półce. Dodaj pierwszą przeczytaną książkę!' : 'Ta osoba nie ma jeszcze książek na półce.' }));
   }

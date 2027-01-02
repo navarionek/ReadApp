@@ -7,7 +7,7 @@ import { bookRankItems } from './ratings.js';
 import { currentScreen } from './shell.js';
 import { supabaseClient } from './supabase.js';
 import { currentYear, el, friendlyError, refreshIcons } from './ui.js';
-import { wrappedCard } from './wrapped.js';
+import { wrappedCard, wrappedPicker } from './wrapped.js';
 
 /* ----------------- Archiwum: zamknięte lata ----------------- */
 // Wejście z ekranu Ranking. Dla każdego skończonego roku: Wrapped,
@@ -24,6 +24,24 @@ async function findFirstYear() {
   const { data, error } = await supabaseClient.from('reads').select('created_at').order('created_at', { ascending: true }).limit(1);
   if (error) throw error;
   if (data.length) firstYear = new Date(data[0].created_at).getFullYear();
+}
+
+// Dla ekranu Statystyki (js/statsview.js)
+export async function closedYears() {
+  await findFirstYear();
+  return years();
+}
+
+const yearQuery = year => supabaseClient.from('reads').select(READ_FIELDS)
+  .gte('created_at', new Date(year, 0, 1).toISOString())
+  .lt('created_at', new Date(year + 1, 0, 1).toISOString())
+  .order('created_at', { ascending: true })
+  .order('id', { ascending: true });
+
+export async function yearReads(year) {
+  const { data, error } = await yearQuery(year);
+  if (error) throw error;
+  return data;
 }
 
 // Po każdym wczytaniu wpisów: link na ekranie Ranking i otwarte archiwum (np. po zmianie oceny starej książki)
@@ -82,11 +100,7 @@ export async function renderArchive() {
     root.querySelectorAll('.archive-years button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === String(year))));
 
     const [reads, stored] = await Promise.all([
-      supabaseClient.from('reads').select(READ_FIELDS)
-        .gte('created_at', new Date(year, 0, 1).toISOString())
-        .lt('created_at', new Date(year + 1, 0, 1).toISOString())
-        .order('created_at', { ascending: true })
-        .order('id', { ascending: true }),
+      yearQuery(year),
       supabaseClient.from('user_badges').select('user_id, badge_id').eq('year', year),
     ]);
     if (mine !== seq) return;
@@ -107,7 +121,7 @@ export async function renderArchive() {
 
     root.replaceChildren(
       ...(list.length > 1 ? [yearPicker(list, year)] : []),
-      ...(rows.length ? [wrappedCard(year)] : []),
+      ...(own.length || (rows.length && wrappedPicker()) ? [wrappedCard(year)] : []),
       el('div', { class: 'card card-bare' }, [
         el('div', { class: 'card-header' }, [
           el('i', { 'data-lucide': 'award', class: 'card-icon' }),

@@ -22,6 +22,7 @@ import { initSwipeTabs } from './swipetabs.js';
 import { currentScreen, goTo, setTheme, showScreen, toggleSettings, toggleTheme } from './shell.js';
 import { state } from './state.js';
 import { playRace } from './stats.js';
+import { initStatsTips } from './statsview.js';
 import { supabaseClient } from './supabase.js';
 import { openBulkDialog } from './bulk.js';
 import { openTvLinkDialog, startTv } from './tv.js';
@@ -122,6 +123,7 @@ window.addEventListener('DOMContentLoaded', () => {
   initViewAs();
   initWrappedLink();
   initShelfSearch();
+  initStatsTips();
   document.getElementById('view-as-exit').addEventListener('click', () => setViewAs(null));
 
   document.querySelectorAll('.current-year').forEach(span => { span.textContent = currentYear(); });

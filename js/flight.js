@@ -43,8 +43,9 @@ function update() {
 
 function showFlight() {
   view.active = true;
-  if (!state.hasData || !mount()) return;
-  tron.setData(state.statsReaders, state.statsRows);
+  const shown = state.statsView;
+  if (!shown || !mount()) return;
+  tron.setData(shown.readers, shown.rows, shown.year);
   update();
 }
 

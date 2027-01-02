@@ -1,0 +1,98 @@
+/* ----------------- Ekran Statystyki (js/statsview.js) ----------------- */
+/* Układ. Kolory kafli dają klasy .t-* i tint() z look.css, w trybie czytnika zostaje biel i ramki (na dole). */
+.st-tiles, .st-people, .st-records { display: grid; gap: 0.75rem; }
+.st-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0.75rem; }
+.st-wide, .st-longest { grid-column: span 2; }
+
+.st-tile { display: flex; flex-direction: column; justify-content: space-between; gap: 0.5rem; min-width: 0; padding: 1rem 1.1rem 1.1rem; border-radius: 1.5rem; }
+.st-tile > strong { font: 900 3rem/0.95 'Anybody', 'Arial Black', sans-serif; font-stretch: 85%; }
+.st-wide > strong { font-size: clamp(3.5rem, 19vw, 6rem); text-shadow: 0.02em 0.02em 0 var(--b), 0.04em 0.04em 0 var(--b), 0.055em 0.055em 0 var(--b); }
+.st-wide::before { content: ''; position: absolute; z-index: -1; left: 88%; top: 20%; width: 90rem; height: 90rem; margin: -45rem; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--a) 22%, var(--bg)) 0 9deg, transparent 0 18deg); }
+.st-label { font-size: 1rem; font-weight: 600; line-height: 1.25; }
+.st-meta { font-size: 0.875rem; line-height: 1.35; }
+
+.st-longest { flex-direction: row; align-items: center; justify-content: flex-start; gap: 1rem; }
+.st-longest .book-cover { flex: 0 0 4.5rem; width: 4.5rem; }
+.st-longest-text { display: grid; gap: 0.2rem; min-width: 0; }
+.st-longest-text strong { overflow-wrap: anywhere; font: 800 1.375rem/1.1 'Anybody', sans-serif; font-stretch: 85%; }
+
+/* Nagłówek kilku kafli, które same są kartami */
+.st-section { margin: 2rem 0; }
+.st-section > h2 { margin: 0 0 0.9rem; font: 900 clamp(1.5rem, 6.5vw, 2rem)/1.05 'Anybody', 'Arial Black', sans-serif; font-stretch: 82%; text-transform: uppercase; text-wrap: balance; }
+
+/* ----- Wyścig ----- */
+.st-race-head .race-date { margin-left: auto; font: 800 1.25rem/1 'Anybody', sans-serif; font-stretch: 85%; }
+.st-round { display: grid; flex: 0 0 2.9rem; place-items: center; height: 2.9rem; padding: 0; border: 0; border-radius: 50%; background: var(--text-main); color: var(--bg-card); cursor: pointer; transition: transform 0.3s var(--spring, ease); }
+.st-round:active { transform: rotate(-60deg) scale(0.92); }
+.st-round svg { width: 1.3rem; height: 1.3rem; }
+.st-round:focus-visible { outline: 3px solid var(--text-main); outline-offset: 2px; }
+.screen[data-screen="statystyki"] .race-line { stroke-width: 3; }
+.screen[data-screen="statystyki"] .axis-text { font-size: 12px; }
+.screen[data-screen="statystyki"] .race-label { font-size: 13px; }
+.timeline-svg .timeline-name { font: 800 13px 'Anybody', sans-serif; font-stretch: 85%; }
+
+/* ----- Osoby: książki i tempo ----- */
+.st-person { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem 1rem; align-items: center; padding: 1rem 1.1rem 1.1rem; border-radius: 1.5rem; }
+.st-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 1.375rem/1.2 'Anybody', sans-serif; font-stretch: 85%; }
+.st-number { font: 900 2.5rem/1 'Anybody', 'Arial Black', sans-serif; font-stretch: 85%; }
+.st-number small { margin-left: 0.3rem; font: 600 1rem/1 'Instrument Sans', sans-serif; }
+.st-covers, .st-track, .st-person .st-meta { grid-column: 1 / -1; }
+
+/* Wszyscy mają ten sam krok, więc długość rzędu pokazuje liczbę książek. Okładki nachodzą na siebie, gdy się nie mieszczą. */
+.st-covers { --w: 3rem; --step: min(var(--w) + 0.25rem, (100cqw - var(--w)) / max(1, var(--max) - 1)); position: relative; display: flex; }
+.st-person:has(.st-covers) { container-type: inline-size; }
+.st-covers .book-cover { flex: 0 0 var(--w); width: var(--w); box-shadow: 0 0 0 1.5px var(--bg, #fff); transition: transform 0.25s var(--spring, ease); }
+.st-covers .book-cover:not(:last-child) { margin-right: calc(var(--step) - var(--w)); }
+.st-covers .book-cover:hover { transform: translateY(-0.3rem); }
+.st-covers .placeholder { padding: 0.2rem; }
+.st-covers .ph-title { font-size: 0.4rem; }
+.st-covers .ph-author { display: none; }
+
+.st-track { display: block; height: 0.85rem; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--fg, #000) 18%, var(--bg, #fff)); }
+.st-track span { display: block; height: 100%; border-radius: 999px; background: var(--fg, #000); }
+
+/* ----- Rekordy ----- */
+.st-records { grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr)); }
+.st-record { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; padding: 1rem; border-radius: 1.5rem; }
+.st-record strong { overflow-wrap: anywhere; font: 800 1.25rem/1.1 'Anybody', sans-serif; font-stretch: 85%; }
+.st-record .st-label { font-size: 0.9375rem; }
+.st-record .st-meta { margin-top: auto; padding-top: 0.35rem; }
+.st-sticker { display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: 0.35rem; background: var(--pop); color: var(--pop-ink); -webkit-clip-path: var(--flower); clip-path: var(--flower); }
+.st-record:nth-child(3n + 2) .st-sticker { -webkit-clip-path: var(--cookie); clip-path: var(--cookie); }
+.st-record:nth-child(3n) .st-sticker { -webkit-clip-path: var(--seal); clip-path: var(--seal); }
+.st-sticker svg { width: 1.4rem; height: 1.4rem; }
+
+/* ----- Stosy książek według długości ----- */
+.st-piles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(0.35rem, 2vw, 1.25rem); align-items: end; }
+.st-pile { display: grid; gap: 0.4rem; text-align: center; }
+.st-pile > strong { font: 900 1.5rem/1 'Anybody', sans-serif; font-stretch: 85%; }
+.st-pile-books { display: flex; flex-direction: column-reverse; gap: 2px; border-bottom: 3px solid var(--text-main); }
+.st-pile-books span { height: clamp(0.5rem, 15rem / var(--max), 1.35rem); border-radius: 0.2rem 0.4rem 0.4rem 0.2rem; }
+/* Książki na stosie nie leżą równo */
+.st-pile-books span:nth-child(3n + 2) { margin: 0 0.3rem 0 0; }
+.st-pile-books span:nth-child(3n) { margin: 0 0.1rem 0 0.25rem; }
+.st-pile-label { font-size: 0.8125rem; color: var(--text-muted); white-space: nowrap; }
+.screen[data-screen="statystyki"] .legend-line { width: 0.85rem; height: 0.85rem; border-radius: 0.25rem; }
+#length-legend { margin-top: 1rem; color: var(--text-main); font-size: 0.9375rem; }
+
+.st-tip { position: fixed; z-index: 900; max-width: min(18rem, calc(100vw - 16px)); padding: 0.5rem 0.8rem; border-radius: 0.9rem; background: var(--ink, #000); color: var(--paper, #fff); font-size: 0.875rem; font-weight: 600; line-height: 1.3; pointer-events: none; }
+.dark-mode .st-tip { background: var(--paper); color: var(--ink); }
+[data-tip] { cursor: pointer; }
+
+@media (min-width: 701px) {
+  .st-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .st-longest { grid-column: 1 / -1; }
+  .st-wide > strong { font-size: 5.5rem; }
+  .st-tile > strong { font-size: 3.5rem; }
+  .st-wide > strong { font-size: 5rem; }
+}
+
+/* ----- Czytnik: biel, czarne ramki, bez kolorów osób ----- */
+:root.eink :is(.st-tile, .st-person, .st-record) { border: 2px solid #000; border-radius: 0.25rem; background: #fff; color: #000; }
+:root.eink :is(.st-wide > strong, .st-pile-books span) { text-shadow: none; }
+:root.eink .st-wide::before { display: none; }
+:root.eink .st-sticker { background: #fff; color: #000; justify-items: start; }
+:root.eink .st-track { border: 2px solid #000; border-radius: 0; background: #fff; }
+:root.eink .st-track span { border-radius: 0; background: #000; }
+:root.eink .st-pile-books span { border: 2px solid #000; background: #fff !important; }
+:root.eink #length-legend { display: none; }

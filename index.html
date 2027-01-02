@@ -104,6 +104,7 @@
   <!-- Wygląd 2027. Czytnik e-ink i telewizor mają swoje, więc tam ten arkusz jest wyłączony (też js/eink.js) -->
   <link rel="preload" href="fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="look.css" id="look">
+  <link rel="stylesheet" href="stats.css">
   <script>
     if (document.documentElement.classList.contains('eink') || /[?&]tv=/.test(location.search)) document.getElementById('look').media = 'not all';
   </script>
@@ -153,7 +154,7 @@
         <i data-lucide="trophy"></i>
         <span>Ranking</span>
       </a>
-      <!-- Statystyki ukryte na czas robienia Wrapped (powtarzałyby się); ekran przekierowuje na Start w shell.js -->
+      <!-- Statystyki na razie widzi tylko admin (js/admin.js, js/shell.js) -->
       <a href="#statystyki" class="nav-item" data-screen="statystyki" hidden>
         <i data-lucide="chart-line"></i>
         <span>Statystyki</span>
@@ -432,117 +433,96 @@
         <div id="shelf-hero-shadow" class="shelf-hero-shadow" aria-hidden="true"></div>
         <div id="shelf-hero" class="shelf-hero"></div>
         <div id="shelf-people" class="shelf-people" aria-label="Czyja półka"></div>
-        <!-- Szukanie na tej półce: tytuł, autor i tylko ulubione -->
+        <!-- Szukanie na tej półce (tytuł, autor): sama lupka przy pierwszym nagłówku, pole dopiero po stuknięciu -->
         <div id="shelf-search" class="shelf-search" role="search" hidden>
-          <label class="shelf-search-field">
+          <label id="shelf-search-field" class="shelf-search-field" hidden>
             <i data-lucide="search" aria-hidden="true"></i>
             <input id="shelf-query" type="search" class="plain-input" placeholder="Szukaj na półce" aria-label="Szukaj na półce po tytule albo autorze" autocomplete="off" enterkeyhint="search">
           </label>
-          <button type="button" id="shelf-loved" class="shelf-loved" aria-pressed="false" aria-label="Tylko ulubione" title="Tylko ulubione"><i data-lucide="thumbs-up"></i></button>
+          <button type="button" id="shelf-search-btn" class="shelf-search-btn" aria-expanded="false" aria-controls="shelf-search-field" aria-label="Szukaj na półce" title="Szukaj na półce"><i data-lucide="search" class="when-closed"></i><i data-lucide="x" class="when-open"></i></button>
         </div>
         <div id="shelf" class="shelf"></div>
       </section>
 
-      <!-- Ekran: Statystyki -->
+      <!-- Ekran: Statystyki (js/statsview.js, stats.css; na razie tylko admin) -->
       <section class="screen" data-screen="statystyki" hidden>
-        <div class="card">
-          <div class="card-header race-header">
-            <i data-lucide="chart-line" class="card-icon"></i>
-            <h2>Wyścig <span class="current-year"></span></h2>
-            <button type="button" id="race-play" class="btn btn-outline btn-sm race-play">
-              <i data-lucide="rotate-ccw"></i>
-              <span>Odtwórz</span>
-            </button>
-          </div>
-          <p class="card-intro">Punkty narastająco od 1 stycznia. <span id="race-date" class="race-date"></span></p>
-          <div id="race-chart" class="race-chart"></div>
-          <div id="race-legend" class="chart-legend"></div>
-        </div>
-
-        <!-- Wyścig na żywo: neonowy lot (js/tron.js) albo tor przez bibliotekę 3D (js/race3d.js) -->
-        <div class="card">
+        <div class="card card-bare st-head">
           <div class="card-header">
-            <i data-lucide="orbit" class="card-icon"></i>
-            <h2>Wyścig na żywo</h2>
-            <span class="exp-badge">eksperyment</span>
+            <h2 class="fit" data-max="0.19" data-max-vh="0.16"><span>Statystyki</span></h2>
           </div>
-          <div class="mode-toggle race-mode" role="group" aria-label="Rodzaj wyścigu">
-            <button type="button" class="race-mode-btn active" data-mode="neon" aria-pressed="true">Neonowy</button>
-            <button type="button" class="race-mode-btn" data-mode="books" aria-pressed="false">Książkowy 3D</button>
-          </div>
-          <div id="flight" class="flight" data-race-mode="neon"></div>
-          <div id="race3d" class="race3d" data-race-mode="books" hidden></div>
+          <div id="stats-years" class="archive-years" role="group" aria-label="Rok" hidden></div>
         </div>
+        <div id="stats-status" class="status-box">Liczę…</div>
 
-        <div class="stats-tiles">
-          <div class="stat-card">
-            <div class="stat-info">
-              <span class="stat-label">Stron razem</span>
-              <span id="tile-pages" class="stat-value">0</span>
+        <div id="stats-body" hidden>
+          <div class="st-tiles">
+            <div class="st-tile st-wide t-main t-rays">
+              <span class="st-label">Stron razem</span>
+              <strong id="tile-pages"></strong>
             </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-info">
-              <span class="stat-label">Książek</span>
-              <span id="tile-books" class="stat-value">0</span>
+            <div class="st-tile t-pop">
+              <span class="st-label">Książek</span>
+              <strong id="tile-books"></strong>
             </div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-info">
-              <span class="stat-label">Średnio stron</span>
-              <span id="tile-avg" class="stat-value">0</span>
+            <div class="st-tile t-light">
+              <span class="st-label">Stron na książkę</span>
+              <strong id="tile-avg"></strong>
             </div>
+            <div id="tile-longest" class="st-tile st-longest t-deep"></div>
           </div>
-          <div class="stat-card">
-            <div class="stat-info">
-              <span class="stat-label">Najdłuższa</span>
-              <span id="tile-longest" class="stat-value stat-value-sm">—</span>
-            </div>
-          </div>
-        </div>
 
-        <div class="card">
-          <div class="card-header">
-            <i data-lucide="calendar-range" class="card-icon"></i>
-            <h2>Kto co czytał kiedy</h2>
+          <div class="card">
+            <div class="card-header st-race-head">
+              <h2>Wyścig</h2>
+              <span id="race-date" class="race-date"></span>
+              <button type="button" id="race-play" class="st-round" aria-label="Odtwórz od stycznia" title="Odtwórz od stycznia"><i data-lucide="rotate-ccw"></i></button>
+            </div>
+            <div id="race-chart" class="race-chart"></div>
           </div>
-          <p class="card-intro">Paski od rozpoczęcia do skończenia książki. Jaśniejsze paski to książki czytane teraz.</p>
-          <div id="timeline-chart" class="timeline-chart"></div>
-        </div>
 
-        <div class="card">
-          <div class="card-header">
-            <i data-lucide="chart-bar" class="card-icon"></i>
+          <!-- Wyścig na żywo: neonowy lot (js/tron.js) albo tor przez bibliotekę 3D (js/race3d.js) -->
+          <div class="card t-ink">
+            <div class="card-header">
+              <h2>Wyścig na żywo</h2>
+            </div>
+            <div class="mode-toggle race-mode" role="group" aria-label="Rodzaj wyścigu">
+              <button type="button" class="race-mode-btn active" data-mode="neon" aria-pressed="true">Neonowy</button>
+              <button type="button" class="race-mode-btn" data-mode="books" aria-pressed="false">Książkowy 3D</button>
+            </div>
+            <div id="flight" class="flight" data-race-mode="neon"></div>
+            <div id="race3d" class="race3d" data-race-mode="books" hidden></div>
+          </div>
+
+          <div class="st-section">
             <h2>Książki na osobę</h2>
+            <div id="books-chart" class="st-people"></div>
           </div>
-          <div id="books-chart" class="bars-chart"></div>
-        </div>
 
-        <div class="card">
-          <div class="card-header">
-            <i data-lucide="gauge" class="card-icon"></i>
+          <div class="card">
+            <div class="card-header">
+              <h2>Kto co czytał kiedy</h2>
+            </div>
+            <p class="card-intro">Tylko książki z datą rozpoczęcia. <span id="timeline-open">Jaśniejsze paski to czytane teraz.</span></p>
+            <div id="timeline-chart" class="timeline-chart"></div>
+          </div>
+
+          <div class="st-section">
             <h2>Tempo czytania</h2>
+            <div id="pace-chart" class="st-people"></div>
           </div>
-          <p class="card-intro">Stron na dzień i średni czas na książkę. Liczone z książek dodanych przez „Zaczynam czytać”.</p>
-          <div id="pace-chart" class="bars-chart"></div>
-        </div>
 
-        <div class="card">
-          <div class="card-header">
-            <i data-lucide="award" class="card-icon"></i>
+          <div class="st-section">
             <h2>Rekordy</h2>
+            <div id="records-grid" class="st-records"></div>
           </div>
-          <div id="records-grid" class="record-grid"></div>
-        </div>
 
-        <div class="card">
-          <div class="card-header">
-            <i data-lucide="ruler" class="card-icon"></i>
-            <h2>Jak długie są książki</h2>
+          <div class="card">
+            <div class="card-header">
+              <h2>Jak długie są książki</h2>
+            </div>
+            <div id="length-chart" class="st-piles"></div>
+            <div id="length-legend" class="chart-legend"></div>
           </div>
-          <p class="card-intro">Skończone książki według liczby stron, z podziałem na osoby.</p>
-          <div id="length-chart" class="bars-chart"></div>
-          <div id="length-legend" class="chart-legend"></div>
         </div>
       </section>
 

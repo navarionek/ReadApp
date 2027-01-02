@@ -5,12 +5,12 @@ import { openInstall, remindInstall, setInstallReminder } from './install.js';
 import { maybeShowDiscouragement } from './discourage.js';
 import { actionButton, loadReads } from './data.js';
 import { formatMultiplier, loadMultipliers } from './form.js';
+import { moveNavIndicator } from './navbar.js';
 import { currentScreen, goTo, showScreen } from './shell.js';
 import { renderSettings } from './settings.js';
 import { state } from './state.js';
 import { supabaseClient } from './supabase.js';
 import { currentYear, el, friendlyError, icon, refreshIcons, setHeaderName, showToast } from './ui.js';
-import { syncWrappedEntry } from './wrapped.js';
 import { saveYearGoal } from './yeargoal.js';
 
 /* ----------------- Profile ----------------- */
@@ -127,9 +127,12 @@ export async function loadProfile() {
   if (!data.welcomed) welcome(data);
   else remindInstall(data.color);
   document.getElementById('settings-admin').hidden = !state.isAdmin;
-  syncWrappedEntry();
   // Wejście prosto na #admin albo #wrapped: ekran pokazujemy (albo odświeżamy) dopiero, gdy wiadomo, czy to admin
-  if (['admin', 'wrapped'].includes(currentScreen())) showScreen(currentScreen());
+  const statsTab = document.querySelector('.nav-item[data-screen="statystyki"]');
+  const newTab = state.isAdmin && statsTab.hidden;
+  statsTab.hidden = !state.isAdmin;
+  if (['admin', 'wrapped'].includes(currentScreen()) || (newTab && currentScreen() === 'statystyki')) showScreen(currentScreen());
+  else if (newTab) moveNavIndicator();
   if (state.isAdmin && !document.getElementById('prize-year').value) {
     document.getElementById('prize-year').value = currentYear();
     loadPrizeIntoForm();

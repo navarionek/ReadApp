@@ -5,7 +5,7 @@ import { currentScreen, goTo } from './shell.js';
 // Fizyczne przyciski czytnika (np. Onyx Boox) wysyłają do przeglądarki klawisze PageDown / PageUp.
 // Tu przełączają zakładki apki (Start, Dodaj, Półka, Ranking, Statystyki): w przód i wstecz, po ostatniej
 // wraca się na pierwszą. Nic nie przewija strony.
-const ORDER = ['start', 'dodaj', 'polka', 'ranking'];  // Statystyki ukryte na czas robienia Wrapped
+const tabs = () => [...document.querySelectorAll('#app-nav .nav-item:not([hidden])')].map(item => item.dataset.screen);
 const NEXT = new Set(['PageDown', 'ArrowRight', 'MediaTrackNext']);
 const PREV = new Set(['PageUp', 'ArrowLeft', 'MediaTrackPrevious']);
 const NEXT_CODES = new Set([34, 39, 176]);  // starsze przeglądarki podają tylko keyCode
@@ -22,9 +22,10 @@ function blocked(e) {
 }
 
 function switchTab(direction) {
-  const index = ORDER.indexOf(currentScreen());
+  const order = tabs();
+  const index = order.indexOf(currentScreen());
   if (index < 0) return;
-  goTo(ORDER[(index + direction + ORDER.length) % ORDER.length]);
+  goTo(order[(index + direction + order.length) % order.length]);
   // Nowa zakładka zawsze od góry (ekran zmienia się po zdarzeniu hashchange)
   setTimeout(() => window.scrollTo({ top: 0, behavior: 'instant' }), 80);
 }

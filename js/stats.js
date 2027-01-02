@@ -1,6 +1,4 @@
-import { renderInsights } from './insights.js';
 import { bookPoints } from '../supabase/functions/_shared/logic.js';
-import { showRaceCard } from './flight.js';
 import { currentScreen } from './shell.js';
 import { state } from './state.js';
 import { currentYear, DAY_MS, el } from './ui.js';
@@ -48,9 +46,9 @@ export function compactNumber(n) {
 
 // Punkty narastająco. Książka z datą rozpoczęcia „przyrasta” równomiernie od startu do końca
 // czytania (rampa), książka bez niej wskakuje w całości w dniu dodania (schodek).
-export function buildRaceSeries(readers, rows) {
+export function buildRaceSeries(readers, rows, year = currentYear()) {
   const colors = seriesColors(readers);
-  const t0 = new Date(currentYear(), 0, 1).getTime();
+  const t0 = new Date(year, 0, 1).getTime();
   const byKey = new Map(readers.map(r => [r.key, { key: r.key, name: r.name, color: colors.get(r.key), books: [], total: 0 }]));
   rows.forEach(row => {
     const s = byKey.get(row.user_id);
@@ -93,45 +91,25 @@ export function valueAt(series, t, strictly = false) {
   return Math.round(v);
 }
 
-export function renderStats(readers, rows) {
-  state.statsReaders = readers;
-  state.statsRows = rows;
-  renderStatTiles(rows);
-  renderBooksChart(readers);
-  renderInsights(readers, rows);
-  if (currentScreen() !== 'statystyki') return;
-  drawTimeline();
-  showRaceCard(state.racePending);
-  if (state.racePending) {
-    state.racePending = false;
-    playRace();
-  } else if (state.raceFrame === null) {
-    // W tle (np. po powrocie do apki) tylko przerysuj; animacja startuje przy wejściu na ekran
-    drawRace();
-    setRaceProgress(state.raceProgress);
-  }
-}
-
 /* ----------------- Kto co czytał kiedy (oś czasu) ----------------- */
 export function drawTimeline() {
   const container = document.getElementById('timeline-chart');
   const width = container.clientWidth;
-  if (!width) return;  // ekran niewidoczny
+  if (!width || !state.statsView) return;  // ekran niewidoczny
 
-  const year = currentYear();
-  const t0 = new Date(year, 0, 1).getTime();
-  const t1 = Math.max(Date.now(), t0 + DAY_MS);
-  const colors = seriesColors(state.statsReaders);
-  const nameOf = new Map(state.statsReaders.map(r => [r.key, r.name]));
-  state.readingNow.forEach(item => { if (!nameOf.has(item.user_id)) nameOf.set(item.user_id, item.profiles?.display_name || '?'); });
+  const { year, t0, t1, rows: finished, reading, readers } = state.statsView;
+  const colors = seriesColors(readers);
+  const nameOf = new Map(readers.map(r => [r.key, r.name]));
+  document.getElementById('timeline-open').hidden = !reading.length;
+  reading.forEach(item => { if (!nameOf.has(item.user_id)) nameOf.set(item.user_id, item.profiles?.display_name || '?'); });
 
   // Odcinki: skończone książki z datą rozpoczęcia + czytane teraz (do dziś)
   const spans = [
-    ...state.statsRows.filter(r => r.started_at).map(r => ({
+    ...finished.filter(r => r.started_at).map(r => ({
       user: r.user_id, title: r.title || 'bez tytułu', open: false,
       start: Math.max(t0, new Date(r.started_at).getTime()), end: new Date(r.created_at).getTime(),
     })),
-    ...state.readingNow.map(item => ({
+    ...reading.map(item => ({
       user: item.user_id, title: item.title, open: true,
       start: Math.max(t0, new Date(item.started_at).getTime()), end: t1,
     })),
@@ -146,7 +124,7 @@ export function drawTimeline() {
     .sort((a, b) => (nameOf.get(a) || '').localeCompare(nameOf.get(b) || '', 'pl'));
   const narrow = width < 480;
   const m = { top: 4, right: 8, bottom: 22, left: narrow ? 64 : 96 };
-  const lane = 14;
+  const lane = 22;
   const x = t => m.left + ((t - t0) / (t1 - t0)) * (width - m.left - m.right);
 
   // Tory: książki czytane równolegle przez jedną osobę idą jedna pod drugą
@@ -186,16 +164,14 @@ export function drawTimeline() {
       const bx = x(s.start);
       const bw = Math.max(6, x(s.end) - bx);
       const bar = svgEl('rect', {
-        x: bx, y: row.y + 4 + s.lane * lane + 3, width: bw, height: 8, rx: 4,
+        x: bx, y: row.y + 4 + s.lane * lane + 3, width: bw, height: 16, rx: 5,
         class: s.open ? 'timeline-bar open' : 'timeline-bar',
         style: `fill: ${colors.get(s.user) || 'var(--series-other)'}`,
       });
       const days = Math.max(1, Math.round((s.end - s.start) / DAY_MS));
-      const tip = svgEl('title');
-      tip.textContent = s.open
+      bar.dataset.tip = s.open
         ? `${s.title}: od ${formatDay(new Date(s.start))}, czyta ${days} ${days === 1 ? 'dzień' : 'dni'}`
         : `${s.title}: ${formatDay(new Date(s.start))} – ${formatDay(new Date(s.end))} (${days} ${days === 1 ? 'dzień' : 'dni'})`;
-      bar.appendChild(tip);
       svg.appendChild(bar);
     });
   });
@@ -203,52 +179,13 @@ export function drawTimeline() {
   container.replaceChildren(svg);
 }
 
-export function renderStatTiles(rows) {
-  const pages = rows.reduce((sum, r) => sum + r.pages, 0);
-  const longest = rows.reduce((best, r) => (!best || r.pages > best.pages ? r : best), null);
-  document.getElementById('tile-pages').textContent = compactNumber(pages);
-  document.getElementById('tile-books').textContent = String(rows.length);
-  document.getElementById('tile-avg').textContent = rows.length ? String(Math.round(pages / rows.length)) : '0';
-  document.getElementById('tile-longest').textContent = longest ? `${longest.title || 'bez tytułu'} · ${longest.pages} str.` : '—';
-}
-
-export function renderBooksChart(readers) {
-  const chart = document.getElementById('books-chart');
-  if (!readers.length) {
-    chart.replaceChildren(el('div', { class: 'status-box', text: 'Brak wpisów w tym roku.' }));
-    return;
-  }
-  const colors = seriesColors(readers);
-  const max = Math.max(...readers.map(r => r.books.length));
-  const sorted = [...readers].sort((a, b) => b.books.length - a.books.length || a.name.localeCompare(b.name, 'pl'));
-
-  chart.replaceChildren(...sorted.map(r => {
-    const count = r.books.length;
-    const bar = el('span', { class: 'bar', title: `${r.name}: ${count}` });
-    bar.style.width = `${(count / max) * 100}%`;
-    bar.style.background = colors.get(r.key);
-    return el('div', { class: 'bar-row' }, [
-      el('span', { class: 'bar-label', text: r.name }),
-      el('span', { class: 'bar-track' }, [bar, el('span', { class: 'bar-value', text: String(count) })]),
-    ]);
-  }));
-}
-
-export function renderRaceLegend(series) {
-  document.getElementById('race-legend').replaceChildren(...series.map(s => {
-    const key = el('span', { class: 'legend-line' });
-    key.style.background = s.color;
-    return el('span', { class: 'legend-item' }, [key, el('span', { text: s.name })]);
-  }));
-}
-
 export function drawRace() {
   const container = document.getElementById('race-chart');
   const width = container.clientWidth;
-  if (!width) return;  // ekran niewidoczny, nie ma czego mierzyć
+  if (!width || !state.statsView) return;  // ekran niewidoczny, nie ma czego mierzyć
 
-  const series = buildRaceSeries(state.statsReaders, state.statsRows);
-  renderRaceLegend(series);
+  const { year, t0, t1, readers, rows } = state.statsView;
+  const series = buildRaceSeries(readers, rows, year);
   if (!series.length) {
     state.race = null;
     container.replaceChildren(el('div', { class: 'status-box', text: 'Brak wpisów w tym roku.' }));
@@ -258,9 +195,6 @@ export function drawRace() {
   const narrow = width < 480;
   const height = narrow ? 240 : 300;
   const m = { top: 12, right: narrow ? 92 : 120, bottom: 26, left: 40 };
-  const year = currentYear();
-  const t0 = new Date(year, 0, 1).getTime();
-  const t1 = Math.max(Date.now(), t0 + DAY_MS);
   const plotRight = width - m.right;
   const x = t => m.left + ((t - t0) / (t1 - t0)) * (plotRight - m.left);
 
@@ -294,7 +228,7 @@ export function drawRace() {
   svg.append(leaders, dots, labels);
 
   series.forEach(s => {
-    s.dot = svgEl('circle', { r: 4.5, class: 'race-dot', style: `fill: ${s.color}` });
+    s.dot = svgEl('circle', { r: 6, class: 'race-dot', style: `fill: ${s.color}` });
     s.leader = svgEl('line', { class: 'leader-line' });
     s.label = svgEl('text', { class: 'race-label' });
     s.labelName = svgEl('tspan', { class: 'race-label-name' });

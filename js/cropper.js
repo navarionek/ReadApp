@@ -1,7 +1,8 @@
 import { closeOnBack } from './back.js';
 import { el } from './ui.js';
 
-const MIN_SIDE = 48;   // najmniejszy dozwolony bok ramki (px na ekranie)
+const MIN_SIDE = 48;   // najmniejsza szerokość ramki (px na ekranie)
+const RATIO = 2 / 3;   // proporcje .book-cover (style.css): w ramce widać dokładnie to, co potem na półce
 const OUT_MAX = 900;   // dłuższy bok gotowego zdjęcia (~100 KB jako JPEG)
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -14,7 +15,7 @@ async function decode(file) {
   }
 }
 
-// Pokazuje zdjęcie z ramką do przesuwania i zmiany rozmiaru (palcem albo myszą).
+// Pokazuje zdjęcie z ramką w kształcie okładki do przesuwania i zmiany rozmiaru (palcem albo myszą).
 // Zwraca skadrowany JPEG (Blob) albo null, gdy ktoś anulował.
 export async function cropImage(file) {
   const bitmap = await decode(file);
@@ -37,9 +38,9 @@ export async function cropImage(file) {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
-    // Domyślnie ramka obejmuje całe zdjęcie (uchwyty wystają poza nie, więc overlay ma zapas po bokach)
-    const inset = 0;
-    let rect = { x: W * inset, y: H * inset, w: W * (1 - 2 * inset), h: H * (1 - 2 * inset) };
+    // Na start największa ramka, jaka się mieści, na środku (uchwyty wystają poza zdjęcie, więc overlay ma zapas)
+    const w0 = Math.min(W, H * RATIO);
+    let rect = { x: (W - w0) / 2, y: (H - w0 / RATIO) / 2, w: w0, h: w0 / RATIO };
 
     const dim = el('div', { class: 'crop-dim' });
     const clip = el('div', { class: 'crop-clip' }, [dim]);
@@ -73,12 +74,16 @@ export async function cropImage(file) {
         if (mode === 'move') {
           rect = { ...r, x: clamp(r.x + dx, 0, W - r.w), y: clamp(r.y + dy, 0, H - r.h) };
         } else {
-          let x1 = r.x, y1 = r.y, x2 = r.x + r.w, y2 = r.y + r.h;
-          if (mode.includes('w')) x1 = clamp(x1 + dx, 0, x2 - MIN_SIDE);
-          if (mode.includes('e')) x2 = clamp(x2 + dx, x1 + MIN_SIDE, W);
-          if (mode.includes('n')) y1 = clamp(y1 + dy, 0, y2 - MIN_SIDE);
-          if (mode.includes('s')) y2 = clamp(y2 + dy, y1 + MIN_SIDE, H);
-          rect = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+          // Przeciwległy róg stoi w miejscu, a szerokość bierze się ze średniej obu kierunków ruchu
+          const west = mode.includes('w');
+          const north = mode.includes('n');
+          const right = r.x + r.w;
+          const bottom = r.y + r.h;
+          const room = Math.min(west ? right : W - r.x, (north ? bottom : H - r.y) * RATIO);
+          const grow = ((west ? -dx : dx) + (north ? -dy : dy) * RATIO) / 2;
+          const w = Math.min(room, Math.max(MIN_SIDE, r.w + grow));
+          const h = w / RATIO;
+          rect = { x: west ? right - w : r.x, y: north ? bottom - h : r.y, w, h };
         }
         update();
       };
@@ -123,7 +128,7 @@ export async function cropImage(file) {
     });
 
     const overlay = el('div', { class: 'crop-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Kadrowanie okładki' }, [
-      el('p', { class: 'crop-hint', text: 'Przesuń ramkę lub jej rogi, żeby objąć samą okładkę.' }),
+      el('p', { class: 'crop-hint', text: 'Ustaw ramkę na okładce. Tak będzie wyglądać na półce.' }),
       stage,
       el('div', { class: 'crop-actions' }, [cancelBtn, okBtn]),
     ]);

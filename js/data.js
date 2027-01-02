@@ -12,7 +12,9 @@ import { ratingControl, renderBookRanking } from './ratings.js';
 import { coverEl, openBookModal, openReadingModal, readingCoverOf } from './shelf.js';
 import { renderSpecial } from './special.js';
 import { state } from './state.js';
-import { formatDay, renderStats, seriesColors } from './stats.js';
+import { formatDay, seriesColors } from './stats.js';
+import { setStatsData } from './statsview.js';
+import { syncWrappedEntry } from './wrapped.js';
 import { supabaseClient } from './supabase.js';
 import { loadYearGoals, renderYearGoal } from './yeargoal.js';
 import { currentYear, el, friendlyError, icon, refreshIcons, showToast } from './ui.js';
@@ -121,12 +123,13 @@ export async function loadReads() {
   renderLeaderboard(readers);
   renderSpecial(readers.filter(r => !isHidden(r.key)));
   renderReadingNow();
-  renderStats(readers, rows || []);
+  setStatsData(readers, rows || []);
   renderBookRanking();
   renderStartWall();
   refreshIcons();
   loadCommentNews();
   refreshArchive();
+  syncWrappedEntry();
 }
 
 /* ----------------- Teraz czytam ----------------- */

@@ -1,6 +1,7 @@
 import { viewerId } from './admin.js';
 import { goTo } from './shell.js';
 import { state } from './state.js';
+import { supabaseClient } from './supabase.js';
 import { el, friendlyError, icon, showToast } from './ui.js';
 
 /* ----------------- Czytanko Wrapped: wejście (karta na Starcie i ekran z okładkami) ----------------- */
@@ -20,10 +21,24 @@ function wrappedOnStart(now = new Date()) {
   return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= LAST_DAY);
 }
 
-export function syncWrappedEntry() {
+// Kartę widzi tylko ten, kto ma książkę w tym roku, bo inaczej nie ma czego podsumować. Wołane po każdym
+// wczytaniu wpisów (też po wejściu w podgląd innej osoby).
+export async function syncWrappedEntry() {
   const link = document.getElementById('wrapped-link');
-  link.hidden = !state.currentUser || !wrappedOnStart();
-  link.querySelector('.wrapped-year').textContent = wrappedYear();
+  const key = state.currentUser && viewerId();
+  if (!key || !wrappedOnStart()) {
+    link.hidden = true;
+    return;
+  }
+  const year = wrappedYear();
+  const { data, error } = await supabaseClient.from('reads').select('id').eq('user_id', key)
+    .gte('created_at', new Date(year, 0, 1).toISOString())
+    .lt('created_at', new Date(year + 1, 0, 1).toISOString())
+    .limit(1);
+  if (error) console.error('Wrapped entry:', error);
+  if (error || !state.currentUser || viewerId() !== key) return;
+  link.querySelector('.wrapped-year').textContent = year;
+  link.hidden = !data.length;
 }
 
 let kit = null;
