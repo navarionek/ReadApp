@@ -7,7 +7,7 @@ import { paletteOf } from '../js/wrapped/palette.js';
 // Książka z imieniem na okładce: po stuknięciu otwiera się, a kamera wpada w ostatnią stronę,
 // która jest już tłem zaproszenia. Dane (imię, kto zaprasza, sumy ekipy) daje funkcja get_invite w bazie.
 // Kolor wychodzi z imienia, więc każda osoba dostaje inne zaproszenie.
-const SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js';
+const SUPABASE_LIB = new URL('../js/vendor/supabase-2.117.2.js', import.meta.url).href;
 
 // ?podglad: admin widzi stronę tak jak nowa osoba (także zalogowany), a przycisk prowadzi do podglądu powitania.
 // Bez tokenu w adresie pokazuje przykładowe dane (liczby prawdziwe, z 2026 roku).
@@ -39,7 +39,7 @@ function loadScript(src) {
   });
 }
 function client() {
-  clientPromise ??= loadScript(SUPABASE_CDN)
+  clientPromise ??= loadScript(SUPABASE_LIB)
     .then(() => import('../js/supabase.js'))
     .then(m => m.supabaseClient)
     .catch(err => { clientPromise = undefined; throw err; });

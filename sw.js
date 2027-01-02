@@ -1,9 +1,11 @@
 // Podbij wersję przy zmianie listy ASSETS; zwykłe deploye i tak łapie network-first
-const CACHE_NAME = 'czytanko-v242';
+const CACHE_NAME = 'czytanko-v243';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
+  './js/vendor/lucide-1.52.0.min.js',
+  './js/vendor/supabase-2.117.2.js',
   './js/main.js',
   './js/back.js',
   './js/ask.js',

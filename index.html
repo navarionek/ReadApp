@@ -109,8 +109,8 @@
   <script>
     if (document.documentElement.classList.contains('eink') || /[?&]tv=/.test(location.search)) document.getElementById('look').media = 'not all';
   </script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@1.52.0/dist/umd/lucide.min.js"></script>
+  <!-- Biblioteki są u nas (js/vendor), nie z obcych serwerów: podmieniony skrypt działałby na kontach wszystkich -->
+  <script src="js/vendor/lucide-1.52.0.min.js"></script>
 </head>
 <body>
   <!-- Tło Półki: gradient z karty osoby rozlewa się na cały ekran, gdy karta chowa się przy przewijaniu (js/shelf.js) -->
@@ -677,7 +677,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+  <script src="js/vendor/supabase-2.117.2.js"></script>
   <script type="module" src="js/main.js"></script>
   <script>
     lucide.createIcons();
