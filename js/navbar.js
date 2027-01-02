@@ -44,6 +44,7 @@ export function moveNavIndicator() {
     return;
   }
   nav.dataset.active = items[next].dataset.screen;
+  nav.style.setProperty('--n', items.length);  // zakładek może przybyć (Statystyki u admina)
   if (next === index) return;
   // Szybkie przeklikiwanie: kolejny lot rusza z miejsca, w którym pigułka właśnie jest
   const t = flight ? (performance.now() - flight.start) / FLIGHT : 1;
@@ -51,7 +52,6 @@ export function moveNavIndicator() {
   flight?.animation.cancel();
   flight = null;
   index = next;
-  nav.style.setProperty('--n', items.length);
   nav.style.setProperty('--i', next);
   if (from !== next && !still.matches) fly(from, next, items.length - 1);
 }

@@ -5,7 +5,7 @@ import { renderInsights } from './insights.js';
 import { refit, tint } from './look.js';
 import { coverEl } from './shelf.js';
 import { currentScreen } from './shell.js';
-import { state } from './state.js';
+import { adminView, state } from './state.js';
 import { drawRace, drawTimeline, playRace, seriesColors, setRaceProgress } from './stats.js';
 import { currentYear, DAY_MS, el, friendlyError, refreshIcons } from './ui.js';
 
@@ -23,7 +23,7 @@ export function setStatsData(readers, rows) {
   state.statsReaders = readers;
   state.statsRows = rows;
   pastRows.clear();
-  if (state.isAdmin && currentScreen() === 'statystyki') drawStats(state.racePending);
+  if (adminView() && currentScreen() === 'statystyki') drawStats(state.racePending);
 }
 
 // Wejście na ekran: wyścig rusza od stycznia

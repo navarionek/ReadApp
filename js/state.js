@@ -35,3 +35,6 @@ export const state = {
   raceProgress: 1,         // 0..1, jak daleko w roku jest animacja
   racePending: false,      // wejście na Statystyki przed wczytaniem danych
 };
+
+// Czy pokazywać rzeczy tylko dla admina. W podglądzie jako inna osoba nie, bo ona ich nie widzi.
+export const adminView = () => state.isAdmin && !state.viewAs;

@@ -118,7 +118,7 @@ export function openReadingModal(item, source = null) {
   const info = readingCoverOf(item);
   openReadingId = item.id;
   const book = { title: item.title, cover_url: info?.cover_url, author: item.author || info?.author };
-  const own = item.user_id === state.currentUser?.id && viewerId() === state.currentUser?.id;
+  const own = item.user_id === viewerId();
   const days = daysSince(item.started_at);
   const started = new Date(item.started_at);
   const actions = own ? [] : wantButton(item);
@@ -188,8 +188,8 @@ async function fillMissingQueueInfo(userId) {
 // „Też chcę przeczytać” w oknie cudzej książki: dokłada ją do mojej kolejki razem z okładką i opisem.
 // Gdy już ją mam, zamiast przycisku jest informacja, gdzie
 function wantButton(row) {
-  const me = state.currentUser?.id;
-  if (!me || viewerId() !== me || !row.title || !row.user_id || row.user_id === me) return [];
+  const me = viewerId();
+  if (!me || !row.title || !row.user_id || row.user_id === me) return [];
   const same = other => titleEquals(row.title, other.title);
   const have = state.myQueue.some(same) ? 'Jest w twojej kolejce'
     : state.readingNow.some(i => i.user_id === me && same(i)) ? 'Właśnie ją czytasz'
@@ -226,7 +226,7 @@ function wantButton(row) {
 
 export function openQueueModal(item, source = null) {
   openReadingId = null;
-  const own = item.user_id === state.currentUser?.id && viewerId() === state.currentUser?.id;
+  const own = item.user_id === viewerId();
   const added = new Date(item.created_at);
   const actions = own ? [] : wantButton(item);
   if (own) {
@@ -819,7 +819,7 @@ export function openPastEditor() {
 
 export function openPastModal(row, source = null) {
   openReadingId = null;
-  const own = row.user_id === state.currentUser?.id && viewerId() === state.currentUser?.id;
+  const own = row.user_id === viewerId();
   const facts = [
     [row.read_year ? String(row.read_year) : 'dawno', 'czytana'],
     ...(row.published_year != null ? [[formatBookYear(row.published_year), 'wydana']] : []),
@@ -1123,7 +1123,7 @@ export async function openLinkedBook(id) {
 
 export function openBookModal(row, source = null) {
   openReadingId = null;
-  const own = row.user_id === state.currentUser?.id && viewerId() === state.currentUser?.id;
+  const own = row.user_id === viewerId();
   const finished = new Date(row.created_at);
   const started = row.started_at ? new Date(row.started_at) : null;
   const days = started ? Math.max(1, Math.round((finished - started) / 86400000)) : null;

@@ -4,11 +4,12 @@ import { confettiRain } from './confetti.js';
 import { openInstall, remindInstall, setInstallReminder } from './install.js';
 import { maybeShowDiscouragement } from './discourage.js';
 import { actionButton, loadReads } from './data.js';
-import { formatMultiplier, loadMultipliers } from './form.js';
+import { formatMultiplier, loadMultipliers, resetForm } from './form.js';
 import { moveNavIndicator } from './navbar.js';
 import { currentScreen, goTo, showScreen } from './shell.js';
-import { renderSettings } from './settings.js';
-import { state } from './state.js';
+import { closeRename, renderSettings } from './settings.js';
+import { resetShelfCaches } from './shelf.js';
+import { adminView, state } from './state.js';
 import { supabaseClient } from './supabase.js';
 import { currentYear, el, friendlyError, icon, refreshIcons, setHeaderName, showToast } from './ui.js';
 import { saveYearGoal } from './yeargoal.js';
@@ -105,6 +106,17 @@ async function welcome(profile) {
   });
 }
 
+// Wejścia tylko dla admina: kafel w ustawieniach i zakładka Statystyki. true = zakładka właśnie się pojawiła
+function syncAdminEntries() {
+  const shown = adminView();
+  const tab = document.querySelector('.nav-item[data-screen="statystyki"]');
+  const changed = tab.hidden === shown;
+  document.getElementById('settings-admin').hidden = !shown;
+  tab.hidden = !shown;
+  if (changed) moveNavIndicator();
+  return changed && shown;
+}
+
 export async function loadProfile() {
   const { data, error } = await supabaseClient
     .from('profiles')
@@ -126,13 +138,9 @@ export async function loadProfile() {
   state.isAdmin = data.is_admin;
   if (!data.welcomed) welcome(data);
   else remindInstall(data.color);
-  document.getElementById('settings-admin').hidden = !state.isAdmin;
   // Wejście prosto na #admin albo #wrapped: ekran pokazujemy (albo odświeżamy) dopiero, gdy wiadomo, czy to admin
-  const statsTab = document.querySelector('.nav-item[data-screen="statystyki"]');
-  const newTab = state.isAdmin && statsTab.hidden;
-  statsTab.hidden = !state.isAdmin;
+  const newTab = syncAdminEntries();
   if (['admin', 'wrapped'].includes(currentScreen()) || (newTab && currentScreen() === 'statystyki')) showScreen(currentScreen());
-  else if (newTab) moveNavIndicator();
   if (state.isAdmin && !document.getElementById('prize-year').value) {
     document.getElementById('prize-year').value = currentYear();
     loadPrizeIntoForm();
@@ -554,21 +562,31 @@ export async function saveName(name) {
 }
 
 /* ----------------- Podgląd jako inna osoba (admin) ----------------- */
-// Tylko widok: wszystko „moje” na ekranach liczy się dla wybranej osoby. Zapisy (dodawanie,
-// edycja, usuwanie) dalej idą jako zalogowany user i baza i tak nie pozwala ruszać cudzych wpisów.
+// Apka wygląda tak jak u wybranej osoby: jej dane, kolory, przyciski i bez rzeczy dla admina. Kto patrzy, mówi
+// viewerId(), a zalogowanym zostaje admin, więc zapisy zatrzymuje js/supabase.js.
+let ownName = '';
 
 export function viewerId() {
   return state.viewAs?.id || state.currentUser?.id || null;
 }
 
 export function setViewAs(profile) {
+  if (!state.viewAs) ownName = document.getElementById('display-name').textContent;
   state.viewAs = profile && profile.id !== state.currentUser?.id ? profile : null;
+  setHeaderName(state.viewAs ? state.viewAs.name : ownName);
+  // Nic zaczętego nie przechodzi z jednej osoby na drugą
   state.shelfUserId = null;
+  closeRename();
+  state.readingNow = [];
+  state.myQueue = [];
+  resetForm();
+  resetShelfCaches();
+  syncAdminEntries();
   const banner = document.getElementById('view-as-banner');
   banner.hidden = !state.viewAs;
   document.getElementById('view-as-name').textContent = state.viewAs ? state.viewAs.name : '';
   paintMe(document.getElementById('color-swatch').dataset.color);
   renderSettings();  // kolory całej apki
   loadReads();
-  if (state.viewAs) goTo('start');
+  goTo('start');
 }

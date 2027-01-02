@@ -1,12 +1,12 @@
 import { ask } from './ask.js';
 import { closeOnBack } from './back.js';
-import { renderMultiplierAdmin } from './admin.js';
+import { renderMultiplierAdmin, viewerId } from './admin.js';
 import { bookPoints, titleMatches } from '../supabase/functions/_shared/logic.js';
 import { loadReads } from './data.js';
 import { goTo } from './shell.js';
 import { showAddSummary, snapshotRanking } from './summary.js';
 import { coverEl, lookupBook } from './shelf.js';
-import { state } from './state.js';
+import { adminView, state } from './state.js';
 import { supabaseClient } from './supabase.js';
 import { currentYear, DAY_MS, el, friendlyError, hideError, icon, refreshIcons, showError, showToast } from './ui.js';
 
@@ -81,7 +81,7 @@ export function daysSince(iso) {
 }
 
 export function myReadingNow() {
-  return state.readingNow.filter(item => item.user_id === state.currentUser?.id);
+  return state.readingNow.filter(item => item.user_id === viewerId());
 }
 
 export function selectFinishing(item) {
@@ -137,7 +137,7 @@ export function updateFormUI() {
   document.getElementById('pages-group').hidden = slim;
   document.getElementById('multiplier-group').hidden = slim;
   document.getElementById('unfinished-group').hidden = slim;
-  document.getElementById('debug-group').hidden = !state.isAdmin || queueing;
+  document.getElementById('debug-group').hidden = !adminView() || queueing;
   document.getElementById('pages').required = !slim;
   renderLastYear();
 }
@@ -469,7 +469,7 @@ document.getElementById('read-form').addEventListener('submit', async e => {
   const lastYearPages = spansNewYear() ? Number(document.getElementById('last-year-pages').value) : 0;
   const startingNow = state.entryMode === 'started' && !state.finishing;
   const queueing = state.entryMode === 'queue';
-  const debug = state.isAdmin && document.getElementById('debug').checked;
+  const debug = adminView() && document.getElementById('debug').checked;
 
   if (!title) {
     showError('Podaj tytuł książki.');

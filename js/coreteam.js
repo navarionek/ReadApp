@@ -31,7 +31,7 @@ export function isHidden(userId) {
 
 /* ----- Kafel w ustawieniach ----- */
 function syncTile() {
-  const me = team.get(state.currentUser?.id);
+  const me = team.get(viewerId());
   const tile = document.getElementById('team-toggle');
   tile.hidden = !me?.core_team;
   tile.setAttribute('aria-checked', String(!!me?.hides_outsiders));
@@ -39,7 +39,7 @@ function syncTile() {
 }
 
 export async function toggleTeam() {
-  const me = team.get(state.currentUser?.id);
+  const me = team.get(viewerId());
   const tile = document.getElementById('team-toggle');
   if (!me || tile.disabled) return;
   tile.disabled = true;

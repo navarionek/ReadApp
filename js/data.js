@@ -11,7 +11,7 @@ import { bookPoints } from '../supabase/functions/_shared/logic.js';
 import { ratingControl, renderBookRanking } from './ratings.js';
 import { coverEl, openBookModal, openReadingModal, readingCoverOf } from './shelf.js';
 import { renderSpecial } from './special.js';
-import { state } from './state.js';
+import { adminView, state } from './state.js';
 import { formatDay, seriesColors } from './stats.js';
 import { setStatsData } from './statsview.js';
 import { syncWrappedEntry } from './wrapped.js';
@@ -90,7 +90,7 @@ export async function loadReads() {
     supabaseClient
       .from('reading_queue')
       .select('id, title, author')
-      .eq('user_id', state.currentUser.id)
+      .eq('user_id', viewerId())
       .order('created_at', { ascending: true })
       .order('id', { ascending: true }),
     loadStoredBadges(),  // wynik trafia do state.badges, błąd nie blokuje reszty
@@ -219,7 +219,7 @@ export function finishedBooks(reader, year) {
       el('span', { text: `${formatDay(when)}${when.getFullYear() !== year ? ` ${when.getFullYear()}` : ''} · ${book.pages} str.` }),
       ...(mult !== 1 ? [el('span', { class: 'rb-mult', text: `×${formatMultiplier(mult).replace('.', ',')}` })] : []),
       ...(book.unfinished ? [el('span', { text: 'niedokończona' })] : []),
-      ...(book.debug && state.isAdmin ? [el('span', { text: 'debugowa' })] : []),
+      ...(book.debug && adminView() ? [el('span', { text: 'debugowa' })] : []),
     ];
     const side = [
       ...[ratingControl(book, false)].filter(Boolean),

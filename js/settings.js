@@ -1,10 +1,10 @@
-import { saveMyColor, saveMyPop, saveName } from './admin.js';
+import { saveMyColor, saveMyPop, saveName, viewerId } from './admin.js';
 import { openColorPicker } from './colorpicker.js';
 import { fit, fitAll, nameColor } from './cover.js';
 import { paintLook } from './look.js';
 import { currentScreen } from './shell.js';
 import { state } from './state.js';
-import { el, friendlyError } from './ui.js';
+import { el, friendlyError, showToast } from './ui.js';
 import { freeColors } from './welcome.js';
 import { paletteOf, popOf } from './wrapped/palette.js';
 
@@ -14,7 +14,8 @@ import { paletteOf, popOf } from './wrapped/palette.js';
 const $ = id => document.getElementById(id);
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const myName = () => $('display-name').textContent;
-const myColor = () => $('color-swatch').dataset.color || nameColor(myName());
+const myColor = () => state.viewAs?.color || $('color-swatch').dataset.color || nameColor(myName());
+const myPop = () => (state.viewAs ? state.viewAs.pop : state.myPop);
 const still = () => calm || document.documentElement.classList.contains('eink');
 
 const POP_TURNS = [130, 230, 90, 280];  // o ile stopni od mojego koloru leżą propozycje kontrastowego
@@ -57,13 +58,13 @@ function drawColors() {
 
   // Kontrastowy: domyślnie z naprzeciwka kręgu barw, obok inne pasujące do mojego koloru
   const pops = POP_TURNS.map(turn => popOf(current, turn));
-  const auto = !state.myPop;
-  swatches($('pop-swatches'), 'set-pop', pops, state.myPop, color => saveMyPop(color));
+  const auto = !myPop();
+  swatches($('pop-swatches'), 'set-pop', pops, myPop(), color => saveMyPop(color));
   $('pop-auto').classList.toggle('on', auto);
   $('pop-auto').setAttribute('aria-pressed', String(auto));
   $('pop-auto').style.setProperty('--c', popOf(current));
-  $('pop-btn').classList.toggle('on', !auto && !pops.includes(state.myPop));
-  $('pop-swatch').style.background = state.myPop || '';
+  $('pop-btn').classList.toggle('on', !auto && !pops.includes(myPop()));
+  $('pop-swatch').style.background = myPop() || '';
 }
 
 // Nowy kolor rozlewa się kołem od klikniętego miejsca
@@ -199,13 +200,12 @@ async function toggleEdit() {
 export async function renderSettings() {
   if (!state.currentUser || !myName()) return;
   // Reszta apki; w podglądzie w kolorach tej osoby, ale bez zapamiętywania ich na następne uruchomienie
-  const who = state.viewAs || { color: myColor(), pop: state.myPop };
-  paintLook(who.color, !state.viewAs, who.pop);
+  paintLook(myColor(), !state.viewAs, myPop());
   if (currentScreen() !== 'ustawienia') return;
   paint(myColor());
   drawColors();
   if ($('rename-form').hidden) drawName(myName());
-  const user = state.currentUser.id;
+  const user = viewerId();
   if (choicesFor !== user) {
     choicesFor = user;
     choices = await freeColors(myName());
@@ -215,7 +215,22 @@ export async function renderSettings() {
   fitAll($('set-name'));
 }
 
+// Bez zapisywania (js/admin.js przy zmianie osoby w podglądzie)
+export function closeRename() {
+  clearTimeout(nameTimer);
+  $('rename-form').hidden = true;
+  $('rename-btn').setAttribute('aria-expanded', 'false');
+}
+
+// Te przyciski działają na moje konto i na ten telefon (klucz, link, wylogowanie), więc w podglądzie tylko są
+const NOT_IN_PREVIEW = '#rename-btn, #notify-toggle, #team-toggle, #bulk-btn, #tv-link-btn, #feedback-btn, #logout-btn';
+
 export function initSettings() {
+  $('set-hero').closest('.screen').addEventListener('click', e => {
+    if (!state.viewAs || !e.target.closest(NOT_IN_PREVIEW)) return;
+    e.stopPropagation();
+    showToast('To tylko podgląd. Wróć do siebie, żeby tego użyć.');
+  }, true);
   const input = $('rename-input');
   $('rename-btn').addEventListener('click', toggleEdit);
   // Enter (na telefonie „Gotowe”) chowa klawiaturę, a wyjście z pola zapisuje

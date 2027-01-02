@@ -62,9 +62,7 @@ export function renderYearGoal(readers = lastReaders) {
   lastReaders = readers;
   const card = document.getElementById('year-goal-card');
   const goal = goalOf(viewerId());
-  const mine = viewerId() === state.currentUser?.id;
-  // yearGoals = null: nie udało się wczytać. W podglądzie innej osoby pusta karta też niczego nie daje
-  card.hidden = !state.yearGoals || (!goal && !mine);
+  card.hidden = !state.yearGoals;  // null: nie udało się wczytać
   if (card.hidden) return;
 
   if (!goal) {
@@ -80,11 +78,9 @@ export function renderYearGoal(readers = lastReaders) {
     const view = yearGoalView(read, goal);
     const heading = el('h2', {}, [el('em', { text: view.title[0] }), document.createTextNode(view.title[1])]);
     const head = el('div', { class: 'year-goal-head' }, [heading]);
-    if (mine) {
-      const edit = el('button', { type: 'button', class: 'year-goal-edit', 'aria-label': 'Zmień cel', title: 'Zmień cel' }, [icon('pencil')]);
-      edit.addEventListener('click', () => openYearGoalDialog(read));
-      head.append(edit);
-    }
+    const edit = el('button', { type: 'button', class: 'year-goal-edit', 'aria-label': 'Zmień cel', title: 'Zmień cel' }, [icon('pencil')]);
+    edit.addEventListener('click', () => openYearGoalDialog(read));
+    head.append(edit);
     card.replaceChildren(
       el('p', { class: 'year-goal-kicker', text: `Cel na ${currentYear()}` }),
       head,
@@ -168,7 +164,7 @@ export function goalPicker({ start, typed = true, label, change }) {
 
 /* ----- Okno z celem ----- */
 function openYearGoalDialog(read) {
-  const before = goalOf(state.currentUser.id);
+  const before = goalOf(viewerId());
   const hint = el('p', { class: 'year-goal-rate', 'aria-live': 'polite' });
   const error = el('p', { class: 'feedback-error', role: 'alert', hidden: '' });
   const close = el('button', { type: 'button', class: 'btn btn-outline', text: 'Anuluj' });

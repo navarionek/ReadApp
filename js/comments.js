@@ -36,6 +36,7 @@ function readSeen() {
 let news = [];  // [{ id, read_id, user_id, body, profiles, reads }] od najnowszego
 
 function markSeen(bookId, comments) {
+  if (state.viewAs) return;  // podgląd: ja tego nie czytam u siebie
   const last = Math.max(0, ...comments.map(c => c.id));
   const seen = readSeen();
   if (!last || seen[bookId] >= last) return;
@@ -93,7 +94,7 @@ export async function loadCommentNews() {
 /* ----- Okno książki ----- */
 // Sekcja komentarzy do jednej przeczytanej książki: lista i pole do dopisania własnego
 export function commentsSection(book) {
-  const me = state.currentUser;
+  const me = viewerId();
   const title = el('h3', { class: 'bs-comments-title', text: 'Komentarze' });
   const list = el('ul', { class: 'bs-comments-list' });
   const section = el('section', { class: 'bs-comments', 'aria-label': 'Komentarze' }, [title, list]);
@@ -105,14 +106,14 @@ export function commentsSection(book) {
     title.textContent = comments.length ? `Komentarze (${comments.length})` : 'Komentarze';
     list.replaceChildren(...(comments.length
       ? comments.map(c => {
-          const canDelete = c.user_id === me.id || book.user_id === me.id;
+          const canDelete = c.user_id === me || book.user_id === me;
           const remove = canDelete
             ? el('button', { type: 'button', class: 'bs-comment-del', 'aria-label': 'Usuń komentarz', title: 'Usuń komentarz' }, [icon('trash-2')])
             : null;
           remove?.addEventListener('click', () => removeComment(c));
-          return el('li', { class: `bs-comment${c.user_id === me.id ? ' mine' : ''}` }, [
+          return el('li', { class: `bs-comment${c.user_id === me ? ' mine' : ''}` }, [
             el('div', { class: 'bs-comment-head' }, [
-              el('strong', { text: c.user_id === me.id ? 'Ty' : firstName(c.profiles?.display_name) }),
+              el('strong', { text: c.user_id === me ? 'Ty' : firstName(c.profiles?.display_name) }),
               el('span', { class: 'bs-comment-when', text: when(c.created_at) }),
               ...(remove ? [remove] : []),
             ]),

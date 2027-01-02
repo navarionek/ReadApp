@@ -7,7 +7,7 @@ import { refit } from './look.js';
 import { renderArchive } from './archive.js';
 import { closeBookModal, loadShelf, replayShelfOrbit } from './shelf.js';
 import { renderSettings } from './settings.js';
-import { state } from './state.js';
+import { adminView, state } from './state.js';
 import { enterStats } from './statsview.js';
 import { renderWrapped, wrappedPicker } from './wrapped.js';
 import { icon, refreshIcons } from './ui.js';
@@ -27,7 +27,7 @@ let shownScreen = null;
 let beforeSettings = 'start';
 
 export function showScreen(name) {
-  if (['admin', 'statystyki'].includes(name) && !state.isAdmin) name = 'start';  // Statystyki na razie ogląda tylko admin
+  if (['admin', 'statystyki'].includes(name) && !adminView()) name = 'start';  // Statystyki na razie ogląda tylko admin
   if (name === 'wrapped' && !wrappedPicker()) name = 'start';
   // Postępy są teraz w Rankingu (wiersz osoby rozwija jej książki); stare linki prowadzą tam
   const toProgress = name === 'postepy';

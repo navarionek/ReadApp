@@ -1,6 +1,6 @@
 import { viewerId } from './admin.js';
 import { goTo } from './shell.js';
-import { state } from './state.js';
+import { adminView, state } from './state.js';
 import { supabaseClient } from './supabase.js';
 import { el, friendlyError, icon, showToast } from './ui.js';
 
@@ -8,7 +8,7 @@ import { el, friendlyError, icon, showToast } from './ui.js';
 // Karta od razu otwiera Wrapped tej osoby. Ekran z okładkami ma tylko admin, bo tylko on ma z czego wybierać
 // (w podglądzie jako ktoś inny działa jak u tej osoby).
 // Samo „Stories” (js/wrapped/, wrapped.css, fonty) wczytuje się dopiero po stuknięciu.
-export const wrappedPicker = () => state.isAdmin && !state.viewAs;
+export const wrappedPicker = adminView;
 
 // Wrapped dotyczy trwającego roku tylko w grudniu; od stycznia pokazuje ten, który się skończył
 export function wrappedYear(now = new Date()) {
