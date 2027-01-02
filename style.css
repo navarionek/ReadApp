@@ -1485,6 +1485,63 @@ a.btn {
 }
 
 /* Wąski kafelek: tekst schodzi pod ikonę, zamiast wystawać poza kafelek */
+.badges-rest summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.badges-rest summary::-webkit-details-marker {
+  display: none;
+}
+
+.badges-rest summary svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-left: auto;
+  transition: transform 0.3s;
+}
+
+.badges-rest[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.badges-rest[open] summary {
+  margin-bottom: 1rem;
+}
+
+.badges-grid:not(:empty) + .badges-rest {
+  margin-top: 1.25rem;
+}
+
+/* Płynne rozwijanie tam, gdzie przeglądarka to umie; gdzie indziej otwiera się od razu */
+@supports (interpolate-size: allow-keywords) {
+  .badges-rest {
+    interpolate-size: allow-keywords;
+  }
+
+  .badges-rest::details-content {
+    height: 0;
+    overflow: clip;
+    transition: height 0.35s ease, content-visibility 0.35s allow-discrete;
+  }
+
+  .badges-rest[open]::details-content {
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badges-rest summary svg,
+  .badges-rest::details-content {
+    transition: none;
+  }
+}
+
 .badge-item {
   display: flex;
   flex-wrap: wrap;
@@ -7296,6 +7353,15 @@ body.be-lock {
 
 :root.eink .badges-grid {
   grid-template-columns: 1fr 1fr;
+}
+
+:root.eink .badges-rest summary svg,
+:root.eink .badges-rest::details-content {
+  transition: none;
+}
+
+:root.eink .badges-rest summary {
+  border-top: 2px solid #000;
 }
 
 :root.eink .badge-item {

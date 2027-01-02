@@ -206,18 +206,23 @@ export async function syncMyBadges(ranked) {
   }
 }
 
+// Zdobyte od razu, reszta pod „Do zdobycia”
 export function renderBadgesCard(ranked) {
-  const grid = document.getElementById('badges-grid');
   const index = ranked.findIndex(r => r.key === viewerId());
   const me = ranked[index] || { key: viewerId(), books: [] };
   const earned = new Set(shownBadges(me, index + 1, ranked).map(b => b.id));
 
   document.getElementById('badges-count').textContent = `${earned.size}/${BADGES.length}`;
-  grid.replaceChildren(...BADGES.map(b => el('div', { class: `badge-item${earned.has(b.id) ? ' earned' : ''}` }, [
+  document.getElementById('badges-none').hidden = earned.size > 0;
+  document.getElementById('badges-rest').hidden = earned.size === BADGES.length;
+  document.getElementById('badges-rest-count').textContent = BADGES.length - earned.size;
+  const items = own => BADGES.filter(b => earned.has(b.id) === own).map(b => el('div', { class: `badge-item${own ? ' earned' : ''}` }, [
     el('span', { class: 'badge-icon' }, [icon(b.icon)]),
     el('span', { class: 'badge-text' }, [
       el('span', { class: 'badge-name', text: b.name }),
       el('span', { class: 'badge-desc', text: b.desc }),
     ]),
-  ])));
+  ]));
+  document.getElementById('badges-grid').replaceChildren(...items(true));
+  document.getElementById('badges-todo').replaceChildren(...items(false));
 }

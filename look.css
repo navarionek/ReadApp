@@ -297,6 +297,8 @@ body:has(.cover-bg) .screen[data-screen="start"] :is(.stat-card, .card, .goal-ca
 /* Odznaki: naklejki w trzech kształtach; niezdobyte to puste miejsca w albumie */
 .badges-count { font: 900 1.5rem/1 'Anybody', sans-serif; color: var(--accent); }
 .badges-grid { grid-template-columns: repeat(auto-fill, minmax(min(6rem, 30%), 1fr)); gap: 1.25rem 0.6rem; }
+.badges-rest summary { padding: 0 1.1rem; border-radius: 999px; background: var(--main-bg); color: var(--main-fg); font: 800 1.0625rem/1 'Anybody', sans-serif; font-stretch: 85%; }
+.badges-rest summary:focus-visible { outline: 3px solid var(--text-main); outline-offset: 2px; }
 .badge-item, .badge-item.earned { flex-direction: column; flex-wrap: nowrap; gap: 0.5rem; padding: 0; border: 0; background: none; opacity: 1; text-align: center; }
 .badge-item .badge-icon { display: grid; place-items: center; width: 5.25rem; height: 5.25rem; padding: 0; border-radius: 50%; border: 2px dashed var(--border-focus); background: none; color: var(--border-focus); }
 .badge-item .badge-icon svg { width: 1.9rem; height: 1.9rem; }
