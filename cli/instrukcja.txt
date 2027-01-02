@@ -82,4 +82,6 @@ Nagłówki:
 
 Nowy wpis w reads zawsze dostaje dzisiejszą datę, więc prawdziwą datę skończenia (created_at) ustaw od razu po dodaniu.
 multiplier to iloczyn wybranych mnożników, a multiplier_labels to ich nazwy. rating: 1 fajna, 0 taka se, -1 słaba.
+Baza to sprawdza: multiplier bez pasujących nazw w multiplier_labels odrzuci (bez mnożników: 1 i []), a książki dodanej
+w danym roku nie przeniesie na późniejszy.
 Zmieniać i usuwać można tylko własne książki; pilnuje tego baza.
