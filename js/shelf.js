@@ -397,18 +397,20 @@ function renderShelfPeople() {
   }
   const colors = seriesColors(shelfPeople);
   const current = state.shelfUserId || viewerId();
-  box.replaceChildren(...shelfPeople.map(p => {
+  const me = viewerId();
+  const people = [...shelfPeople].sort((a, b) => (b.key === me) - (a.key === me));  // ja na początku, reszta alfabetycznie
+  box.replaceChildren(...people.map(p => {
     const active = p.key === current;
     const chip = el('button', { type: 'button', class: `shelf-person${active ? ' active' : ''}`, 'aria-pressed': String(active) }, [
       avatar(p, colors),
-      el('span', { text: p.key === viewerId() ? 'Ty' : firstName(p.name) }),
+      el('span', { text: p.key === me ? 'Ty' : firstName(p.name) }),
     ]);
     chip.style.setProperty('--person', colors.get(p.key));
     chip.style.setProperty('--person-ink', inkFor(colors.get(p.key)));
     tint(chip, colors.get(p.key));
     chip.addEventListener('click', () => {
       if (active) return;
-      state.shelfUserId = p.key === viewerId() ? null : p.key;
+      state.shelfUserId = p.key === me ? null : p.key;
       renderShelfPeople();
       renderShelfHero();  // kolory i imię zmieniają się od razu, książki dojdą po wczytaniu
       loadShelf();
