@@ -8,6 +8,7 @@ import { loadReads, READ_FIELDS, renderReadingNow } from './data.js';
 import { daysSince, formatMultiplier, startFinishing } from './form.js';
 import { bookPoints, normalizeTitle, titleEquals } from '../supabase/functions/_shared/logic.js';
 import { tint } from './look.js';
+import { quizTile, resetQuizzes } from './quiz.js';
 import { ratingControl } from './ratings.js';
 import { currentScreen, goTo } from './shell.js';
 import { state } from './state.js';
@@ -832,6 +833,7 @@ export function openPastModal(row, source = null) {
     kicker: row.unfinished ? 'Niedokończona' : 'Przeczytana',
     kickerIcon: 'history',
     facts,
+    extra: [quizTile(row, 'past_reads')].filter(Boolean),
     description: row.description,
     link: row.info_url,
     actions: own
@@ -1153,6 +1155,7 @@ export function openBookModal(row, source = null) {
     ].slice(0, 3),
     meta,
     lead,
+    extra: [quizTile(row)].filter(Boolean),
     description: row.description,
     link: row.info_url,
     actions: own
@@ -1297,6 +1300,7 @@ export function resetShelfCaches() {
   lookupCache.clear();
   enrichInFlight.clear();
   shelfCache.clear();
+  resetQuizzes();
   resetShelfSearch();
   shelfSeq++;
 }

@@ -1,5 +1,6 @@
 import { closeOnBack } from './back.js';
 import { confettiBurst, confettiFountain, confettiRain } from './confetti.js';
+import { quizTile } from './quiz.js';
 import { goTo } from './shell.js';
 import { state } from './state.js';
 import { el, icon, refreshIcons } from './ui.js';
@@ -44,7 +45,8 @@ export function compareRankings(before, after, myId) {
   return { wasIn, rankBefore, rankAfter, pointsBefore, pointsAfter, overtaken, next, second };
 }
 
-export function showAddSummary(before, { title, pts, unfinished }) {
+// book: dodany wpis (do quizu); null, gdy go nie ma na liście
+export function showAddSummary(before, { title, pts, unfinished, book = null }) {
   if (!state.currentUser) return;
   const c = compareRankings(before, state.lastRanked, state.currentUser.id);
   const promoted = c.rankAfter < c.rankBefore;
@@ -120,6 +122,7 @@ export function showAddSummary(before, { title, pts, unfinished }) {
           return li;
         }))]
       : []),
+    ...[quizTile(book, 'reads', () => close())].filter(Boolean),
     el('div', { class: 'summary-actions' }, [closeBtn, rankingBtn]),
   ]);
 

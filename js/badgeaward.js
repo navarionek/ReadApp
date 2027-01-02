@@ -29,7 +29,7 @@ function setPending(ids) {
 
 // Nie przykrywamy podsumowania po dodaniu książki ani nie wchodzimy w ekran powitalny
 function whenFree(fn, tries = 0) {
-  const busy = document.querySelector('.summary-overlay, .badge-award-overlay, body.wall-intro, body.wall-intro-reveal')
+  const busy = document.querySelector('.summary-overlay, .badge-award-overlay, .quiz, body.wall-intro, body.wall-intro-reveal')
     || document.documentElement.classList.contains('intro-pending');
   if (busy && tries < 240) setTimeout(() => whenFree(fn, tries + 1), 500);
   else fn();

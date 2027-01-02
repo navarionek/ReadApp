@@ -430,3 +430,7 @@ verify_jwt = false
 [functions.notify-comment]
 # Wywoływana przez trigger w bazie (pg_net) bez tokenu; sama sprawdza komentarz w bazie
 verify_jwt = false
+
+[functions.make-quiz]
+# Wywoływana przez request_quiz w bazie (pg_net) bez tokenu; sama zajmuje zamówiony quiz w bazie
+verify_jwt = false

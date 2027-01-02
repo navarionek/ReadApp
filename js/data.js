@@ -11,6 +11,7 @@ import { bookPoints } from '../supabase/functions/_shared/logic.js';
 import { ratingControl, renderBookRanking } from './ratings.js';
 import { coverEl, openBookModal, openReadingModal, readingCoverOf } from './shelf.js';
 import { renderSpecial } from './special.js';
+import { loadQuizzes } from './quiz.js';
 import { adminView, state } from './state.js';
 import { formatDay, seriesColors } from './stats.js';
 import { setStatsData } from './statsview.js';
@@ -128,6 +129,7 @@ export async function loadReads() {
   renderStartWall();
   refreshIcons();
   loadCommentNews();
+  loadQuizzes();
   refreshArchive();
   syncWrappedEntry();
 }

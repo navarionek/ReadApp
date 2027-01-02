@@ -575,8 +575,9 @@ document.getElementById('read-form').addEventListener('submit', async e => {
       showToast(`Zapisane w ${currentYear() - 1} roku.`);
       return;
     }
+    const added = state.statsRows.filter(r => r.user_id === state.currentUser.id && r.title === title).at(-1) ?? null;
     // Nowa książka: podsumowanie, co zmieniło się w rankingu (miejsce, wyprzedzone osoby, konfetti)
-    showAddSummary(rankingBefore, { title, pts: bookPoints({ pages: pages - lastYearPages, multiplier }), unfinished });
+    showAddSummary(rankingBefore, { title, pts: bookPoints({ pages: pages - lastYearPages, multiplier }), unfinished, book: added });
   } catch (err) {
     console.error('Error saving read:', err);
     showError(friendlyError(err));
