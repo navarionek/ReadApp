@@ -81,7 +81,7 @@ button, input, select, textarea { font-family: inherit; }
 .t-pop { --bg: var(--pop); --fg: var(--pop-ink); --a: var(--pop-ink); --b: #fff6e4; --c: color-mix(in srgb, var(--pop) 60%, #fff); --inv: var(--pop-inv); }
 .dark-mode .t-ink { --bg: #2b231d; }
 
-.t-main, .t-deep, .t-light, .t-pale, .t-ink, .t-pop, .rank-row, .st-person, .st-record {
+.t-main, .t-deep, .t-light, .t-pale, .t-ink, .t-pop, .rank-row, .st-person {
   --text-main: var(--fg);
   --text-muted: color-mix(in srgb, var(--fg) 82%, var(--bg));
   --bg-card: var(--bg);

@@ -57,6 +57,8 @@ async function drawStats(replay) {
       reading: isPast ? [] : state.readingNow.filter(r => !isHidden(r.user_id)),
       t1: isPast ? new Date(year + 1, 0, 1).getTime() - 1 : Math.max(Date.now(), t0 + DAY_MS),
     };
+    node('stats-year').textContent = year;
+    refit();
     renderYears([currentYear(), ...closed], year);
     status(rows.length ? '' : `W ${year} nikt jeszcze nie skończył książki.`);
     if (rows.length) renderView(replay);

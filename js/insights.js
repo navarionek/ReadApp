@@ -1,12 +1,12 @@
 import { bookPoints } from '../supabase/functions/_shared/logic.js';
 import { tint } from './look.js';
-import { DAY_MS, el, formatBookYear, icon } from './ui.js';
+import { DAY_MS, el, formatBookYear } from './ui.js';
 
-/* ----------------- Statystyki: tempo czytania, rekordy, rozkład długości książek ----------------- */
+/* ----------------- Statystyki: tempo czytania, rozkład długości książek; rekordy na TV ----------------- */
 const MONTH_NAMES = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 
 const firstName = name => (name || '?').split(' ')[0];
-const formatRate = n => (n < 10 ? n.toFixed(1).replace('.', ',') : String(Math.round(n)));
+const formatRate = n => (n < 9.95 ? n.toFixed(1).replace('.', ',') : String(Math.round(n)));
 const plural = (n, one, few, many) => (n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 
 // Dni czytania książki z datą rozpoczęcia (minimum 1, żeby nie dzielić przez zero)
@@ -18,15 +18,34 @@ function empty(text) {
 }
 
 /* ----- 1. Tempo czytania ----- */
+// Strony książek z datą rozpoczęcia podzielone przez dni, w których którakolwiek z nich była czytana.
+// „Zaczynam” wciśnięte tuż przed „Skończone” to nie jest data rozpoczęcia, tylko wpis po fakcie.
+const MIN_READING = DAY_MS / 24;
+const isPaced = b => isTimed(b) && new Date(b.created_at) - new Date(b.started_at) >= MIN_READING;
+
+// Dwie książki czytane naraz liczą wspólne dni raz
+function readingDays(books) {
+  const spans = books.map(b => [new Date(b.started_at).getTime(), new Date(b.created_at).getTime()]).sort((a, b) => a[0] - b[0]);
+  let total = 0;
+  let until = 0;
+  spans.forEach(([from, to]) => {
+    total += Math.max(0, to - Math.max(from, until));
+    until = Math.max(until, to);
+  });
+  return Math.max(1, total / DAY_MS);
+}
+
 function renderPace(readers, colors) {
   const container = document.getElementById('pace-chart');
   const stats = readers
     .map(r => {
-      const timed = r.books.filter(isTimed);
+      const timed = r.books.filter(isPaced);
       if (!timed.length) return null;
-      const days = timed.reduce((sum, b) => sum + daysOf(b), 0);
       const pages = timed.reduce((sum, b) => sum + b.pages, 0);
-      return { reader: r, n: timed.length, avgDays: days / timed.length, perDay: pages / days };
+      return {
+        reader: r, n: timed.length, perDay: pages / readingDays(timed),
+        avgDays: timed.reduce((sum, b) => sum + daysOf(b), 0) / timed.length,
+      };
     })
     .filter(Boolean)
     .sort((a, b) => b.perDay - a.perDay);
@@ -49,7 +68,7 @@ function renderPace(readers, colors) {
   }));
 }
 
-/* ----- 2. Rekordy ----- */
+/* ----- 2. Rekordy (js/tv.js) ----- */
 function bestBucket(rows, keyOf) {
   const sums = new Map();
   rows.forEach(r => {
@@ -65,24 +84,9 @@ function bestBucket(rows, keyOf) {
   return { userId, bucket, points: best.points };
 }
 
-const record = (iconName, label, main, sub, user) => ({ icon: iconName, label, main, sub, user });
+const record = (iconName, label, main, sub) => ({ icon: iconName, label, main, sub });
 
-// Kafel w kolorze rekordzisty, więc od razu widać, kto zgarnął najwięcej
-function recordEl(r, color) {
-  return tint(el('div', { class: 'st-record' }, [
-    el('span', { class: 'st-sticker' }, [icon(r.icon)]),
-    el('span', { class: 'st-label', text: r.label }),
-    el('strong', { text: r.main }),
-    el('span', { class: 'st-meta', text: r.sub }),
-  ]), color);
-}
-
-function renderRecords(readers, rows, colors) {
-  const items = recordItems(readers, rows);
-  document.getElementById('records-grid').replaceChildren(...(items.length ? items.map(r => recordEl(r, colors.get(r.user))) : [empty('Brak wpisów w tym roku.')]));
-}
-
-// Rekordy roku jako dane ({ icon, label, main, sub, user }); rysują je Statystyki i widok TV
+// Rekordy roku jako dane ({ icon, label, main, sub }) dla widoku TV
 export function recordItems(readers, rows) {
   const nameOf = new Map(readers.map(r => [r.key, firstName(r.name)]));
   const who = id => nameOf.get(id) || '?';
@@ -92,20 +96,20 @@ export function recordItems(readers, rows) {
   if (timed.length) {
     const fastest = timed.reduce((best, b) => (b.pages / daysOf(b) > best.pages / daysOf(best) ? b : best));
     const days = Math.max(1, Math.round(daysOf(fastest)));
-    items.push(record('zap', 'Najszybsza książka', fastest.title || 'bez tytułu', `${who(fastest.user_id)} · ${fastest.pages} str. w ${days} ${plural(days, 'dzień', 'dni', 'dni')}`, fastest.user_id));
+    items.push(record('zap', 'Najszybsza książka', fastest.title || 'bez tytułu', `${who(fastest.user_id)} · ${fastest.pages} str. w ${days} ${plural(days, 'dzień', 'dni', 'dni')}`));
 
     const slowest = timed.reduce((best, b) => (daysOf(b) > daysOf(best) ? b : best));
     const slowDays = Math.max(1, Math.round(daysOf(slowest)));
-    items.push(record('turtle', 'Najwolniejsza książka', slowest.title || 'bez tytułu', `${who(slowest.user_id)} · ${slowDays} ${plural(slowDays, 'dzień', 'dni', 'dni')}`, slowest.user_id));
+    items.push(record('turtle', 'Najwolniejsza książka', slowest.title || 'bez tytułu', `${who(slowest.user_id)} · ${slowDays} ${plural(slowDays, 'dzień', 'dni', 'dni')}`));
   }
 
   if (rows.length) {
     const top = rows.reduce((best, b) => (bookPoints(b) > bookPoints(best) ? b : best));
-    items.push(record('gem', 'Najwięcej punktów za książkę', top.title || 'bez tytułu', `${who(top.user_id)} · ${bookPoints(top)} pkt`, top.user_id));
+    items.push(record('gem', 'Najwięcej punktów za książkę', top.title || 'bez tytułu', `${who(top.user_id)} · ${bookPoints(top)} pkt`));
 
     const month = bestBucket(rows, d => d.getMonth());
     if (month) {
-      items.push(record('calendar', 'Najlepszy miesiąc', `${month.points} pkt`, `${who(month.userId)} · ${MONTH_NAMES[Number(month.bucket)]}`, month.userId));
+      items.push(record('calendar', 'Najlepszy miesiąc', `${month.points} pkt`, `${who(month.userId)} · ${MONTH_NAMES[Number(month.bucket)]}`));
     }
 
     // Najwięcej książek w jednym miesiącu (jedna osoba)
@@ -118,23 +122,23 @@ export function recordItems(readers, rows) {
     counts.forEach((n, key) => { if (!busiest || n > busiest.n) busiest = { n, key }; });
     if (busiest && busiest.n > 1) {
       const [userId, m] = busiest.key.split('|');
-      items.push(record('library', 'Najwięcej książek w miesiącu', `${busiest.n} ${plural(busiest.n, 'książka', 'książki', 'książek')}`, `${who(userId)} · ${MONTH_NAMES[Number(m)]}`, userId));
+      items.push(record('library', 'Najwięcej książek w miesiącu', `${busiest.n} ${plural(busiest.n, 'książka', 'książki', 'książek')}`, `${who(userId)} · ${MONTH_NAMES[Number(m)]}`));
     }
 
     const finished = rows.filter(r => !r.unfinished);
     if (finished.length) {
       const shortest = finished.reduce((best, b) => (b.pages < best.pages ? b : best));
-      items.push(record('feather', 'Najkrótsza książka', shortest.title || 'bez tytułu', `${who(shortest.user_id)} · ${shortest.pages} str.`, shortest.user_id));
+      items.push(record('feather', 'Najkrótsza książka', shortest.title || 'bez tytułu', `${who(shortest.user_id)} · ${shortest.pages} str.`));
     }
 
     const longestTitle = rows.reduce((best, b) => ((b.title || '').length > (best.title || '').length ? b : best));
     if ((longestTitle.title || '').length > 0) {
-      items.push(record('type', 'Najdłuższy tytuł', longestTitle.title, `${who(longestTitle.user_id)} · ${longestTitle.title.length} ${plural(longestTitle.title.length, 'znak', 'znaki', 'znaków')}`, longestTitle.user_id));
+      items.push(record('type', 'Najdłuższy tytuł', longestTitle.title, `${who(longestTitle.user_id)} · ${longestTitle.title.length} ${plural(longestTitle.title.length, 'znak', 'znaki', 'znaków')}`));
     }
 
     const boosted = rows.reduce((best, b) => (Number(b.multiplier) > Number(best.multiplier) ? b : best));
     if (Number(boosted.multiplier) > 1) {
-      items.push(record('sparkles', 'Najwyższy mnożnik', `${String(Number(boosted.multiplier)).replace('.', ',')}x`, `${who(boosted.user_id)} · ${boosted.title || 'bez tytułu'}`, boosted.user_id));
+      items.push(record('sparkles', 'Najwyższy mnożnik', `${String(Number(boosted.multiplier)).replace('.', ',')}x`, `${who(boosted.user_id)} · ${boosted.title || 'bez tytułu'}`));
     }
 
     // Najdłuższa przerwa między dwoma kolejnymi wpisami jednej osoby
@@ -148,14 +152,14 @@ export function recordItems(readers, rows) {
     });
     if (gap && gap.days > 0) {
       const label = d => `${d.getDate()} ${MONTH_NAMES[d.getMonth()].slice(0, 3)}`;
-      items.push(record('moon', 'Najdłuższa przerwa', `${gap.days} ${plural(gap.days, 'dzień', 'dni', 'dni')}`, `${who(gap.userId)} · ${label(gap.from)} – ${label(gap.to)}`, gap.userId));
+      items.push(record('moon', 'Najdłuższa przerwa', `${gap.days} ${plural(gap.days, 'dzień', 'dni', 'dni')}`, `${who(gap.userId)} · ${label(gap.from)} – ${label(gap.to)}`));
     }
 
     // Rok wydania znamy tylko dla książek z uzupełnionymi informacjami o książce
     const dated = rows.filter(r => r.published_year != null);
     if (dated.length) {
       const oldest = dated.reduce((best, b) => (b.published_year < best.published_year ? b : best));
-      items.push(record('landmark', 'Najstarsza książka', oldest.title || 'bez tytułu', `${who(oldest.user_id)} · wydana ${formatBookYear(oldest.published_year)}`, oldest.user_id));
+      items.push(record('landmark', 'Najstarsza książka', oldest.title || 'bez tytułu', `${who(oldest.user_id)} · wydana ${formatBookYear(oldest.published_year)}`));
     }
   }
   return items;
@@ -204,6 +208,5 @@ function renderLengths(readers, rows, colors) {
 
 export function renderInsights(readers, rows, colors) {
   renderPace(readers, colors);
-  renderRecords(readers, rows, colors);
   renderLengths(readers, rows, colors);
 }

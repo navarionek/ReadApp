@@ -439,7 +439,7 @@
       <section class="screen" data-screen="statystyki" hidden>
         <div class="card card-bare st-head">
           <div class="card-header">
-            <h2 class="fit" data-max="0.19" data-max-vh="0.16"><span>Statystyki</span></h2>
+            <h2 class="fit" data-max="0.19" data-max-vh="0.16"><span>Statystyki <span id="stats-year"></span></span></h2>
           </div>
           <div id="stats-years" class="archive-years" role="group" aria-label="Rok" hidden></div>
         </div>
@@ -486,12 +486,8 @@
 
           <div class="st-section">
             <h2>Tempo czytania</h2>
+            <p class="st-note">Strony podzielone przez dni od rozpoczęcia do skończenia. Liczą się tylko książki dodane przez „Zaczynam czytać”.</p>
             <div id="pace-chart" class="st-people"></div>
-          </div>
-
-          <div class="st-section">
-            <h2>Rekordy</h2>
-            <div id="records-grid" class="st-records"></div>
           </div>
 
           <div class="card">

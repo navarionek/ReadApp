@@ -1,6 +1,6 @@
 /* ----------------- Ekran Statystyki (js/statsview.js) ----------------- */
 /* Układ. Kolory kafli dają klasy .t-* i tint() z look.css, w trybie czytnika zostaje biel i ramki (na dole). */
-.st-tiles, .st-people, .st-records { display: grid; gap: 0.75rem; }
+.st-tiles, .st-people { display: grid; gap: 0.75rem; }
 .st-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0.75rem; }
 .st-wide, .st-longest { grid-column: span 2; }
 
@@ -19,6 +19,8 @@
 /* Nagłówek kilku kafli, które same są kartami */
 .st-section { margin: 2rem 0; }
 .st-section > h2 { margin: 0 0 0.9rem; font: 900 clamp(1.5rem, 6.5vw, 2rem)/1.05 'Anybody', 'Arial Black', sans-serif; font-stretch: 82%; text-transform: uppercase; text-wrap: balance; }
+
+.st-note { margin: -0.4rem 0 1rem; color: var(--text-muted); font-size: 0.9375rem; }
 
 /* ----- Wyścig ----- */
 .st-race-head .race-date { margin-left: auto; font: 800 1.25rem/1 'Anybody', sans-serif; font-stretch: 85%; }
@@ -51,17 +53,6 @@
 .st-track { display: block; height: 0.85rem; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--fg, #000) 18%, var(--bg, #fff)); }
 .st-track span { display: block; height: 100%; border-radius: 999px; background: var(--fg, #000); }
 
-/* ----- Rekordy ----- */
-.st-records { grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr)); }
-.st-record { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; padding: 1rem; border-radius: 1.5rem; }
-.st-record strong { overflow-wrap: anywhere; font: 800 1.25rem/1.1 'Anybody', sans-serif; font-stretch: 85%; }
-.st-record .st-label { font-size: 0.9375rem; }
-.st-record .st-meta { margin-top: auto; padding-top: 0.35rem; }
-.st-sticker { display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: 0.35rem; background: var(--pop); color: var(--pop-ink); -webkit-clip-path: var(--flower); clip-path: var(--flower); }
-.st-record:nth-child(3n + 2) .st-sticker { -webkit-clip-path: var(--cookie); clip-path: var(--cookie); }
-.st-record:nth-child(3n) .st-sticker { -webkit-clip-path: var(--seal); clip-path: var(--seal); }
-.st-sticker svg { width: 1.4rem; height: 1.4rem; }
-
 /* ----- Stosy książek według długości ----- */
 .st-piles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(0.35rem, 2vw, 1.25rem); align-items: end; }
 .st-pile { display: grid; gap: 0.4rem; text-align: center; }
@@ -88,10 +79,9 @@
 }
 
 /* ----- Czytnik: biel, czarne ramki, bez kolorów osób ----- */
-:root.eink :is(.st-tile, .st-person, .st-record) { border: 2px solid #000; border-radius: 0.25rem; background: #fff; color: #000; }
+:root.eink :is(.st-tile, .st-person) { border: 2px solid #000; border-radius: 0.25rem; background: #fff; color: #000; }
 :root.eink :is(.st-wide > strong, .st-pile-books span) { text-shadow: none; }
 :root.eink .st-wide::before { display: none; }
-:root.eink .st-sticker { background: #fff; color: #000; justify-items: start; }
 :root.eink .st-track { border: 2px solid #000; border-radius: 0; background: #fff; }
 :root.eink .st-track span { border-radius: 0; background: #000; }
 :root.eink .st-pile-books span { border: 2px solid #000; background: #fff !important; }
