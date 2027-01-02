@@ -62,7 +62,8 @@ export function renderYearGoal(readers = lastReaders) {
   lastReaders = readers;
   const card = document.getElementById('year-goal-card');
   const goal = goalOf(viewerId());
-  card.hidden = !state.yearGoals;  // null: nie udało się wczytać
+  // null: nie udało się wczytać. Cel jest prywatny, więc w podglądzie innej osoby karty nie ma
+  card.hidden = !state.yearGoals || viewerId() !== state.currentUser?.id;
   if (card.hidden) return;
 
   if (!goal) {
@@ -91,7 +92,7 @@ export function renderYearGoal(readers = lastReaders) {
   refreshIcons();
 }
 
-// Cele wszystkich (odznaki w rankingu też z nich korzystają). Błąd nie blokuje reszty Startu: karta się wtedy nie pokazuje
+// Baza oddaje tylko mój cel; odznaki za cele innych są zapisane w user_badges. Błąd nie blokuje reszty Startu: karta się wtedy nie pokazuje
 export async function loadYearGoals() {
   const { data, error } = await supabaseClient.from('year_goals').select('user_id, books, set_at').eq('year', currentYear());
   if (error) console.error('Error loading year goals:', error);
