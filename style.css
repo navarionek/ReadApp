@@ -1085,17 +1085,6 @@ a.btn {
   animation: screen-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-/* Zakładka zmieniona przesunięciem palca wjeżdża z boku w całości (js/swipetabs.js) */
-.screen.screen-enter.slid-in > *,
-.screen[data-screen="start"].screen-enter.slid-in > .stats-grid > * {
-  animation: none;
-}
-
-/* Ekran odjeżdżający w bok nie poszerza strony */
-.swiping-tabs {
-  overflow-x: hidden;
-}
-
 /* Na Starcie wszystko wjeżdża naraz, bez kolejki */
 .screen[data-screen="start"].screen-enter > *,
 .screen[data-screen="start"].screen-enter > .stats-grid > * {

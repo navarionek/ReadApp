@@ -7,7 +7,6 @@ const STEPS = 26;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 let indicator = null;
 let index = null;   // numer zakładki, na której stoi pigułka (null: ekran spoza menu)
-let dragged = 0;     // o ile zakładki palec odciągnął pigułkę (js/swipetabs.js)
 let flight = null;  // { from, to, last, start, animation }
 
 // Sprężyna: 0 na starcie, lekko ponad 1 po drodze, 1 na końcu
@@ -45,32 +44,16 @@ export function moveNavIndicator() {
     return;
   }
   nav.dataset.active = items[next].dataset.screen;
-  if (next === index && !dragged) return;
+  if (next === index) return;
   // Szybkie przeklikiwanie: kolejny lot rusza z miejsca, w którym pigułka właśnie jest
   const t = flight ? (performance.now() - flight.start) / FLIGHT : 1;
-  const from = index === null ? next : t < 1 ? positionAt(flight, t) : clamp(index + dragged, items.length - 1);
+  const from = index === null ? next : t < 1 ? positionAt(flight, t) : index;
   flight?.animation.cancel();
   flight = null;
   index = next;
-  dragged = 0;
-  indicator.style.transform = '';
   nav.style.setProperty('--n', items.length);
   nav.style.setProperty('--i', next);
   if (from !== next && !still.matches) fly(from, next, items.length - 1);
-}
-
-// Pigułka idzie za palcem: offset w zakładkach (od -1 do 1), null = wraca na miejsce
-export function dragNavIndicator(offset) {
-  if (!indicator || index === null) return;
-  if (offset === null) {
-    moveNavIndicator();
-    return;
-  }
-  flight?.animation.cancel();
-  flight = null;
-  const last = document.querySelectorAll('#app-nav .nav-item:not([hidden])').length - 1;
-  dragged = clamp(index + Math.max(-1, Math.min(1, offset)), last) - index;
-  indicator.style.transform = `translateX(${(dragged * 100).toFixed(2)}%)`;
 }
 
 export function initNavIndicator() {
